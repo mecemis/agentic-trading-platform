@@ -1,0 +1,24 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.6
+    hooks:
+      - id: ruff-format
+      - id: ruff
+        args: [--fix, --exit-non-zero-on-fix]
+
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.13.0
+    hooks:
+      - id: mypy
+        additional_dependencies: []
+        args: [--config-file=pyproject.toml]
+        pass_filenames: false
+
+  - repo: local
+    hooks:
+      - id: check-clock
+        name: Ban direct clock usage
+        entry: bash -c 'grep -rn "datetime\.now\|datetime\.utcnow\|time\.time()" apps/ libs/ --include="*.py" --exclude-dir=__pycache__ --exclude-dir=.venv && exit 1 || exit 0'
+        language: system
+        pass_filenames: false
+        types: [python]
