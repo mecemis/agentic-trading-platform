@@ -1,0 +1,12 @@
+apiVersion: 1
+
+providers:
+  - name: cryptoplatform
+    orgId: 1
+    folder: "CryptoPlatform"
+    type: file
+    disableDeletion: false
+    editable: true
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards

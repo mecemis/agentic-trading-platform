@@ -1,0 +1,33 @@
+# Alertmanager — the delivery hop that did not exist until 2026-07-03.
+#
+# Context: the platform had 40+ alert rules and no notification path.
+# RegimeAgentSilent (severity: page) fired for the entire 9-hour
+# 2026-07-02 schema-halt with nobody notified
+# (docs/runbooks/2026-07-02-signal-chain-diagnosis.md §6).
+#
+# Chain: Prometheus -> this Alertmanager (docker) -> notification-svc
+# webhook on the host (guaranteed local journal + structured log; Slack
+# on top once NOTIFICATION_SLACK_WEBHOOK_URL is set in .env).
+
+route:
+  receiver: notification-svc
+  group_by: ["alertname"]
+  group_wait: 15s
+  group_interval: 5m
+  # Re-deliver still-firing alerts every 4h so a long incident keeps
+  # appearing in the journal instead of a single line at the start.
+  repeat_interval: 4h
+  routes:
+    - matchers:
+        - severity="page"
+      group_wait: 5s
+      repeat_interval: 1h
+
+receivers:
+  - name: notification-svc
+    webhook_configs:
+      # host.docker.internal resolves to the macOS host from Docker
+      # Desktop containers (same pattern as the Prometheus scrape
+      # config). notification-svc listens on 8019 (ecosystem.config.cjs).
+      - url: http://host.docker.internal:8019/api/v1/alerts/webhook
+        send_resolved: true

@@ -1,0 +1,278 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": "-- Grafana --",
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Phase 7.2: Order Management v1 live observability. Answers: what leverage are we emitting, are brackets firing, are trailing stops advancing/breaching, what vol regime are we trading in.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "panels": [
+    {
+      "type": "gauge",
+      "title": "OMv1: Mean intent leverage by family (p50, 1h)",
+      "description": "Median leverage emitted per strategy family over the last 1h window. Should reflect the dynamic-leverage formula: low vol + high confidence pushes toward max_leverage; high vol + low confidence toward 1x.",
+      "gridPos": {"h": 6, "w": 12, "x": 0, "y": 0},
+      "id": 1,
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.5, sum by (family, le) (rate(intent_leverage_emitted_bucket[1h])))",
+          "refId": "A",
+          "legendFormat": "{{family}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 20,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "yellow", "value": 10},
+              {"color": "red", "value": 15}
+            ]
+          }
+        }
+      },
+      "options": {
+        "reduceOptions": {"calcs": ["lastNotNull"]},
+        "orientation": "auto",
+        "showThresholdLabels": true,
+        "showThresholdMarkers": true
+      }
+    },
+    {
+      "type": "heatmap",
+      "title": "OMv1: Intent leverage distribution over time",
+      "description": "Heatmap of leverage values across all families+symbols. Confirms the distribution is shifting with vol regime changes (high vol → lower leverage column).",
+      "gridPos": {"h": 6, "w": 12, "x": 12, "y": 0},
+      "id": 2,
+      "targets": [
+        {
+          "expr": "sum by (le) (rate(intent_leverage_emitted_bucket[5m]))",
+          "refId": "A",
+          "legendFormat": "{{le}}"
+        }
+      ],
+      "options": {
+        "calculate": false,
+        "yAxis": {"unit": "short"}
+      }
+    },
+    {
+      "type": "stat",
+      "title": "OMv1: Bracket placement rate",
+      "description": "Native exchange-side bracket orders placed per minute, by bracket type (stop_loss / take_profit). Should be > 0 when bracket_orders_enabled=true and fills are occurring.",
+      "gridPos": {"h": 5, "w": 8, "x": 0, "y": 6},
+      "id": 3,
+      "targets": [
+        {
+          "expr": "sum by (bracket_type) (rate(bracket_placed_total[15m]) * 60)",
+          "refId": "A",
+          "legendFormat": "{{bracket_type}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "/min",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "blue", "value": null}
+            ]
+          }
+        }
+      },
+      "options": {
+        "reduceOptions": {"calcs": ["lastNotNull"]},
+        "orientation": "auto",
+        "colorMode": "value",
+        "graphMode": "area"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "OMv1: Bracket cancellation rate",
+      "description": "Native exchange-side bracket orders cancelled per minute, by bracket type. A cancel fires when a close-direction intent is received before the bracket triggers naturally.",
+      "gridPos": {"h": 5, "w": 8, "x": 8, "y": 6},
+      "id": 4,
+      "targets": [
+        {
+          "expr": "sum by (bracket_type) (rate(bracket_cancelled_total[15m]) * 60)",
+          "refId": "A",
+          "legendFormat": "{{bracket_type}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "/min",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "blue", "value": null}
+            ]
+          }
+        }
+      },
+      "options": {
+        "reduceOptions": {"calcs": ["lastNotNull"]},
+        "orientation": "auto",
+        "colorMode": "value",
+        "graphMode": "area"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "OMv1: Bracket place vs cancel ratio over time",
+      "description": "Timeseries of placement and cancellation rates side-by-side. A high cancel-to-place ratio suggests the watchdog or manual closes are beating the brackets.",
+      "gridPos": {"h": 5, "w": 8, "x": 16, "y": 6},
+      "id": 5,
+      "targets": [
+        {
+          "expr": "sum by (bracket_type) (rate(bracket_placed_total[15m]))",
+          "refId": "A",
+          "legendFormat": "placed_{{bracket_type}}"
+        },
+        {
+          "expr": "sum by (bracket_type) (rate(bracket_cancelled_total[15m]))",
+          "refId": "B",
+          "legendFormat": "cancelled_{{bracket_type}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "OMv1: Trailing-stop HWM advance rate per symbol",
+      "description": "Rate of high-water-mark advances per symbol (Phase 2 scheduler). Positive and growing = trailing stops are tracking price movement favorably. Flat = positions opened but price not advancing.",
+      "gridPos": {"h": 7, "w": 12, "x": 0, "y": 11},
+      "id": 6,
+      "targets": [
+        {
+          "expr": "sum by (symbol) (rate(trailing_stop_hwm_advances_total[5m]))",
+          "refId": "A",
+          "legendFormat": "{{symbol}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "OMv1: Trailing-stop breaches over time (Rule F)",
+      "description": "Rate of Rule F watchdog fires per symbol. Each breach triggers an auto-close if watchdog_auto_close_enabled=true. Useful for verifying the trailing-stop mechanism is firing when the trail price is crossed.",
+      "gridPos": {"h": 7, "w": 12, "x": 12, "y": 11},
+      "id": 7,
+      "targets": [
+        {
+          "expr": "sum by (symbol) (rate(trailing_stop_breaches_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{symbol}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "OMv1: Vol regime distribution (stacked area)",
+      "description": "Fraction of regime classifications in each vol bucket over time. Vol regime gates dynamic leverage and trailing-stop ATR multiplier. A 'high' vol flood with no leverage reduction is a signal the gate is miscalibrated.",
+      "gridPos": {"h": 7, "w": 14, "x": 0, "y": 18},
+      "id": 8,
+      "targets": [
+        {
+          "expr": "sum by (vol_regime) (rate(vol_regime_classifications_total[15m]))",
+          "refId": "A",
+          "legendFormat": "{{vol_regime}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {"custom": {"fillOpacity": 60, "stacking": {"group": "A", "mode": "normal"}}}
+      }
+    },
+    {
+      "type": "heatmap",
+      "title": "OMv1: ATR-at-entry-pct distribution — real vs heuristic",
+      "description": "Distribution of ATR/entry_price*100 per intent. The 2.5% heuristic (shown as reference) was a retail fallback — real ATR from feature-engine should cluster well below 2.5% in calm regimes and above in volatile ones.",
+      "gridPos": {"h": 7, "w": 10, "x": 14, "y": 18},
+      "id": 9,
+      "targets": [
+        {
+          "expr": "sum by (le) (rate(atr_at_entry_pct_bucket[5m]))",
+          "refId": "A",
+          "legendFormat": "{{le}}"
+        }
+      ],
+      "options": {
+        "calculate": false,
+        "yAxis": {"unit": "percent"},
+        "filterValues": {"le": 1e-9}
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "OMv1: Portfolio equity — live",
+      "description": "Live portfolio total equity from portfolio-state-svc. The Phase 4+5 flag flip (bracket_orders_enabled + dynamic_leverage_enabled) should be annotated once operators set that date.",
+      "gridPos": {"h": 7, "w": 12, "x": 0, "y": 25},
+      "id": 10,
+      "targets": [
+        {
+          "expr": "portfolio_equity{environment=\"live\"}",
+          "refId": "A",
+          "legendFormat": "live equity"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "custom": {"fillOpacity": 20}
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "OMv1: Portfolio drawdown — live",
+      "description": "Live portfolio drawdown from peak equity. Alert threshold: operator-defined. Used to validate the progressive drawdown scaler is capping exposure during drawdowns.",
+      "gridPos": {"h": 7, "w": 12, "x": 12, "y": 25},
+      "id": 11,
+      "targets": [
+        {
+          "expr": "portfolio_drawdown_from_peak{environment=\"live\"}",
+          "refId": "A",
+          "legendFormat": "live drawdown"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "custom": {"fillOpacity": 20},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "yellow", "value": -500},
+              {"color": "red", "value": -1500}
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 38,
+  "tags": ["cryptoplatform", "phase7", "order-management", "observability"],
+  "templating": {"list": []},
+  "time": {"from": "now-24h", "to": "now"},
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Order Management v1 — Live Observability",
+  "uid": "order-management-v1",
+  "version": 1,
+  "weekStart": ""
+}

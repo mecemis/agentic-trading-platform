@@ -1,0 +1,65 @@
+# Multi-stage Dockerfile used for every Python service.
+#
+# Usage:
+#   docker build --build-arg SERVICE_NAME=api-gateway \
+#                -f infrastructure/docker/Dockerfile.service .
+ARG PYTHON_VERSION=3.12
+
+# ---------------------------------------------------------------------------
+# Builder stage
+# ---------------------------------------------------------------------------
+FROM python:${PYTHON_VERSION}-slim AS builder
+
+ARG SERVICE_NAME
+ARG VERSION=dev
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends build-essential libpq-dev \
+ && rm -rf /var/lib/apt/lists/*
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+
+WORKDIR /workspace
+COPY pyproject.toml uv.lock* ./
+COPY libs ./libs
+COPY apps ./apps
+
+RUN uv sync --all-packages --frozen --no-dev || uv sync --all-packages --no-dev
+
+# ---------------------------------------------------------------------------
+# Runtime stage — non-root, tini PID 1, slim footprint.
+# ---------------------------------------------------------------------------
+FROM python:${PYTHON_VERSION}-slim AS runtime
+
+ARG SERVICE_NAME
+ARG VERSION=dev
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    SERVICE_NAME=${SERVICE_NAME} \
+    SERVICE_VERSION=${VERSION} \
+    PATH="/workspace/.venv/bin:$PATH"
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libpq5 tini curl \
+ && rm -rf /var/lib/apt/lists/* \
+ && groupadd --system app \
+ && useradd --system --gid app --home /workspace app
+
+WORKDIR /workspace
+COPY --from=builder --chown=app:app /workspace /workspace
+
+USER app
+
+EXPOSE 8000 9090
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=20s --retries=3 \
+  CMD curl -fsS http://localhost:8000/health || exit 1
+
+ENTRYPOINT ["/usr/bin/tini", "--"]
+CMD ["sh", "-c", "uvicorn $(echo $SERVICE_NAME | tr '-' '_').main:app --host 0.0.0.0 --port 8000"]

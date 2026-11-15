@@ -1,0 +1,96 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+# Alert rules. Loaded from sibling files. See alerts.yml for current
+# rule set (service health, outbox, risk-engine, reconciliation).
+rule_files:
+  - "alerts.yml"
+
+# Alert delivery (2026-07-03): evaluated rules are sent to Alertmanager
+# (docker-compose service), which forwards to notification-svc's webhook
+# on the host. Without this section every alert was display-only.
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+# Scrape config — names + ports match scripts/run_all.sh.
+# In local dev, services run on the host. Prometheus runs in Docker.
+# host.docker.internal resolves to the host gateway on macOS Docker Desktop;
+# on Linux Docker, ensure docker-compose grants host.docker.internal via
+# extra_hosts: ["host.docker.internal:host-gateway"].
+#
+# /metrics endpoint is wired via libs/platform-observability/health.py
+# register_metrics_endpoint, called by apply_standard_hardening (every
+# service uses the standard scaffold). PR #89 (Phase A).
+
+scrape_configs:
+  # NATS metrics removed 2026-05-08: we don't currently run a
+  # `nats-exporter` container, and the NATS server's /varz endpoint
+  # doesn't speak Prometheus format. Scraping these targets produced
+  # constant ServiceDown alerts for infrastructure that isn't actually
+  # broken. Re-add when nats-exporter or NATS native Prometheus export
+  # is wired into docker-compose.
+
+  # ---------------------- Platform services -----------------------------
+
+  - job_name: "market-data-svc"
+    static_configs:
+      - targets: ["host.docker.internal:8001"]
+
+  - job_name: "feature-engine-svc"
+    static_configs:
+      - targets: ["host.docker.internal:8002"]
+
+  - job_name: "regime-agent"
+    static_configs:
+      - targets: ["host.docker.internal:8003"]
+
+  - job_name: "strategy-decision-agent"
+    static_configs:
+      - targets: ["host.docker.internal:8004"]
+
+  - job_name: "position-sizing-agent"
+    static_configs:
+      - targets: ["host.docker.internal:8005"]
+
+  - job_name: "risk-engine-svc"
+    static_configs:
+      - targets: ["host.docker.internal:8006"]
+
+  - job_name: "live-execution-svc"
+    static_configs:
+      - targets: ["host.docker.internal:8007"]
+
+  - job_name: "paper-execution-svc"
+    static_configs:
+      - targets: ["host.docker.internal:8008"]
+
+  - job_name: "evaluation-svc"
+    static_configs:
+      - targets: ["host.docker.internal:8009"]
+
+  - job_name: "strategy-registry-svc"
+    static_configs:
+      - targets: ["host.docker.internal:8012"]
+
+  - job_name: "backtest-engine-svc"
+    static_configs:
+      - targets: ["host.docker.internal:8013"]
+
+  - job_name: "audit-svc"
+    static_configs:
+      - targets: ["host.docker.internal:8014"]
+
+  - job_name: "learning-agent"
+    static_configs:
+      - targets: ["host.docker.internal:8015"]
+
+  - job_name: "api-gateway"
+    static_configs:
+      - targets: ["host.docker.internal:8016"]
+
+  - job_name: "portfolio-state-svc"
+    static_configs:
+      - targets: ["host.docker.internal:8017"]
