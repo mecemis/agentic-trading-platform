@@ -1,0 +1,25 @@
+[project]
+name = "strategy-registry-svc"
+version = "0.1.0"
+description = "Stores strategy definitions and lineage"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "platform-config",
+    "platform-events",
+    "platform-models",
+    "platform-observability",
+    "platform-risk",
+    "nats-py>=2.0",
+    "sqlalchemy[asyncio]>=2.0",
+    "asyncpg>=0.29",
+    "alembic>=1.13",
+]
+
+[tool.uv.sources]
+platform-config = { workspace = true }
+platform-events = { workspace = true }
+platform-models = { workspace = true }
+platform-observability = { workspace = true }
+platform-risk = { workspace = true }
