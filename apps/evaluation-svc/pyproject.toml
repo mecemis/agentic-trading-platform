@@ -1,0 +1,26 @@
+[project]
+name = "evaluation-svc"
+version = "0.1.0"
+description = "Computes strategy performance metrics"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "platform-config",
+    "platform-events",
+    "platform-models",
+    "platform-observability",
+    "platform-risk",
+    "platform-security",
+    "nats-py>=2.0",
+    "numpy>=1.26",
+    "pandas>=2.2",
+]
+
+[tool.uv.sources]
+platform-config = { workspace = true }
+platform-events = { workspace = true }
+platform-models = { workspace = true }
+platform-observability = { workspace = true }
+platform-risk = { workspace = true }
+platform-security = { workspace = true }
