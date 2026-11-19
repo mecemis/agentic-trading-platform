@@ -1,0 +1,25 @@
+[project]
+name = "paper-execution-svc"
+version = "0.1.0"
+description = "Simulates trade execution for paper trading"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "platform-config",
+    "platform-events",
+    "platform-models",
+    "platform-observability",
+    "platform-security",
+    "platform-reliability",
+    "nats-py>=2.0",
+    "redis>=5.0",
+]
+
+[tool.uv.sources]
+platform-config = { workspace = true }
+platform-events = { workspace = true }
+platform-models = { workspace = true }
+platform-observability = { workspace = true }
+platform-security = { workspace = true }
+platform-reliability = { workspace = true }
