@@ -1,0 +1,145 @@
+/* ==========================================================================
+   Settings page
+   ========================================================================== */
+
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.settings-page__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.settings-card__header {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.settings-card__row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.settings-card__row--top {
+  align-items: flex-start;
+}
+
+.settings-card__label {
+  min-width: 7.5rem;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.settings-card__select,
+.settings-card__input {
+  padding: var(--space-1) var(--space-2);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+}
+
+.settings-card__input {
+  width: 8rem;
+}
+
+.settings-card__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.settings-card__btn {
+  padding: var(--space-1) var(--space-3);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: var(--text-sm);
+  transition:
+    background var(--transition-base),
+    border-color var(--transition-base);
+}
+
+.settings-card__btn:hover:not(:disabled) {
+  border-color: var(--color-primary);
+}
+
+.settings-card__btn--primary {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.settings-card__btn--primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.settings-card__btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.settings-card__symbols {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.settings-card__symbol {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  padding: 1px var(--space-2);
+  background: var(--color-red-muted);
+  border: 1px solid var(--color-red);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+}
+
+.settings-card__symbol-btn {
+  background: transparent;
+  border: none;
+  color: var(--color-red);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.settings-card__services {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-card__service {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* AI source dropdown in the news modal */
+.news-modal__source-select {
+  padding: 2px var(--space-2);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+}

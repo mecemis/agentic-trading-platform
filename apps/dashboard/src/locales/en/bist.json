@@ -1,0 +1,74 @@
+{
+  "title": "Borsa İstanbul",
+  "subtitle": "Every traded share, walked hourly and stored — closes, size and what moved today.",
+  "rawPrices": "Closes are ADJUSTED for splits and dividends, back-adjusted by the source: an old bar shows what that day is worth on today's terms, not the price the share printed. Long-window returns are therefore comparable — but a price here will not match a broker statement from that date.",
+  "error": "The BIST board could not be read",
+  "asOf": "as of {{date}}",
+  "history": "history from {{first}}, {{sessions}} sessions",
+  "coverage": "showing {{shown}} of {{matched}} matched · {{total}} traded shares",
+  "showAll": "Show all {{count}}",
+  "filter": {
+    "search": "Search",
+    "searchPlaceholder": "Ticker, company or city"
+  },
+  "sort": {
+    "reset": "Clear sort"
+  },
+  "empty": {
+    "title": "Nothing matches",
+    "description": "Try a different ticker, company or city."
+  },
+  "table": {
+    "ticker": "Code",
+    "company": "Company",
+    "daily": "Day",
+    "close": "Close",
+    "marketCap": "Size",
+    "volume": "Volume",
+    "freeFloat": "Free float",
+    "city": "City"
+  },
+  "hint": {
+    "daily": "The last settled session's move, from the two most recent stored closes.",
+    "marketCap": "Market capitalisation as of the last quote read — price times shares outstanding, not a fact about a session.",
+    "volume": "Traded value on the last stored session. Empty until the first cycle that runs after a close — the source publishes volume only in a live quote, and it can only be attached once the day has settled.",
+    "freeFloat": "Shares actually in circulation, as the source reports them."
+  },
+  "day": {
+    "title": "The day",
+    "median": "Median share",
+    "breadth": "Share that rose",
+    "up": "Risers",
+    "down": "Fallers",
+    "note": "One session is the noisiest possible version of past return — this says what happened, not what to buy. The session in progress is never counted: only settled closes are stored.",
+    "gainers": "Biggest risers",
+    "losers": "Biggest fallers"
+  },
+  "chart": {
+    "close": "Close"
+  },
+  "detail": {
+    "back": "← Borsa İstanbul",
+    "error": "This share could not be read",
+    "windowLabel": "Window",
+    "window": {
+      "1m": "1 month",
+      "3m": "3 months",
+      "1y": "1 year",
+      "3y": "3 years",
+      "5y": "5 years"
+    },
+    "lastClose": "Last close",
+    "windowReturn": "Over the window",
+    "high": "High",
+    "low": "Low",
+    "open": "Open",
+    "date": "Date",
+    "sessions": "Sessions",
+    "lastSessions": "Recent sessions",
+    "noSeries": "No stored session in this window",
+    "noSeriesHint": "The share may have listed recently, or the ingest has not reached it yet.",
+    "rawNote": "Adjusted closes: the source back-adjusts for splits and dividends, so this line has no step where a dividend was paid and the whole history is comparable to today. The trade-off is that an old point is not the price the share printed that day.",
+    "ohlcNote": "Open, high, low and volume are only recorded for sessions the ingest saw live. Back-filled sessions carry the close alone, which is all the source publishes for them."
+  }
+}

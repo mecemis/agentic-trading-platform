@@ -1,0 +1,357 @@
+/* ==========================================================================
+   Watchlist page
+   ========================================================================== */
+
+.watchlist-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* --- add form (in the section header) ---------------------------------- */
+
+.watchlist__add-form {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.watchlist__add-input {
+  width: 10rem;
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: var(--text-base);
+  text-transform: uppercase;
+  transition: border-color var(--transition-base);
+}
+
+.watchlist__add-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.watchlist__add-select {
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: var(--text-base);
+}
+
+.watchlist__add-btn {
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-primary);
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  transition: background var(--transition-base);
+}
+
+.watchlist__add-btn:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.watchlist__add-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* --- table cells -------------------------------------------------------- */
+
+.watchlist__pair-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.watchlist__note {
+  max-width: 240px;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.watchlist-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.watchlist-note--editing {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+}
+
+.watchlist-note__edit,
+.watchlist-note__add {
+  padding: 0 4px;
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.watchlist-note__add {
+  padding: 1px 6px;
+  border: 1px dashed var(--border-default);
+  border-radius: var(--radius-sm);
+}
+
+.watchlist-note__edit:hover,
+.watchlist-note__add:hover {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.watchlist-note__input {
+  min-width: 200px;
+  padding: var(--space-1) var(--space-2);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  resize: vertical;
+}
+
+.watchlist-note__input:focus-visible {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.watchlist-note__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.watchlist-note__save {
+  padding: 3px var(--space-2);
+  font-size: var(--text-xs);
+  color: #fff;
+  background: var(--color-primary);
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.watchlist-note__save:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.watchlist-note__cancel {
+  padding: 3px 4px;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.watchlist__pair-link {
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+
+.watchlist__pair-link:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.watchlist__exchange-tag {
+  margin-left: var(--space-2);
+  padding: 1px var(--space-2);
+  background: var(--bg-surface-alt);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.watchlist__time {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.watchlist__pct {
+  font-family: var(--font-mono);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.watchlist__pct--positive {
+  color: var(--color-green);
+}
+
+.watchlist__pct--negative {
+  color: var(--color-red);
+}
+
+.watchlist__pct--neutral {
+  color: var(--text-muted);
+}
+
+.watchlist__extreme {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+
+.watchlist__extreme .watchlist__pct {
+  min-width: 4.5rem;
+  text-align: right;
+}
+
+/* --- row actions --------------------------------------------------------- */
+
+.watchlist__actions {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.watchlist__action-btn {
+  padding: 1px var(--space-2);
+  background: transparent;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+  line-height: var(--leading-normal);
+  transition:
+    border-color var(--transition-base),
+    color var(--transition-base);
+}
+
+.watchlist__action-btn:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--text-primary);
+}
+
+.watchlist__action-btn--danger:hover:not(:disabled) {
+  border-color: var(--color-red);
+  color: var(--color-red);
+}
+
+.watchlist__action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* --- errors --------------------------------------------------------------- */
+
+.watchlist__error {
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-red-muted);
+  border: 1px solid var(--color-red);
+  border-radius: var(--radius-sm);
+  color: var(--color-red);
+  font-size: var(--text-sm);
+}
+
+/* --- market tabs ---------------------------------------------------------- */
+/* Crypto and equities trade on different clocks and different bars, so they get
+   tabs rather than one mixed list: a row that updated 30 seconds ago sorted
+   next to one that updates once a session reads as the second one being broken. */
+
+.wl-tabs {
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.wl-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 1em;
+}
+
+.wl-tabs button.is-active {
+  color: var(--text-primary);
+  border-bottom-color: var(--accent, #6366f1);
+  font-weight: 600;
+}
+
+.wl-tabs__count {
+  padding: 0 var(--space-2);
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  color: var(--text-muted, #94a3b8);
+  font-size: 0.8em;
+}
+
+/* Bulk selection bar. Only rendered when rows are ticked — a permanently
+   visible destructive control invites the accident it warns about. */
+.wl-bulk {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  border: 1px solid var(--color-border, #2a2a2a);
+  border-radius: 6px;
+  background: var(--bg-subtle, rgba(255, 255, 255, 0.03));
+}
+
+.wl-bulk__count {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.wl-bulk__clear,
+.wl-bulk__remove {
+  padding: 4px 12px;
+  border: 1px solid var(--color-border, #2a2a2a);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 0.82rem;
+}
+
+.wl-bulk__clear:hover {
+  color: var(--text-primary);
+}
+
+/* The destructive one is the only red thing on the page, and it stays quiet
+   until hovered: colour marks what it does, not how much it wants doing. */
+.wl-bulk__remove {
+  margin-left: auto;
+  border-color: var(--color-red, #d8615f);
+  color: var(--color-red, #d8615f);
+}
+
+.wl-bulk__remove:hover:not(:disabled) {
+  background: var(--color-red, #d8615f);
+  color: var(--bg-base, #111);
+}
+
+.wl-bulk__remove:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

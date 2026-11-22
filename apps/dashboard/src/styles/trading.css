@@ -1,0 +1,403 @@
+/* --- Manual spot trade panel (Binance-style split Buy | Sell) ---------- */
+.trade-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.trade-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.trade-panel__title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+.trade-panel__pair {
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+}
+.trade-panel__mark {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+/* Segmented control (Paper / Live) */
+.seg {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+.seg__btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  padding: 4px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+.seg__btn:hover {
+  color: var(--text-primary);
+}
+.seg__btn[aria-pressed='true'] {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+.seg__btn--live[aria-pressed='true'] {
+  background: var(--color-yellow-muted);
+  color: var(--color-yellow);
+}
+
+/* Order-type row */
+.trade-types {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: var(--space-2);
+}
+.trade-types__tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  padding: 2px 0;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+.trade-types__tab--active {
+  color: var(--text-primary);
+  border-bottom-color: var(--color-primary);
+}
+.trade-types__tab:disabled {
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
+/* The split */
+.trade-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-5);
+}
+@media (max-width: 720px) {
+  .trade-grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+}
+
+.trade-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.trade-side__avail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.trade-side__avail b {
+  font-family: var(--font-mono);
+  font-weight: var(--weight-medium);
+  color: var(--text-secondary);
+}
+
+/* Input rows with a leading label and a trailing unit */
+.trade-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  background: var(--bg-base);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-3);
+  height: 38px;
+  transition: border-color var(--transition-fast);
+}
+.trade-field:focus-within {
+  border-color: var(--border-strong);
+}
+.trade-field--readonly {
+  background: var(--bg-surface-alt);
+}
+.trade-field__key {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  min-width: 44px;
+}
+.trade-field__input {
+  flex: 1;
+  min-width: 0;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-md);
+  text-align: right;
+  outline: none;
+}
+.trade-field__input::-webkit-outer-spin-button,
+.trade-field__input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.trade-field__unit {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  min-width: 40px;
+  text-align: right;
+}
+
+/* Protective exits (stop / target / trail) — Buy side only, opt-in */
+.trade-protect {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px dashed var(--border-default);
+}
+.trade-protect__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+.trade-protect__toggle:hover {
+  color: var(--text-secondary);
+}
+.trade-protect__toggle input {
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+.trade-protect__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.trade-protect__note {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+.trade-field--invalid {
+  border-color: var(--color-red);
+}
+.trade-protect__body:has(.trade-field--invalid) .trade-protect__note {
+  color: var(--color-red);
+}
+
+/* Percentage quick-fill */
+.trade-pct {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2);
+}
+.trade-pct__btn {
+  appearance: none;
+  border: 1px solid var(--border-default);
+  background: var(--bg-base);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  padding: 5px 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+.trade-pct__btn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+.trade-pct__btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.trade-side__calc {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  min-height: 1em;
+  text-align: right;
+  font-family: var(--font-mono);
+}
+
+.trade-btn {
+  appearance: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  color: #fff;
+  cursor: pointer;
+  transition: background var(--transition-fast), opacity var(--transition-fast);
+}
+.trade-btn--buy {
+  background: var(--color-green);
+}
+.trade-btn--buy:hover:not(:disabled) {
+  background: var(--color-green-hover);
+}
+.trade-btn--sell {
+  background: var(--color-red);
+}
+.trade-btn--sell:hover:not(:disabled) {
+  background: var(--color-red-hover);
+}
+.trade-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Live confirmation bar spans the whole width under the split */
+.trade-live {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-3);
+  background: var(--color-yellow-muted);
+  border: 1px solid var(--color-yellow);
+  border-radius: var(--radius-md);
+}
+.trade-live__msg {
+  flex: 1;
+  min-width: 200px;
+  font-size: var(--text-sm);
+  color: var(--color-yellow);
+}
+.trade-live__input {
+  appearance: none;
+  background: var(--bg-base);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.trade-result {
+  font-size: var(--text-sm);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+}
+.trade-result--ok {
+  background: var(--color-green-muted);
+  color: var(--color-green);
+}
+.trade-result--err {
+  background: var(--color-red-muted);
+  color: var(--color-red);
+}
+
+/* Wallet page: which exchange account the KPIs below belong to. Inline row
+   rather than a card — it qualifies the numbers, it is not a number itself. */
+.wallet-venue {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  font-size: var(--text-sm);
+}
+
+/* --- Execution-venue picker --------------------------------------------------
+   Which exchange a live order fills on. Deliberately distinct from the chart's
+   exchange selector (`.seg`): that one picks a candle series, this one picks a
+   book, and conflating them is what let a panel labelled "Spot" send orders to
+   the perp adapter. Real-money venues carry a red edge so the choice that
+   spends money never looks like the choice that doesn't. */
+.venue-picker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.venue-picker__label {
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+.venue-picker__options {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.venue-picker__option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.venue-picker__option:hover:not(:disabled) {
+  border-color: var(--color-primary);
+}
+
+.venue-picker__option[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  background: var(--color-primary-muted);
+}
+
+/* Real money reads differently from a sandbox at a glance. */
+.venue-picker__option--real {
+  border-left: 3px solid var(--color-red);
+}
+
+.venue-picker__option:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.venue-picker__option:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.venue-picker__name {
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+
+.venue-picker__net {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}

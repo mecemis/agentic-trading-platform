@@ -1,0 +1,284 @@
+/* --- Market Pulse page ------------------------------------------------ */
+.pulse {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.pulse-empty {
+  padding: var(--space-6);
+  color: var(--text-muted);
+  text-align: center;
+}
+.pulse__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.pulse__title {
+  margin: 0;
+  font-size: var(--text-2xl);
+  letter-spacing: -0.01em;
+}
+.pulse__sub {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+.pulse__foot {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+/* Bento grid: the Fear & Greed hero spans two rows, movers span two cols. */
+.pulse__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+}
+@media (max-width: 900px) {
+  .pulse__grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 620px) {
+  .pulse__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pulse-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  transition: border-color var(--transition-fast);
+}
+.pulse-card:hover {
+  border-color: var(--border-strong);
+}
+.pulse-card--hero {
+  grid-row: span 2;
+  border-top: 3px solid var(--accent, var(--border-strong));
+}
+.pulse-card--wide {
+  grid-column: span 2;
+}
+@media (max-width: 620px) {
+  .pulse-card--wide {
+    grid-column: span 1;
+  }
+}
+.pulse-card__label {
+  margin: 0;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+.pulse-card__big {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  font-family: var(--font-mono);
+  line-height: 1;
+}
+.pulse-card__unit {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  color: var(--text-muted);
+}
+.pulse-card__muted {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  margin: 0;
+}
+.pulse-chip {
+  align-self: flex-start;
+  font-size: 11px;
+  text-transform: capitalize;
+  padding: 1px var(--space-2);
+  border: 1px solid;
+  border-radius: var(--radius-full);
+}
+
+/* Fear & Greed hero */
+.pulse-fng {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+.pulse-fng__value {
+  font-size: 4rem;
+  font-weight: var(--weight-bold);
+  font-family: var(--font-mono);
+  line-height: 0.9;
+}
+.pulse-fng__class {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-transform: capitalize;
+}
+.pulse-fng__scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+.pulse-spark {
+  width: 100%;
+  height: 40px;
+  margin-top: auto;
+}
+
+/* Funding per-symbol bars */
+.pulse-bars {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pulse-bars__row {
+  display: grid;
+  grid-template-columns: 48px 1fr 56px;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 11px;
+}
+.pulse-bars__sym {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+}
+.pulse-bars__track {
+  height: 6px;
+  background: var(--bg-surface-alt);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+.pulse-bars__fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+}
+.pulse-bars__val {
+  text-align: right;
+  font-family: var(--font-mono);
+}
+
+/* Breadth bar */
+.pulse-breadth {
+  display: block;
+  height: 8px;
+  margin-top: auto;
+  background: var(--bg-surface-alt);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+.pulse-breadth__fill {
+  display: block;
+  height: 100%;
+}
+
+/* BTC stats + generic stat rows */
+.pulse-stats {
+  display: flex;
+  gap: var(--space-4);
+  margin-top: var(--space-1);
+}
+.pulse-stats__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pulse-stats__label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+.pulse-stats__value {
+  font-size: var(--text-base);
+  font-family: var(--font-mono);
+  font-weight: var(--weight-semibold);
+}
+
+/* Movers */
+.pulse-movers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+.pulse-movers__col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pulse-movers__title {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+.pulse-movers__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--text-sm);
+  font-family: var(--font-mono);
+}
+.pulse-movers__sym {
+  color: var(--text-primary);
+}
+
+/* Market segment tabs (equities lane E2.5). */
+.pulse__tabs {
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  border: 1px solid var(--border, #2a2f3a);
+  border-radius: 999px;
+  align-self: flex-start;
+}
+
+.pulse__tab {
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary, #94a3b8);
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.3rem 0.9rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.pulse__tab--active {
+  background: var(--color-accent-soft, rgba(56, 189, 248, 0.15));
+  color: var(--color-text, #e2e8f0);
+  font-weight: 600;
+}
+
+.pulse-trend {
+  display: grid;
+  grid-template-columns: 5rem 1fr 3rem;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.pulse-trend__label {
+  color: var(--color-text-secondary, #94a3b8);
+  font-size: 0.85rem;
+}
+
+.pulse-trend__val {
+  text-align: right;
+  font-weight: 600;
+}

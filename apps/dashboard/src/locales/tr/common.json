@@ -1,0 +1,135 @@
+{
+  "app": {
+    "title": "CryptoPlatform — İşlem Paneli"
+  },
+  "nav": {
+    "groups": {
+      "operations": "Operasyon",
+      "markets": "Piyasalar",
+      "trading": "İşlem",
+      "strategy": "Strateji",
+      "narrativeIntel": "Narrative Intel",
+      "riskOps": "Risk & Operasyon",
+      "admin": "Yönetim",
+      "funds": "Fonlar"
+    },
+    "items": {
+      "overview": "Genel Bakış",
+      "charts": "Grafikler",
+      "marketPulse": "Piyasa Nabzı",
+      "watchlist": "İzleme Listesi",
+      "squeezeRadar": "Sıkışma Radarı",
+      "backtestLab": "Backtest Lab",
+      "aiBots": "AI Botları",
+      "flowTrader": "Akış Botu",
+      "liveMonitor": "Canlı İzleme",
+      "paperSandbox": "Paper / Sandbox",
+      "wallet": "Cüzdan",
+      "portfolio": "Portföy",
+      "registryLab": "Kayıt & Lab",
+      "evaluation": "Değerlendirme",
+      "narrativeRadar": "Narrative Radar",
+      "capitalFlows": "Sermaye Akışları",
+      "opportunities": "Fırsatlar",
+      "suggestedPortfolios": "Önerilen Portföyler",
+      "riskGovernance": "Risk & Yönetişim",
+      "agentHealth": "Agent Sağlığı",
+      "incidentsAlerts": "Olaylar & Uyarılar",
+      "adminPanel": "Yönetim Paneli",
+      "settings": "Ayarlar",
+      "holdings": "Varlıklar",
+      "equitySectors": "ABD Sektör Radarı",
+      "equityCalendar": "Bilanço & temettü",
+      "fundRadar": "Fon Radarı",
+      "fundPortfolio": "Portföyüm",
+      "fundModels": "Hazır Portföyler",
+      "fundForecast": "AI Tahminleri",
+      "bist": "Borsa İstanbul",
+      "valueScreen": "Değer Taraması"
+    },
+    "killSwitch": "Kill Switch"
+  },
+  "topbar": {
+    "executiveOverview": "Yönetici Özeti",
+    "language": "Dil"
+  },
+  "actions": {
+    "run": "Çalıştır",
+    "rerun": "Yeniden Çalıştır",
+    "save": "Kaydet",
+    "cancel": "İptal",
+    "close": "Kapat",
+    "confirm": "Onayla",
+    "refresh": "Yenile",
+    "retry": "Tekrar Dene",
+    "search": "Ara",
+    "reset": "Sıfırla"
+  },
+  "direction": {
+    "strongly_bullish": "güçlü yükseliş",
+    "bullish": "yükseliş",
+    "neutral": "nötr",
+    "bearish": "düşüş",
+    "strongly_bearish": "güçlü düşüş",
+    "uncertain": "belirsiz"
+  },
+  "horizon": {
+    "intraday": "gün içi",
+    "days": "günler",
+    "weeks": "haftalar",
+    "immediate": "anında",
+    "days_1_3": "1–3 gün",
+    "weeks_1_2": "1–2 hafta",
+    "longer_term": "uzun vade"
+  },
+  "aiShell": {
+    "analyzing": "Analiz ediliyor…",
+    "confidence": "güven %{{pct}}",
+    "idle": "Sonuç üretmek için analizi çalıştır. Yeniden çalıştırana veya Ayarlar'dan önbelleği temizleyene kadar saklanır.",
+    "failed": "AI analizi başarısız: {{error}}",
+    "slowNote": "Yerel model yavaş olabilir — bir dakikaya kadar sürebilir.",
+    "metaData": "veri",
+    "metaRan": "çalıştırma",
+    "defaultSuffix": "{{backend}} (varsayılan)",
+    "ariaBackend": "AI backend",
+    "ariaModel": "AI modeli",
+    "modelDefault": "varsayılan model"
+  },
+  "table": {
+    "noData": "Veri yok"
+  },
+  "filters": {
+    "searchPlaceholder": "Ara..."
+  },
+  "states": {
+    "loading": "Yükleniyor…",
+    "error": "Hata",
+    "empty": "Veri yok",
+    "notAvailable": "n/a",
+    "loadingAria": "Yükleniyor"
+  },
+  "time": {
+    "minutesAgo": "{{n}} dk önce",
+    "hoursAgo": "{{n}} sa önce",
+    "daysAgo": "{{n}} gün önce"
+  },
+  "relevance": {
+    "direct": "doğrudan",
+    "indirect": "ekosistem",
+    "broad_market": "genel piyasa"
+  },
+  "overview": {
+    "subtitle": "Tüm işlem ortamlarında gerçek zamanlı operasyon görünümü",
+    "activePositions": "Aktif Pozisyonlar",
+    "activeStrategies": "Aktif Stratejiler",
+    "riskApprovalRate": "Risk Onay Oranı",
+    "equityCurve": "24s Varlık Eğrisi",
+    "activeAlerts": "Aktif Uyarılar",
+    "serviceHealth": "Servis Sağlığı",
+    "noActiveAlerts": "Aktif uyarı yok",
+    "colSev": "Önem",
+    "colAlert": "Uyarı",
+    "colService": "Servis",
+    "today": "bugün"
+  }
+}

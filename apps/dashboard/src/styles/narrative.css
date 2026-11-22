@@ -1,0 +1,759 @@
+/* ==========================================================================
+   Narrative Intelligence terminal — strength/weight bars, lifecycle heat,
+   portfolio columns. Reuses the dashboard's dark token system.
+   ========================================================================== */
+
+.nrv-bar {
+  position: relative;
+  height: 6px;
+  background: var(--border-subtle);
+  border-radius: 2px;
+  overflow: hidden;
+  min-width: 56px;
+}
+.nrv-bar__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 2px;
+  transition: width 0.4s var(--ease-out, ease);
+}
+.nrv-meter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.nrv-meter__val {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  width: 34px;
+  text-align: right;
+}
+
+/* lifecycle distribution heat strip */
+.nrv-stagebar {
+  display: flex;
+  gap: 2px;
+  height: 30px;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid var(--border-default);
+}
+.nrv-stagebar__seg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: #06080d;
+  font-weight: 600;
+  min-width: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* token symbol pill in tables */
+.nrv-sym {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.nrv-sub {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* portfolio columns */
+.nrv-portfolios {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space-4);
+}
+.nrv-port {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.nrv-port__head {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-default);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  background: var(--bg-surface-alt);
+}
+.nrv-port__name {
+  font-size: var(--text-md);
+  font-weight: 600;
+  text-transform: capitalize;
+  letter-spacing: 0.02em;
+}
+.nrv-port__meta {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.nrv-pos {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.nrv-pos:last-child {
+  border-bottom: 0;
+}
+.nrv-pos__sym {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  width: 70px;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nrv-pos--core .nrv-pos__sym {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.nrv-pos__bar {
+  flex: 1;
+}
+.nrv-pos__wt {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  width: 46px;
+  text-align: right;
+}
+
+.nrv-advisory {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-yellow);
+  border: 1px solid var(--color-yellow-muted);
+  background: var(--color-yellow-muted);
+  border-radius: 4px;
+  padding: 2px 8px;
+}
+
+/* diverging rotation bar: fill grows right (inflow) or left (outflow) from centre */
+.nrv-rotbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+.nrv-rotbar__track {
+  position: relative;
+  width: 84px;
+  height: 6px;
+  background: var(--border-subtle);
+  border-radius: 2px;
+}
+.nrv-rotbar__center {
+  position: absolute;
+  left: 50%;
+  top: -1px;
+  width: 1px;
+  height: 8px;
+  background: var(--border-strong, var(--border-default));
+}
+.nrv-rotbar__fill {
+  position: absolute;
+  top: 0;
+  height: 6px;
+  border-radius: 2px;
+  transition:
+    width 0.4s var(--ease-out, ease),
+    left 0.4s var(--ease-out, ease);
+}
+.nrv-rotbar__val {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  width: 38px;
+  text-align: right;
+}
+
+/* --- On-demand AI analysis (Opportunities): buttons + modal body --------- */
+/* Portaled to <body>, so it must clear the sticky table header (--z-sticky).
+   Compound selector wins over `.news-modal__overlay { z-index: 60 }`, which
+   loads after narrative.css and otherwise overrides an equal-specificity rule. */
+.news-modal__overlay.nrv-an__overlay {
+  z-index: var(--z-modal);
+}
+.nrv-an__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.nrv-an__bulk-btn,
+.nrv-an__rerun {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-primary);
+  background: var(--color-primary-muted, transparent);
+  border: 1px solid var(--color-primary);
+  border-radius: 4px;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+.nrv-an__cell-btn {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-primary);
+  background: none;
+  border: 1px solid var(--border-default);
+  border-radius: 4px;
+  padding: 1px 8px;
+  cursor: pointer;
+}
+.nrv-an__bulk-btn:hover:not(:disabled),
+.nrv-an__cell-btn:hover:not(:disabled),
+.nrv-an__rerun:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  background: var(--color-primary-muted, rgba(255, 255, 255, 0.04));
+}
+.nrv-an__bulk-btn:disabled,
+.nrv-an__cell-btn:disabled,
+.nrv-an__rerun:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.nrv-an__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: 12px;
+}
+.nrv-an__source {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-default);
+  border-radius: 4px;
+  padding: 3px 6px;
+}
+.nrv-an__loading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3, 12px);
+  padding: 18px 0;
+}
+.nrv-an__error {
+  color: var(--color-red);
+  font-size: var(--text-sm, 0.85rem);
+  padding: 10px 0;
+}
+.nrv-an__idle {
+  padding: 18px 0;
+  line-height: 1.5;
+}
+.nrv-an__verdict {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: 8px;
+}
+.nrv-an__conf {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.nrv-an__summary {
+  color: var(--text-primary);
+  line-height: 1.5;
+  margin: 0 0 8px;
+}
+.nrv-an__metrics {
+  color: var(--text-secondary);
+  font-size: var(--text-sm, 0.9rem);
+  line-height: 1.5;
+  margin: 0 0 12px;
+}
+.nrv-an__cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+@media (max-width: 640px) {
+  .nrv-an__cols {
+    grid-template-columns: 1fr;
+  }
+}
+.nrv-an__h {
+  font-size: var(--text-sm, 0.85rem);
+  margin: 0 0 4px;
+}
+.nrv-an__list {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-secondary);
+  font-size: var(--text-sm, 0.88rem);
+  line-height: 1.5;
+}
+.nrv-an__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+}
+.nrv-an__chips-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  margin-right: 2px;
+}
+.nrv-an__chip {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-yellow);
+  background: var(--color-yellow-muted);
+  border-radius: 3px;
+  padding: 1px 7px;
+}
+.nrv-an__toppick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  border: 1px solid var(--color-green-muted, var(--border-default));
+  background: var(--color-green-muted, transparent);
+  border-radius: var(--radius-md);
+}
+.nrv-an__toppick-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-green);
+}
+.nrv-an__rank {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.nrv-an__rankrow {
+  display: grid;
+  grid-template-columns: 20px 64px auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.nrv-an__rankn {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  text-align: right;
+}
+.nrv-an__rankwhy {
+  color: var(--text-secondary);
+  font-size: var(--text-sm, 0.85rem);
+}
+.nrv-an__disclaimer {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* ==========================================================================
+   US equity sector radar
+   ========================================================================== */
+
+.eq-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+}
+
+.eq-toolbar__coverage {
+  font-size: 0.85em;
+}
+
+.eq-analyze-btn {
+  margin-left: auto;
+  padding: var(--space-2) var(--space-4);
+  background: var(--accent, #6366f1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: #fff;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.eq-analyze-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.eq-more-btn {
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  background: transparent;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 0.85em;
+}
+
+/* The board is read by scanning one column down, so numbers are tabular and
+   the identity column is the only left-aligned one. */
+.eq-board-wrap {
+  overflow-x: auto;
+}
+
+.eq-board-wrap .data-table {
+  font-variant-numeric: tabular-nums;
+}
+
+.eq-board-wrap .data-table th:not(:first-child),
+.eq-board-wrap .data-table td:not(:first-child) {
+  text-align: right;
+}
+
+.eq-board tbody tr {
+  cursor: pointer;
+}
+
+.eq-board tbody tr:hover,
+.eq-board tbody tr.is-selected {
+  background: var(--bg-elevated);
+}
+
+.eq-board__etf {
+  font-size: 0.85em;
+}
+
+/* A theme is ranked beside sectors but is not one — the tag is what stops the
+   two being read as the same kind of row. */
+.eq-theme-tag {
+  margin-left: var(--space-2);
+  padding: 0.05rem var(--space-2);
+  border: 1px solid var(--border-default);
+  border-radius: 999px;
+  font-size: 0.7em;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted, #94a3b8);
+}
+
+.eq-companies__symbol {
+  text-align: left !important;
+}
+
+.eq-companies__name,
+.eq-companies__industry {
+  font-size: 0.8em;
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eq-drill {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-default);
+}
+
+/* --- analysis body ------------------------------------------------------- */
+
+.eq-analysis__lead {
+  font-size: 1.02em;
+  margin-bottom: var(--space-3);
+}
+
+.eq-analysis__verdicts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.eq-analysis__keys {
+  margin: 0;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.9em;
+}
+
+.eq-analysis__calls,
+.eq-analysis__companies {
+  padding-left: var(--space-4);
+  margin: 0;
+}
+
+.eq-analysis__calls li,
+.eq-analysis__companies li {
+  margin-bottom: var(--space-3);
+}
+
+.eq-analysis__call-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.eq-stance {
+  font-size: 0.85em;
+}
+
+.eq-analysis__sub {
+  margin: var(--space-1) 0 0;
+  font-size: 0.85em;
+}
+
+.eq-analysis__hint {
+  font-size: 0.85em;
+  margin: 0 0 var(--space-2);
+}
+
+.eq-analysis__section {
+  margin-top: var(--space-3);
+}
+
+/* The contrarian note is the one place the model argues against the measured
+   board — boxed so it cannot be skimmed past as more of the same. */
+.eq-analysis__contrarian {
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid #a855f7;
+  background: var(--bg-elevated);
+  border-radius: var(--radius-sm);
+}
+
+/* --- earnings & dividend agenda ------------------------------------------ */
+/* An agenda reads by day, not by row: the date is the heading and the table
+   below it is that day's list. Sorting everything into one flat table would
+   make "what happens Thursday" a scanning exercise. */
+
+.eq-cal__tabs {
+  display: flex;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--border-default);
+  margin-bottom: var(--space-3);
+}
+
+.eq-cal__tabs button {
+  padding: var(--space-2) var(--space-4);
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 1em;
+}
+
+.eq-cal__tabs button.is-active {
+  color: var(--text-primary);
+  border-bottom-color: var(--accent, #6366f1);
+  font-weight: 600;
+}
+
+.eq-cal__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.eq-cal__toolbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-secondary);
+}
+
+.eq-cal__coverage {
+  margin-left: auto;
+  font-size: 0.85em;
+}
+
+.eq-cal__day {
+  margin-bottom: var(--space-5);
+}
+
+.eq-cal__day-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2) 0;
+  background: var(--bg-base);
+  font-size: 1em;
+  font-weight: 600;
+}
+
+.eq-cal__name {
+  font-size: 0.8em;
+  max-width: 22rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eq-cal__watched {
+  margin-left: var(--space-2);
+  color: var(--accent, #6366f1);
+}
+
+/* Absence is styled as absence — quieter than a number, never mistakable for one. */
+.eq-cal__absent {
+  font-style: italic;
+  opacity: 0.7;
+}
+
+.eq-cal__session {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border-radius: 4px;
+  font-size: 0.8em;
+  border: 1px solid var(--border-default);
+}
+
+.eq-cal__session--pre {
+  border-color: var(--accent, #6366f1);
+}
+
+.eq-cal__session--post {
+  border-color: var(--warning, #d97706);
+}
+
+.eq-cal__session--unknown {
+  color: var(--text-muted, #94a3b8);
+  font-style: italic;
+}
+
+/* The reported-quarter drill-down opens under its own row, so the reaction is
+   read next to the estimate it belongs to rather than in a modal that hides
+   the agenda behind it. */
+
+.eq-cal__table tbody tr {
+  cursor: pointer;
+}
+
+.eq-cal__table tbody tr.is-open {
+  background: var(--bg-elevated);
+}
+
+.eq-cal__history-row > td {
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-elevated);
+}
+
+.eq-cal__history {
+  width: 100%;
+  font-size: 0.9em;
+}
+
+.eq-cal__history-empty {
+  margin: 0;
+  font-size: 0.9em;
+}
+
+/* A caution, not an alarm: beating and falling anyway is information, not an
+   error state. */
+.eq-cal__caution {
+  color: var(--warning, #d97706);
+  font-size: 0.85em;
+}
+
+/* The reported-quarter drill-down opens under its own row, so the reaction is
+   read next to the estimate it belongs to rather than in a modal that hides
+   the agenda behind it. */
+
+.eq-cal__table tbody tr {
+  cursor: pointer;
+}
+
+.eq-cal__table tbody tr.is-open {
+  background: var(--bg-elevated);
+}
+
+.eq-cal__history-row > td {
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-elevated);
+}
+
+.eq-cal__history {
+  width: 100%;
+  font-size: 0.9em;
+}
+
+.eq-cal__history-empty {
+  margin: 0;
+  font-size: 0.9em;
+}
+
+/* A caution, not an alarm: beating and falling anyway is information, not an
+   error state. */
+.eq-cal__caution {
+  color: var(--warning, #d97706);
+  font-size: 0.85em;
+}
+
+/* The reported-quarter drill-down opens under its own row, so the reaction is
+   read next to the estimate it belongs to rather than in a modal that hides
+   the agenda behind it. */
+
+.eq-cal__table tbody tr {
+  cursor: pointer;
+}
+
+.eq-cal__table tbody tr.is-open {
+  background: var(--bg-elevated);
+}
+
+.eq-cal__history-row > td {
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-elevated);
+}
+
+.eq-cal__history {
+  width: 100%;
+  font-size: 0.9em;
+}
+
+.eq-cal__history-empty {
+  margin: 0;
+  font-size: 0.9em;
+}
+
+/* A caution, not an alarm: beating and falling anyway is information, not an
+   error state. */
+.eq-cal__caution {
+  color: var(--warning, #d97706);
+  font-size: 0.85em;
+}
+
+/* The AI read is per row and opt-in — one click, one call, never on load. */
+.eq-cal__ai-btn {
+  padding: 0 var(--space-2);
+  font-size: 0.8em;
+  border: 1px solid var(--border-default);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.eq-cal__ai-btn:hover:not(:disabled) {
+  color: var(--text-primary);
+  border-color: var(--accent, #6366f1);
+}
+
+.eq-cal__ai-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

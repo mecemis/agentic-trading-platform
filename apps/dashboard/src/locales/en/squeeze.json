@@ -1,0 +1,214 @@
+{
+  "title": "Squeeze Radar",
+  "subtitle": {
+    "crypto": "Forced-closure pressure across the tracked perpetual universe",
+    "equity": "Short-covering pressure across US equities with the heaviest short interest"
+  },
+  "market": {
+    "label": "Which scan",
+    "crypto": "Crypto",
+    "equity": "US equities"
+  },
+  "direction": {
+    "short": "Short squeeze",
+    "long": "Long flush",
+    "shortHint": "Shorts forced to buy back",
+    "longHint": "Longs forced to sell out",
+    "equityLongUnavailable": "Long flush not offered here",
+    "equityLongWhy": "Long crowding is unobservable for equities — there is no per-symbol open interest or margin feed. Mirroring the short logic would be arithmetic over data that does not exist."
+  },
+  "notTradingSignal": "Observation only. This measures whether a forced-closure event is likely, not whether a trade is profitable — and it is not wired to any trading decision.",
+  "table": {
+    "symbol": "Symbol",
+    "probability": "Probability (24h)",
+    "ai": "AI read",
+    "move": "Move",
+    "score": "Evidence score",
+    "band": "State",
+    "baseRate": "Base rate",
+    "lift": "Lift",
+    "oiZ": "OI z-score",
+    "funding": "Funding",
+    "daysToCover": "Days to cover",
+    "fuel": "Fuel within 5%",
+    "shortInterestChg": "SI change",
+    "shortVolumeRatio": "Short volume",
+    "adv": "Avg daily $",
+    "distance": "To level",
+    "volatility": "Realised vol",
+    "snapshot": "As of",
+    "empty": "No scored symbols yet.",
+    "emptyHint": {
+      "crypto": "The hourly sweep skips symbols without enough price history. Newly tracked symbols appear once their candles accumulate.",
+      "equity": "The equity universe is derived from the newest FINRA short-interest file and needs daily bars for each name. It fills in once the short-interest pull and the bar hydration have both run."
+    },
+    "loading": "Loading scan…",
+    "error": "Could not load the scan.",
+    "expectedMove": "Expected move (24h)",
+    "shortNotional": "Short notional",
+    "shortInterestAge": "SI age",
+    "daysSuffix": "{{days}}d",
+    "plan": "Level plan",
+    "aiPlan": "AI levels"
+  },
+  "band": {
+    "extreme": "Extreme",
+    "elevated": "Elevated",
+    "building": "Building",
+    "quiet": "Quiet"
+  },
+  "move": {
+    "columnHint": "How much of the qualifying move has ALREADY happened: the peak travel over the last 24 bars, and how much of it is still held. A move that is mostly spent is a worse setup, not a better one. Sorts by share of the qualifying move.",
+    "not_started": "Not started",
+    "starting": "Starting",
+    "underway": "Underway",
+    "fired": "Already fired",
+    "faded": "Faded",
+    "hint": "Travelled {{excursion}}% of a {{threshold}}% qualifying move over the last {{bars}} bars — {{progress}}% of the way there — and {{retained}}% of it is still held at the last close. Latest volume is {{volume}}× its trailing median.",
+    "detail": "Price has travelled {{excursion}}% against a {{threshold}}% qualifying move over the last {{bars}} bars, and {{retained}}% of that is still held. Latest volume is {{volume}}× its trailing median.",
+    "volumeInline": "vol {{ratio}}×",
+    "retainedInline": "now {{pct}}%"
+  },
+  "ai": {
+    "columnHint": "Your own AI reads: the model's judged probability and conditional move range. A judgement, not a measurement — and only filled in for symbols you analysed.",
+    "hint": "AI judged {{status}}, with a conditional move of {{low}}–{{high}}% if it fires. Produced {{hours}}h ago.",
+    "moveInline": "{{low}}–{{high}}% if it fires"
+  },
+  "select": {
+    "all": "Select the visible rows",
+    "allHint": "Selects from the top of the table in its current order, up to the batch limit.",
+    "row": "Select {{symbol}} for AI analysis"
+  },
+  "probability": {
+    "uncalibrated": "Ordering only",
+    "uncalibratedHint": "No validated model for this direction and horizon — the score ranks symbols by evidence weight but does not claim a likelihood.",
+    "vsBase": "vs {{base}} normally",
+    "liftSuffix": "×",
+    "belowBase": "Less likely than usual",
+    "model": "Model {{version}}",
+    "extrapolated": "Extrapolated",
+    "extrapolatedHint": "Some inputs fell outside the range the model was fitted on and were clamped. Indicative only — the validation does not cover inputs this far from the training set.",
+    "liftInline": "{{lift}}× base rate"
+  },
+  "expectedMove": {
+    "columnHint": "How far price travelled WHEN an event fired. Conditional on the event, not a forecast of it — and never to be multiplied by the probability.",
+    "hint": "If an event fires, the move is usually {{low}}% to {{high}}%. On bars where nothing fires it is about {{quiet}}%. Measured over {{n}} events on 7 symbols.",
+    "conditional": "Every figure below assumes the event actually occurs. It says how far, never how likely. Multiplying these by the probability would produce an expected return — this family was tested for one twice and did not have it.",
+    "detail": "qualifies at {{threshold}}%, usual range {{low}}–{{high}}%, versus {{quiet}}% on quiet bars",
+    "floorBinds": "(the 5% floor sets the threshold here, not volatility)",
+    "extrapolatedHint": "This symbol is far more volatile than any in the measurement panel, so the typical figure extrapolates a multiple never observed at this volatility. The qualifying threshold is unaffected.",
+    "thresholdInline": "threshold {{pct}}%"
+  },
+  "detail": {
+    "title": "{{symbol}} — evidence",
+    "close": "Close",
+    "lastPrice": "Last price",
+    "evidence": "Evidence breakdown",
+    "evidenceHint": "Each component contributes a signed weight. Positive supports the state; negative argues against it.",
+    "fuel": "Modelled liquidation fuel",
+    "fuelHint": "Estimated notional that would be force-closed within each distance from spot. Modelled from open-interest changes and an assumed leverage mix — exchanges do not publish per-position leverage, so treat this as magnitude, not measurement.",
+    "fuelHintEquity": "Short interest that would have to be bought back, laddered by how many days of average volume it represents. Short interest is reported semi-monthly, so this is as fresh as the newest FINRA file, not as fresh as the price.",
+    "within": "Within {{pct}}%",
+    "withinDays": "{{pct}} days of volume",
+    "gaps": "Unavailable feeds",
+    "gapsHint": "These evidence blocks had no data. A block that was simply quiet is not listed here.",
+    "noGaps": "All feeds available.",
+    "loading": "Computing…",
+    "error": "Could not compute this symbol.",
+    "aiAnalysis": "AI analysis",
+    "expectedMove": "Expected move size",
+    "plan": "Level plan"
+  },
+  "horizonsExplainer": "What the forecast claims",
+  "analysis": {
+    "title": "AI analysis — {{symbol}}",
+    "assessed": "The model's own read",
+    "assessedProbability": "AI probability (24h)",
+    "assessedMove": "AI move if it fires",
+    "assessedShort": "AI",
+    "probabilityReading": "How the probability was read",
+    "supporting": "Supports this read",
+    "contradicting": "Argues against it",
+    "confirm": "Would strengthen it",
+    "invalidate": "Would invalidate it",
+    "gaps": "Missing evidence",
+    "pressure": {
+      "building": "Pressure building",
+      "elevated": "Pressure elevated",
+      "extreme": "Pressure extreme",
+      "fading": "Pressure fading",
+      "absent": "No pressure"
+    },
+    "conviction": {
+      "strong": "strong conviction",
+      "moderate": "moderate conviction",
+      "weak": "weak conviction",
+      "insufficient": "insufficient evidence"
+    },
+    "moveSizeReading": "How far it would move"
+  },
+  "batch": {
+    "button": "Analyse selected ({{count}})",
+    "hint": "Compares the symbols you ticked, up to {{max}} in one read.",
+    "emptyHint": "Tick the rows you want compared first.",
+    "title": "AI comparison — {{count}} candidates",
+    "strongest": "Most compelling",
+    "noStandout": "Nothing stands out",
+    "ranking": "Ranked by strength of evidence",
+    "rankingHint": "This order may differ from the table's. The table ranks by our evidence score; this weighs an extrapolated probability down, confluence up, and a move that has already run down.",
+    "commonTheme": "Shared across the batch",
+    "cautions": "What would make this misleading",
+    "skipped": "Left out for lack of history: {{symbols}}"
+  },
+  "watchlist": {
+    "add": "Watch",
+    "added": "Watching",
+    "adding": "Adding…",
+    "failed": "Could not add",
+    "title": "Add {{symbol}} to the watchlist"
+  },
+  "sort": {
+    "columnHint": "Sort by this column. Click again to reverse, once more to return to the scan's own ranking.",
+    "reset": "Back to scan order"
+  },
+  "plan": {
+    "columnHint": "Entry, stop and the typical target as PRICES, all restatements of numbers already on this row. Sorts by reward-to-risk (in the tooltip) — arithmetic on the levels, not evidence of an edge. Not a validated strategy: every exit rule tested on this signal lost net of costs.",
+    "aiColumnHint": "The same three prices as your AI judged them. Only filled in for symbols you analysed, and empty where the model declined to name levels.",
+    "entry": "Entry",
+    "stop": "Stop",
+    "target": "Target",
+    "trigger": "Trigger level",
+    "entryShort": "E",
+    "stopShort": "S",
+    "targetShort": "T",
+    "hint": "Entry {{entry}} · stop {{stop}} ({{stopPct}}%, {{stopAtr}} ATR — {{stopBasis}}) · targets {{targets}}. Reward-to-risk {{rr}}× against the typical target — arithmetic on these levels, not evidence of an edge.",
+    "aiHint": "AI levels: entry {{entry}}, stop {{stop}}, targets {{targets}}. The model's judgement, not a measurement.",
+    "aiNone": "no levels",
+    "aiNoneHint": "Analysed, but the model declined to name levels — its answer, not missing data.",
+    "aiTitle": "The model's own levels",
+    "atrAway": "{{atr}} ATR away",
+    "riskReward": "Reward-to-risk {{rr}}× against the typical target — arithmetic on the levels above, not evidence of an edge.",
+    "floorApplied": "The structural level sat inside the measured floor — the wider of what an ordinary bar travels here and the 1-ATR distance the study watched get taken out — so the stop was pushed out to it.",
+    "notTradable": "These levels restate measured numbers; they are not a validated strategy. Both profitability studies on this signal rejected it — every exit policy tested lost net of costs, a 1-ATR stop was taken out by noise before its target, and waiting for a confirmation break subtracted 120–237 bps.",
+    "basis": {
+      "signal_close": "the last close — measured to beat waiting for a confirmation break",
+      "trigger_break": "the level a break would cascade through",
+      "window_extreme": "the tape window's extreme against the direction — a new one undoes the setup",
+      "quiet_floor": "the wider of the ordinary-bar travel here and 1 ATR — the stop distance measured failing",
+      "event_threshold": "where the move qualifies as an event",
+      "conditional_typical": "the median excursion when an event fired",
+      "conditional_high": "the p75 excursion when an event fired"
+    },
+    "rrInline": "R:R {{rr}}"
+  },
+  "trade": {
+    "stage": "Order",
+    "stageTitle": "Stage {{symbol}}'s suggested levels in the order form — fills the fields, sends nothing",
+    "title": "{{symbol}} — prepare order",
+    "staged": "Stop {{stop}} and target {{target}} are filled in below, recomputed against the current price of {{price}} rather than the hourly snapshot.",
+    "sizeHint": "Size is deliberately left empty. Nothing is sent until you type an amount and press Buy yourself.",
+    "longUnavailable": "A long flush has no order to stage here: the manual order path only attaches a stop and target to a buy.",
+    "noPlan": "No level plan for this symbol, so there is nothing to fill in.",
+    "stageAria": "Prepare an order for {{symbol}}"
+  }
+}

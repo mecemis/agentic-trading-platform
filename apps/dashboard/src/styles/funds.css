@@ -1,0 +1,702 @@
+/* ==========================================================================
+   Fund Radar
+
+   The table is wide by necessity — a Turkish fund's return only means
+   something beside what it was measured against, so the yardstick columns
+   cannot be dropped to make it fit. It scrolls inside its own container
+   rather than pushing the page sideways.
+
+   Colour carries one meaning here and only one: sign. Green is above the
+   comparison, red below. Trend labels reuse the same two so a reader does not
+   have to learn a second vocabulary halfway across the row.
+   ========================================================================== */
+
+.funds-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+}
+
+.funds-summary__yardsticks,
+.funds-summary__counts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.funds-summary__label {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.funds-chip {
+  padding: var(--space-1) var(--space-3);
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.funds-chip strong {
+  margin-left: var(--space-2);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+}
+
+.funds-summary__counts {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+/* The disagreement between a rising chart and a losing fund is the finding
+   this page exists to surface, so it is the one count that is not grey. */
+.funds-summary__flag {
+  color: var(--color-yellow);
+}
+
+.funds-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-3);
+}
+
+.funds-toolbar__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: 0.8125rem;
+}
+
+.funds-toolbar__field select,
+.funds-toolbar__field input {
+  min-width: 220px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  color: var(--text-primary);
+}
+
+.funds-lenses {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.funds-lens {
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 0.875rem;
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.funds-lens:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.funds-lens--active {
+  background: var(--color-primary-muted);
+  border-color: var(--color-primary);
+  color: var(--text-primary);
+}
+
+.funds-reset-sort {
+  margin-left: auto;
+  padding: var(--space-2) var(--space-3);
+  background: none;
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 0.8125rem;
+}
+
+.funds-coverage {
+  margin-bottom: var(--space-2);
+  font-size: 0.8125rem;
+}
+
+/* Wide content scrolls inside itself; the page body never scrolls sideways. */
+.funds-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+}
+
+.funds-table {
+  min-width: 1400px;
+}
+
+.funds-table th {
+  white-space: nowrap;
+}
+
+.funds-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.funds-sort:hover {
+  color: var(--text-primary);
+}
+
+.funds-sort__mark {
+  width: 0.75em;
+  font-size: 0.75em;
+  color: var(--color-primary);
+}
+
+.funds-code {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.funds-col-name {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.funds-col-category {
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.funds-category {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+.funds-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.funds-num--pos {
+  color: var(--color-green);
+}
+
+.funds-num--neg {
+  color: var(--color-red);
+}
+
+.funds-trend {
+  font-size: 0.8125rem;
+}
+
+.funds-trend--pos {
+  color: var(--color-green);
+}
+
+.funds-trend--neg {
+  color: var(--color-red);
+}
+
+.funds-trend--flat {
+  color: var(--text-secondary);
+}
+
+.funds-risk {
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+}
+
+.funds-show-all {
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.funds-show-all:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+/* The table uses bare th/td rather than the .data-table__cell classes, so the
+   spacing has to be stated here. Without it seventeen dense columns collide —
+   "Trend" and "vs cash" read as one word, and "+17.0%" runs into "+668.7%". */
+.funds-table th,
+.funds-table td {
+  padding: var(--space-2) var(--space-3);
+  white-space: nowrap;
+}
+
+/* Numbers are compared by digit position down a column, which only works when
+   their right edges line up. */
+.funds-cell--num {
+  text-align: right;
+}
+
+/* ==========================================================================
+   Fund detail
+
+   The page reads top to bottom as an argument: what the fund did, what the
+   alternatives did over the same days, where the money went. Section headings
+   carry that order, so they are given real weight rather than being sized like
+   the labels around them.
+   ========================================================================== */
+
+.funds-back {
+  display: inline-block;
+  margin-bottom: var(--space-2);
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.funds-back:hover {
+  color: var(--text-primary);
+}
+
+.funds-code--link {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.funds-code--link:hover {
+  text-decoration: underline;
+}
+
+.funds-detail__name {
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.funds-detail__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+}
+
+.funds-fact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+}
+
+.funds-fact__label {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.funds-fact__value {
+  font-family: var(--font-mono);
+  font-size: 1.0625rem;
+  color: var(--text-primary);
+}
+
+.funds-window {
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+}
+
+.funds-section-title {
+  margin: var(--space-8) 0 var(--space-3);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.funds-chart {
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+}
+
+.funds-chart__note {
+  margin-top: var(--space-2);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.funds-chart__tooltip {
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+.funds-chart__tooltip-date {
+  margin-bottom: var(--space-1);
+  color: var(--text-muted);
+}
+
+.funds-returns th,
+.funds-returns td {
+  padding: var(--space-2) var(--space-4);
+  white-space: nowrap;
+}
+
+.funds-returns tbody th {
+  color: var(--text-secondary);
+  font-weight: 400;
+  text-align: left;
+}
+
+.funds-splits {
+  margin: 0;
+  padding-left: var(--space-5);
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.8;
+}
+
+/* Announcements ------------------------------------------------------------
+   Three match tiers, three colours, because they are three different claims:
+   a decision about this fund, something at the company that runs it, and
+   industry news. Blending them would let the third read as the first. */
+
+.funds-news {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.funds-news__item {
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  margin-bottom: var(--space-2);
+}
+
+.funds-news__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-2);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.funds-tag {
+  padding: 2px var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.funds-tag--fund {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.funds-tag--manager {
+  border-color: var(--color-yellow);
+  color: var(--color-yellow);
+}
+
+.funds-tag--sector {
+  color: var(--text-secondary);
+}
+
+.funds-news__title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.funds-news__title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.funds-news__title a:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.funds-news__summary {
+  margin: var(--space-2) 0 0;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+/* The AI trigger sits with the lenses but is not one of them: a lens filters
+   what is already measured, this asks for a judgement about it. */
+.funds-ai {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.funds-ai:hover {
+  background: var(--color-primary-muted);
+  color: var(--text-primary);
+}
+
+/* Hand-entered holdings ----------------------------------------------------
+   The form sits inline above the book rather than behind a modal: recording a
+   position is a two-line job the operator does while looking at the numbers it
+   will change. */
+
+.funds-holding-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.funds-holding-form label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: 0.8125rem;
+}
+
+.funds-holding-form input {
+  min-width: 140px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+}
+
+.funds-holding-form__note input {
+  min-width: 260px;
+  font-family: var(--font-sans);
+}
+
+.funds-remove {
+  padding: 0 var(--space-2);
+  background: none;
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.funds-remove:hover {
+  border-color: var(--color-red);
+  color: var(--color-red);
+}
+
+/* The goal picker reads as a choice between objectives, not a risk slider, so
+   the buttons carry their full label rather than a level number. */
+.funds-goal-picker {
+  flex-wrap: wrap;
+  margin-bottom: var(--space-2);
+}
+
+/* --- F10: the day strip ---------------------------------------------------
+   Three columns on a wide screen, stacking on a narrow one. The lists are
+   short by construction (eight movers a side, categories with five members or
+   more), so they never need their own scroll. */
+.funds-day {
+  margin: var(--space-6, 1.5rem) 0;
+}
+
+.funds-day__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.funds-day__session {
+  font-size: 0.8rem;
+}
+
+.funds-day__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.25rem;
+  margin-top: 0.75rem;
+}
+
+.funds-day__subtitle {
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted, #8b94a7);
+  margin: 0 0 0.4rem;
+}
+
+.funds-day__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.funds-day__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.funds-day__row--mover {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.28rem 0;
+  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+  font-size: 0.85rem;
+}
+
+.funds-day__row:last-child {
+  border-bottom: none;
+}
+
+/* The name yields first when space runs out; the number never truncates. */
+.funds-day__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.funds-day__count {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78rem;
+  /* Explicit, not the row gap: the two numbers sit in adjacent auto columns
+     and ran together as "+0.10%50/50" without it. */
+  margin-left: 0.6rem;
+}
+
+/* --- Fund comparison picker ------------------------------------------------
+   Sits between the window buttons and the chart, so the chart's legend is the
+   next thing read after a fund is added. */
+.funds-compare {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.75rem 0 0.5rem;
+}
+
+.funds-compare__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.8rem;
+  min-width: 0;
+}
+
+/* Long fund names must not stretch the row past the chart. */
+.funds-compare__field select {
+  max-width: 22rem;
+}
+
+.funds-compare__chip {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The yardstick rows read as reference, not as competitors in the ranking. */
+.funds-compare__yardstick td {
+  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+}
+
+/* --- Searchable fund picker ------------------------------------------------
+   Replaces a native select that held 1063 options: technically a picker, in
+   practice a haystack. */
+.funds-picker {
+  position: relative;
+  min-width: 0;
+}
+
+.funds-picker__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.8rem;
+}
+
+.funds-picker__field input {
+  min-width: 18rem;
+}
+
+.funds-picker__list {
+  position: absolute;
+  z-index: 20;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  max-height: 17rem;
+  overflow-y: auto;
+  background: var(--surface-raised, #131c2e);
+  border: 1px solid var(--border-default, #1e293b);
+  border-radius: 6px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 45%);
+}
+
+.funds-picker__option {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  width: 100%;
+  padding: 0.4rem 0.6rem;
+  background: none;
+  border: 0;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  font-size: 0.82rem;
+}
+
+.funds-picker__option--active,
+.funds-picker__option:hover {
+  background: var(--surface-hover, rgba(255, 255, 255, 0.06));
+}
+
+/* The name yields first; the code must stay readable at any width. */
+.funds-picker__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary, #9ca3af);
+}

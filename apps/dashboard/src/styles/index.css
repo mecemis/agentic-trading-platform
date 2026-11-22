@@ -1,0 +1,7 @@
+/* ==========================================================================
+   Dashboard Styles — Entry Point
+   Import order: tokens -> reset -> globals (utilities + components)
+   ========================================================================== */
+
+@import './globals.css';
+@import './layout.css';

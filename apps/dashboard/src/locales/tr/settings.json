@@ -1,0 +1,90 @@
+{
+  "page": {
+    "title": "Ayarlar",
+    "subtitle": "Çalışma zamanı anahtarları — denetlenen servis kontrol yollarıyla uygulanır, restart gerekmez"
+  },
+  "ai": {
+    "title": "AI Analizi",
+    "on": "AÇIK",
+    "off": "KAPALI",
+    "failedToLoad": "yüklenemedi",
+    "source": "Kaynak",
+    "model": "Model",
+    "saving": "Kaydediliyor…",
+    "apply": "Kaynak ve modeli uygula",
+    "turnOff": "Kapat",
+    "turnOn": "Aç",
+    "updateFailed": "güncelleme başarısız",
+    "backendOllama": "yerel LLM · ücretsiz",
+    "backendCli": "Claude Code CLI · operatör oturumu",
+    "backendCodex": "Codex CLI · operatör oturumu",
+    "backendCloudflare": "Cloudflare Workers AI · API",
+    "backendAnthropic": "Anthropic API · bulut",
+    "note": "Haberlerdeki \"AI ile analiz et\" akışını ve gölge araştırma hattını besler. Yalnızca bu ortamda erişilebilir backend'ler listelenir; kaynak değişince model o backend'in varsayılanına döner. Değişiklikler kalıcıdır ve denetlenir."
+  },
+  "cache": {
+    "title": "AI Analiz Önbelleği",
+    "count": "{{n}} önbellekte",
+    "note": "Narrative Intel AI okumaları (Opportunities, Capital Flows, Radar, Portfolios) bu tarayıcıda önbelleğe alınır ve yeniden çalıştırana kadar saklanır. Bir sonraki çalıştırmada taze analiz almak için temizleyin.",
+    "clear": "Önbelleği temizle",
+    "cleared": "Temizlendi"
+  },
+  "outlook": {
+    "title": "Outlook ve Haber Sentezi",
+    "fusion": "Füzyon",
+    "fusionDeterministic": "ağırlıklı karışım (teknik %40 · haber %30 · bias %30), anında ve ücretsiz",
+    "fusionLlm": "bileşenleri tek ek AI çağrısı birleştirir — grafikte ✦ Fuse ile çalıştırın",
+    "newsWindow": "Haber penceresi",
+    "newsWindowHint": "✦ Synthesize'a verilen haber saati (1–168)",
+    "maxArticles": "Azami makale",
+    "maxArticlesHint": "sentez başına üst sınır (3–25)",
+    "note": "Markets grafiğindeki Outlook konisini (teknik AI + haber sentezi + gösterge bias'ından beklenen yön) ve haberlerdeki ✦ Synthesize penceresini besler. Yalnızca bu tarayıcıda saklanır."
+  },
+  "platform": {
+    "title": "Platform Durumu",
+    "unavailable": "durum alınamıyor"
+  },
+  "guards": {
+    "title": "İşlem Korumaları",
+    "ariaEnvironment": "Ortam",
+    "killSwitchActive": "KILL SWITCH AKTİF",
+    "stateUnavailable": "risk-engine durumu alınamıyor",
+    "maintenance": "Bakım",
+    "maintenanceActive": "AKTİF — yeni pozisyonlar engelli",
+    "maintenanceOff": "kapalı",
+    "exitMaintenance": "Bakımdan çık",
+    "enterMaintenance": "Bakıma al",
+    "riskMultiplier": "Risk çarpanı",
+    "ariaNewMultiplier": "Yeni risk çarpanı",
+    "set": "Ayarla",
+    "disabledSymbols": "Devre dışı semboller",
+    "none": "yok",
+    "reenableSymbol": "{{symbol}} için tekrar etkinleştir",
+    "ariaSymbolToDisable": "Devre dışı bırakılacak sembol",
+    "disable": "Devre dışı bırak",
+    "note": "Korumalar risk engine üzerinde ortam bazında uygulanır ve denetlenir. Kill switch, Acil Durum sayfasında kalır.",
+    "confirmEnterMaintenanceTitle": "Bakım moduna al",
+    "confirmExitMaintenanceTitle": "Bakım modundan çık",
+    "confirmMultiplierTitle": "Global risk çarpanını ayarla",
+    "confirmDisableTitle": "{{symbol}} için işlemi devre dışı bırak",
+    "confirmEnableTitle": "{{symbol}} için işlemi tekrar etkinleştir",
+    "confirmEnterMaintenanceMsg": "Bakım kalkana kadar {{environment}} ortamında yeni pozisyonlar engellenecek.",
+    "confirmExitMaintenanceMsg": "{{environment}} ortamında işlem normal şekilde devam eder.",
+    "confirmMultiplierMsg": "Tüm {{environment}} risk limitleri {{value}}× ile ölçeklenir (<1 sıkılaştırır, >1 gevşetir).",
+    "confirmDisableMsg": "Tekrar etkinleştirilene kadar {{symbol}} için tüm {{environment}} intent'leri reddedilecek.",
+    "confirmEnableMsg": "{{symbol}}, {{environment}} ortamında yeniden işlem görebilir hale gelir."
+  },
+  "research": {
+    "title": "Araştırma Zekâsı (gölge)",
+    "failedToLoad": "yüklenemedi",
+    "updateFailed": "güncelleme başarısız",
+    "status": "Durum:",
+    "on": "AÇIK",
+    "off": "KAPALI",
+    "turnOff": "Kapat",
+    "turnOn": "Aç",
+    "model": "Model:",
+    "backend": "backend: {{backend}}",
+    "note": "Tavsiye niteliğinde, yalnızca gölge, reduce-only olay riski araştırması. Kapalıyken sınıflandırma durur (LLM çağrısı yapılmaz). Değişiklikler kalıcıdır ve denetlenir."
+  }
+}

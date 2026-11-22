@@ -1,0 +1,817 @@
+/* ==========================================================================
+   Holdings — "where is my money?" across every venue
+   ==========================================================================
+   Direction: editorial ledger. One dominant total sets the scale, each venue is
+   a sheet beneath it, and the allocation bar is the visual anchor — it answers
+   the question before any number is read.
+
+   Why not a card grid: equal-weight cards make a $4,800 sandbox and a $50 real
+   account look identical, which is the exact confusion this lane has spent its
+   whole life removing. Scale contrast and colour do the work instead.
+   ========================================================================== */
+
+.holdings {
+  display: flex;
+  flex-direction: column;
+  /* Deliberately uneven rhythm: the hero owns more air than the gaps between
+     sheets, so the eye lands on the total first. */
+  gap: var(--space-8);
+  padding-bottom: var(--space-12);
+}
+
+/* --- Hero: the one number that matters ---------------------------------- */
+
+.holdings__hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-8) 0 var(--space-6);
+  /* A hairline instead of a card: the total is a headline, not a widget. */
+  border-bottom: 1px solid var(--border-default);
+}
+
+.holdings__eyebrow {
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+}
+
+.holdings__total {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  font-family: var(--font-mono);
+  /* The scale contrast that carries the hierarchy. */
+  font-size: clamp(2.5rem, 1.5rem + 4vw, 4.5rem);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.holdings__total-unit {
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.holdings__split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  font-size: var(--text-sm);
+}
+
+/* Real money is the only figure allowed this ink. */
+.holdings__real {
+  color: var(--color-green);
+  font-weight: var(--weight-medium);
+}
+
+.holdings__gap {
+  font-size: var(--text-sm);
+  color: var(--color-yellow);
+}
+
+/* --- Venue sheets -------------------------------------------------------- */
+
+.holdings__sheets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  background: var(--bg-surface);
+  /* Left edge is the venue's identity strip — neutral by default, coloured only
+     when real funds are involved. */
+  border: 1px solid var(--border-default);
+  border-left: 3px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.sheet:hover {
+  background: var(--bg-surface-alt);
+}
+
+.sheet--real {
+  border-left-color: var(--color-green);
+}
+
+.sheet--equity {
+  border-left-color: var(--color-purple);
+}
+
+.sheet__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.sheet__ident {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.sheet__name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.sheet__market {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+
+.sheet__figure {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.sheet__equity {
+  font-family: var(--font-mono);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+}
+
+.sheet__unit {
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+/* --- Allocation bar: the visual anchor ---------------------------------- */
+
+.sheet__alloc {
+  position: relative;
+  height: 6px;
+  background: var(--bg-elevated);
+  border-radius: 999px;
+  overflow: visible;
+}
+
+.sheet__alloc-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-primary), var(--color-purple));
+  border-radius: 999px;
+  transition: width var(--transition-normal);
+}
+
+.sheet--real .sheet__alloc-fill {
+  background: linear-gradient(90deg, var(--color-green), var(--color-primary));
+}
+
+.sheet__alloc-label {
+  position: absolute;
+  right: 0;
+  top: calc(-1 * var(--space-5));
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+/* --- Per-venue stats ---------------------------------------------------- */
+
+.sheet__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.sheet__stats dt {
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.sheet__stats dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-md);
+  color: var(--text-primary);
+}
+
+.sheet__toggle {
+  align-self: flex-start;
+  padding: var(--space-1) 0;
+  font-size: var(--text-sm);
+  color: var(--color-primary);
+  background: none;
+  border: none;
+  border-bottom: 1px solid transparent;
+  cursor: pointer;
+  transition: border-color var(--transition-fast);
+}
+
+.sheet__toggle:hover {
+  border-bottom-color: var(--color-primary);
+}
+
+.sheet__toggle:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.sheet__error {
+  margin: 0;
+  padding: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-yellow);
+  background: var(--color-yellow-muted);
+  border-radius: var(--radius-md);
+}
+
+.sheet__empty {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+/* --- Asset rows: quantity + relative size + P&L ------------------------- */
+
+.assets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.assets__row {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) 56px minmax(90px, 1fr) minmax(80px, 2fr) minmax(90px, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border-subtle);
+  font-size: var(--text-sm);
+}
+
+.assets__sym {
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+}
+
+.assets__side {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.06em;
+}
+
+.assets__side--long {
+  color: var(--color-green);
+}
+
+.assets__side--short {
+  color: var(--color-red);
+}
+
+.assets__qty,
+.assets__pnl {
+  font-family: var(--font-mono);
+  text-align: right;
+  color: var(--text-secondary);
+}
+
+.assets__pnl {
+  color: var(--text-primary);
+}
+
+/* Relative size within this venue — "which asset dominates here". The
+   allocation bar above already answers the cross-venue question. */
+.assets__bar {
+  display: block;
+  height: 4px;
+  background: var(--bg-elevated);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.assets__bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+  opacity: 0.65;
+  border-radius: 999px;
+}
+
+@media (max-width: 720px) {
+  /* Drop the bar first: it is the most redundant column once space is tight,
+     since the quantity is right beside it. */
+  .assets__row {
+    grid-template-columns: minmax(80px, 1fr) 48px minmax(80px, 1fr) minmax(80px, 1fr);
+  }
+
+  .assets__bar {
+    display: none;
+  }
+}
+
+/* --- Unconfigured venues -------------------------------------------------
+   Rows, not sheets. They hold nothing, so they must not compete with a sheet
+   that does — the whole point of the layout is that visual weight tracks
+   money. Kept on the page anyway so an unset credential is distinguishable
+   from an exchange that does not exist. */
+
+.holdings__ghosts {
+  margin-top: var(--space-6, 1.5rem);
+  padding-top: var(--space-4, 1rem);
+  border-top: 1px solid var(--color-border);
+}
+
+.holdings__ghosts-title {
+  margin: 0 0 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.ghost {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid color-mix(in oklab, var(--color-border) 45%, transparent);
+}
+
+.ghost:last-child {
+  border-bottom: none;
+}
+
+.ghost__name {
+  font-size: 0.9375rem;
+  color: color-mix(in oklab, var(--color-text) 62%, transparent);
+}
+
+.ghost__market {
+  margin-left: 0.5rem;
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.ghost__state {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Separator between the real-money and sandbox halves of the hero line: they
+   are two different facts and ran together with whitespace alone. */
+.holdings__sep {
+  margin: 0 0.5rem;
+  color: var(--color-text-muted);
+}
+
+.sheet__note {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+/* A sheet's name is the way into that exchange's detail page. Styled as a link
+   only on hover/focus so the ledger stays quiet at rest. */
+.sheet__link {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+
+.sheet__link:hover,
+.sheet__link:focus-visible {
+  border-bottom-color: currentColor;
+}
+
+/* --- One venue in full ---------------------------------------------------- */
+
+.venue-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6, 1.5rem);
+  padding: var(--space-6, 1.5rem);
+  max-width: 1100px;
+}
+
+.venue-detail__back {
+  align-self: flex-start;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.venue-detail__back:hover {
+  color: var(--color-text);
+}
+
+.venue-detail__hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  padding-bottom: var(--space-4, 1rem);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.venue-detail__ident {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.venue-detail__name {
+  margin: 0;
+  font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem);
+  font-weight: 600;
+}
+
+.venue-detail__market {
+  margin-left: 0.6rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.venue-detail__figure {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.venue-detail__equity {
+  font-family: var(--font-mono, monospace);
+  font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem);
+}
+
+.venue-detail__unit {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.venue-detail__section-title {
+  margin: 0 0 0.75rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+/* Arming is the single most consequential fact on this page: it decides whether
+   an order reaches a real exchange. It gets its own band, not a stat cell. */
+.venue-detail__arm {
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+  background: color-mix(in oklab, var(--color-border) 35%, transparent);
+}
+
+.venue-detail__arm--on {
+  color: var(--color-danger, #f87171);
+  background: color-mix(in oklab, var(--color-danger, #f87171) 14%, transparent);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.venue-detail__table-wrap {
+  overflow-x: auto;
+}
+
+.venue-detail__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.venue-detail__table th {
+  text-align: left;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  font-weight: 500;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.venue-detail__table td {
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid color-mix(in oklab, var(--color-border) 45%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+.venue-detail__table th.num,
+.venue-detail__table td.num {
+  text-align: right;
+  font-family: var(--font-mono, monospace);
+}
+
+.venue-detail__sym {
+  font-family: var(--font-mono, monospace);
+}
+
+.venue-detail__budget {
+  position: relative;
+  height: 6px;
+  margin: 0.5rem 0 0.75rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-border) 60%, transparent);
+  overflow: hidden;
+}
+
+.venue-detail__budget-fill {
+  height: 100%;
+  background: var(--color-primary);
+  opacity: 0.8;
+}
+
+.venue-detail__whitelist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.venue-detail__whitelist li {
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.venue-detail__warn {
+  padding: 0.6rem 0.75rem;
+  border-left: 3px solid var(--color-warning, #fbbf24);
+  background: color-mix(in oklab, var(--color-warning, #fbbf24) 10%, transparent);
+  font-size: 0.8125rem;
+  color: var(--color-text);
+}
+
+/* Editing a real-money limit. Deliberately plain: this is a form that changes
+   how much money can move, so it reads as a control, not as decoration. */
+.venue-detail__edit {
+  align-self: flex-start;
+  margin-top: 0.75rem;
+}
+
+.venue-detail__caps-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem 1rem;
+  margin-top: 0.75rem;
+  padding: 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.venue-detail__caps-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.venue-detail__caps-form input {
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.875rem;
+}
+
+.venue-detail__caps-wide,
+.venue-detail__caps-hint,
+.venue-detail__caps-actions {
+  grid-column: 1 / -1;
+}
+
+.venue-detail__caps-hint {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.venue-detail__caps-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.venue-detail__override {
+  margin: 0.5rem 0 0;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+/* --- Wallet breakdown ------------------------------------------------------
+   What is actually held, per currency. Sits above the positions expander and
+   is always open: on a read-only venue it is the only content the sheet has.
+
+   The value column is the emphasis, not the quantity — "7.28 XAUT" means
+   nothing at a glance, "$31,753" means everything. Quantity keeps the mono
+   face so decimal points line up down the column.                            */
+
+.wallet {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.wallet__row {
+  display: grid;
+  grid-template-columns: minmax(64px, 0.8fr) minmax(110px, 1.4fr) minmax(60px, 2fr) minmax(90px, 1fr);
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border-subtle);
+  font-size: var(--text-sm);
+}
+
+.wallet__asset {
+  font-family: var(--font-mono);
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+  letter-spacing: 0.02em;
+}
+
+.wallet__qty {
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+  text-align: right;
+}
+
+/* Locked funds are a caveat on the quantity, not a number of their own —
+   sized down and set beside it rather than given a column that would imply
+   equal weight. */
+.wallet__locked {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+}
+
+.wallet__bar {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background-color: var(--surface-sunken);
+  overflow: hidden;
+}
+
+.wallet__bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background-color: var(--color-primary);
+}
+
+.wallet__value {
+  font-family: var(--font-mono);
+  text-align: right;
+  color: var(--text-primary);
+}
+
+/* An asset the exchange did not value. Muted and italic so it reads as a gap
+   in the data rather than as a small number. */
+.wallet__value--unknown {
+  font-family: var(--font-sans);
+  font-style: italic;
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+}
+
+/* The sibling venue of a unified account: same funds, already counted. Stated
+   plainly, because two rows showing identical money with no explanation is the
+   exact confusion this line exists to prevent. */
+.sheet__mirror {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+}
+
+/* Link from the wallet's venue line to that venue's caps/detail page. Pushed to
+   the end of the row so it never competes with the account label that names
+   which money is on screen. */
+.wallet-venue__detail {
+  margin-left: auto;
+  font-size: var(--text-sm);
+  color: var(--color-primary);
+}
+
+/* The assets table's bottom line. Sits under the table rather than inside it:
+   DataTable is shared across the app and does not carry a footer, and the
+   caveat beside the sum is prose, not a cell.
+
+   The sum is stated even when it disagrees with the exchange's own equity
+   figure — on Binance futures with multi-asset margin off they legitimately
+   differ, and the operator is better served seeing both than seeing one
+   silently overridden. */
+.assets-sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+}
+
+.assets-sum__total {
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+}
+
+/* --- Grouped venue picker -------------------------------------------------
+   Exchange on top, its markets beneath. The second row is subordinate on
+   purpose: which exchange holds the money is the bigger fact, spot-vs-perp is
+   a detail inside it. */
+
+.venue-picker--grouped {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.venue-picker__markets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--border-subtle);
+}
+
+.venue-picker__market {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.venue-picker__market:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.venue-picker__market:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.venue-picker__market--on {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-muted);
+  color: var(--text-primary);
+}
+
+.venue-picker__market:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

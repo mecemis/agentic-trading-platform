@@ -1,0 +1,90 @@
+{
+  "page": {
+    "title": "Settings",
+    "subtitle": "Runtime switches — applied through audited service control paths, no restarts"
+  },
+  "ai": {
+    "title": "AI Analysis",
+    "on": "ON",
+    "off": "OFF",
+    "failedToLoad": "failed to load",
+    "source": "Source",
+    "model": "Model",
+    "saving": "Saving…",
+    "apply": "Apply source & model",
+    "turnOff": "Turn off",
+    "turnOn": "Turn on",
+    "updateFailed": "update failed",
+    "backendOllama": "local LLM · free",
+    "backendCli": "Claude Code CLI · operator auth",
+    "backendCodex": "Codex CLI · operator auth",
+    "backendCloudflare": "Cloudflare Workers AI · API",
+    "backendAnthropic": "Anthropic API · cloud",
+    "note": "Drives news \"Analyze with AI\" and the shadow research pipeline. Only backends reachable in this environment are listed; switching resets the model to the backend's default. Changes persist and are audited."
+  },
+  "cache": {
+    "title": "AI Analysis Cache",
+    "count": "{{n}} cached",
+    "note": "Narrative Intel AI reads (Opportunities, Capital Flows, Radar, Portfolios) are cached in this browser and kept until you re-run them. Clear to force fresh analyses on the next run.",
+    "clear": "Clear cache",
+    "cleared": "Cleared"
+  },
+  "outlook": {
+    "title": "Outlook & News Synthesis",
+    "fusion": "Fusion",
+    "fusionDeterministic": "weighted blend (tech 40% · news 30% · bias 30%), instant and free",
+    "fusionLlm": "one extra AI call combines the components — run it via ✦ Fuse on the chart",
+    "newsWindow": "News window",
+    "newsWindowHint": "hours of news fed to ✦ Synthesize (1–168)",
+    "maxArticles": "Max articles",
+    "maxArticlesHint": "cap per synthesis (3–25)",
+    "note": "Drives the Markets chart's Outlook cone (expected direction from technical AI + news synthesis + indicator bias) and the news ✦ Synthesize window. Stored in this browser only."
+  },
+  "platform": {
+    "title": "Platform Status",
+    "unavailable": "status unavailable"
+  },
+  "guards": {
+    "title": "Trading Guards",
+    "ariaEnvironment": "Environment",
+    "killSwitchActive": "KILL SWITCH ACTIVE",
+    "stateUnavailable": "risk-engine state unavailable",
+    "maintenance": "Maintenance",
+    "maintenanceActive": "ACTIVE — new positions blocked",
+    "maintenanceOff": "off",
+    "exitMaintenance": "Exit maintenance",
+    "enterMaintenance": "Enter maintenance",
+    "riskMultiplier": "Risk multiplier",
+    "ariaNewMultiplier": "New risk multiplier",
+    "set": "Set",
+    "disabledSymbols": "Disabled symbols",
+    "none": "none",
+    "reenableSymbol": "Re-enable {{symbol}}",
+    "ariaSymbolToDisable": "Symbol to disable",
+    "disable": "Disable",
+    "note": "Guards act on the risk engine per environment and are audited. The kill switch stays on the Emergency page.",
+    "confirmEnterMaintenanceTitle": "Enter maintenance mode",
+    "confirmExitMaintenanceTitle": "Exit maintenance mode",
+    "confirmMultiplierTitle": "Set global risk multiplier",
+    "confirmDisableTitle": "Disable trading for {{symbol}}",
+    "confirmEnableTitle": "Re-enable trading for {{symbol}}",
+    "confirmEnterMaintenanceMsg": "New positions will be blocked in {{environment}} until maintenance is lifted.",
+    "confirmExitMaintenanceMsg": "Trading resumes normally in {{environment}}.",
+    "confirmMultiplierMsg": "All {{environment}} risk limits scale by {{value}}× (<1 tightens, >1 loosens).",
+    "confirmDisableMsg": "All {{environment}} intents for {{symbol}} will be rejected until re-enabled.",
+    "confirmEnableMsg": "{{symbol}} becomes tradeable again in {{environment}}."
+  },
+  "research": {
+    "title": "Research Intelligence (shadow)",
+    "failedToLoad": "failed to load",
+    "updateFailed": "update failed",
+    "status": "Status:",
+    "on": "ON",
+    "off": "OFF",
+    "turnOff": "Turn Off",
+    "turnOn": "Turn On",
+    "model": "Model:",
+    "backend": "backend: {{backend}}",
+    "note": "Advisory, shadow-only reduce-only event-risk research. Off pauses classification (no LLM calls). Changes persist and are audited."
+  }
+}

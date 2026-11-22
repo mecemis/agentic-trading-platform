@@ -1,0 +1,80 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/api/client';
+import type { TradingEnvironment } from '@/types/settings';
+
+const CONTROL_STALE_MS = 30_000;
+const RISK_REFETCH_MS = 15_000;
+const STATUS_REFETCH_MS = 30_000;
+
+/** Runtime AI control (enabled + backend + model) — shared by Settings and the news modal. */
+export function useResearchControl() {
+  return useQuery({
+    queryKey: ['research-control'],
+    queryFn: api.getResearchControl,
+    staleTime: CONTROL_STALE_MS,
+  });
+}
+
+export function useUpdateResearchControl() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { enabled?: boolean; model?: string; backend?: string }) =>
+      api.setResearchControl(body),
+    onSuccess: (control) => {
+      queryClient.setQueryData(['research-control'], control);
+    },
+  });
+}
+
+/** risk-engine guard state (maintenance / multiplier / disabled symbols) per environment. */
+export function useRiskGuards(environment: TradingEnvironment) {
+  return useQuery({
+    queryKey: ['risk-guards', environment],
+    queryFn: () => api.getDashboardOverview(environment),
+    refetchInterval: RISK_REFETCH_MS,
+  });
+}
+
+function useGuardMutation<T extends unknown[]>(
+  mutationFn: (...args: T) => Promise<unknown>,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (args: T) => mutationFn(...args),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['risk-guards'] });
+    },
+  });
+}
+
+export function useSetMaintenanceMode() {
+  return useGuardMutation((active: boolean, environment: string) =>
+    api.setMaintenanceMode(active, environment),
+  );
+}
+
+export function useSetRiskMultiplier() {
+  return useGuardMutation((multiplier: number, environment: string) =>
+    api.setRiskMultiplier(multiplier, environment),
+  );
+}
+
+export function useDisableSymbol() {
+  return useGuardMutation((symbol: string, environment: string) =>
+    api.disableSymbol(symbol, environment),
+  );
+}
+
+export function useEnableSymbol() {
+  return useGuardMutation((symbol: string, environment: string) =>
+    api.enableSymbol(symbol, environment),
+  );
+}
+
+export function usePlatformStatus() {
+  return useQuery({
+    queryKey: ['platform-status'],
+    queryFn: api.getPlatformStatus,
+    refetchInterval: STATUS_REFETCH_MS,
+  });
+}

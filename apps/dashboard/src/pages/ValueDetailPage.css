@@ -1,0 +1,395 @@
+/* One company, explained.
+ *
+ * The list page ranks; this page argues. The previous version was a single
+ * stacked column of headings and bullet lists — everything the same weight,
+ * nothing to look at first — which is what the operator was reporting when they
+ * said it did not appeal to the eye.
+ *
+ * The rebuild has one idea: THREE LEVELS OF WEIGHT, and nothing in between.
+ * A hero that answers the question outright, a grid of four cards that each
+ * answer one sub-question, and quiet reference tables underneath. A reader
+ * should be able to stop after the hero and still have the answer.
+ *
+ * Colour carries meaning and nothing else: green and red mean the finding is
+ * good or bad FOR THE COMPANY, never "buy" or "sell".
+ */
+
+.value-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 76rem;
+  padding-bottom: 32px;
+}
+
+.value-detail__back {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  text-decoration: none;
+  align-self: flex-start;
+}
+
+.value-detail__back:hover {
+  color: var(--text-primary);
+}
+
+/* --- Hero --------------------------------------------------------------- */
+
+.vd-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px 24px;
+  border: 1px solid var(--color-border, #2a2a2a);
+  border-radius: 12px;
+  overflow: hidden;
+  /* A wash rather than a slab: the tint should read as a mood, not as a
+     highlight competing with the numbers on top of it. */
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(255, 255, 255, 0.05), transparent 60%),
+    var(--bg-elevated, rgba(255, 255, 255, 0.02));
+}
+
+/* The verdict colours a 3px edge, not the whole card. The verdict is a
+   conclusion about price, and a green panel would read as permission. */
+.vd-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--text-secondary);
+}
+
+.vd-hero--undervalued::before {
+  background: var(--color-green, #3fb984);
+}
+
+.vd-hero--neutral::before {
+  background: var(--text-secondary);
+}
+
+.vd-hero--excluded::before {
+  background: var(--color-red, #d8615f);
+}
+
+.vd-hero__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 28px;
+}
+
+.vd-hero__ident {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.vd-hero__symbol {
+  margin: 0;
+  font-size: 2rem;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.vd-hero__name {
+  margin: 2px 0 0;
+  color: var(--text-secondary);
+}
+
+.vd-hero__meta {
+  margin: 10px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vd-chip {
+  padding: 2px 9px;
+  border: 1px solid var(--color-border, #2a2a2a);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.vd-chip--undervalued {
+  border-color: var(--color-green, #3fb984);
+  color: var(--color-green, #3fb984);
+}
+
+.vd-chip--excluded {
+  border-color: var(--color-red, #d8615f);
+  color: var(--color-red, #d8615f);
+}
+
+/* The number they came for, at the size it deserves. */
+.vd-hero__figure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.vd-hero__figure-label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+.vd-hero__figure-value {
+  font-size: 2.6rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.vd-hero__figure-sub {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.vd-hero__headline {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.5;
+  max-width: 58ch;
+}
+
+.vd-hero__caveat,
+.vd-hero__verdict {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  max-width: 70ch;
+}
+
+.vd-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.vd-btn {
+  padding: 7px 14px;
+  border: 1px solid var(--color-border, #2a2a2a);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.vd-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--color-accent, #3fb984);
+}
+
+.vd-btn--primary {
+  color: var(--text-primary);
+  border-color: var(--color-accent, #3fb984);
+}
+
+/* --- The score dial ------------------------------------------------------ */
+
+.score-dial {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.score-dial__col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 3.1rem;
+}
+
+.score-dial__track {
+  width: 100%;
+  height: 66px;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 4px;
+  background: var(--bg-subtle, rgba(255, 255, 255, 0.04));
+  overflow: hidden;
+}
+
+.score-dial__fill {
+  width: 100%;
+  border-radius: 3px;
+  background: var(--text-secondary);
+}
+
+.score-dial__fill--good {
+  background: var(--color-green, #3fb984);
+}
+
+.score-dial__fill--bad {
+  background: var(--color-red, #d8615f);
+}
+
+.score-dial__fill--mid {
+  background: var(--text-secondary);
+}
+
+/* A hollow column, not a short one: "nobody measured this" must not look like
+   "this company is weak here". */
+.score-dial__fill--none {
+  width: 100%;
+  border: 1px dashed var(--color-border, #2a2a2a);
+  border-radius: 3px;
+  background: transparent;
+}
+
+.score-dial__value {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.score-dial__label {
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+  text-align: center;
+  line-height: 1.2;
+}
+
+/* --- Evidence cards ------------------------------------------------------ */
+
+.vd-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+  gap: 14px;
+}
+
+.vd-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  border: 1px solid var(--color-border, #2a2a2a);
+  border-radius: 10px;
+  background: var(--bg-elevated, rgba(255, 255, 255, 0.015));
+}
+
+.vd-card__title {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.vd-card__hint {
+  margin: 0 0 4px;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+/* The two cards that carry a conclusion get an edge; the evidence cards do not,
+   so the page has somewhere for the eye to land. */
+.vd-card--gates {
+  border-left: 3px solid var(--color-red, #d8615f);
+}
+
+.vd-card--baserate {
+  border-left: 3px solid var(--color-accent, #3fb984);
+}
+
+.vd-card--baserate p {
+  margin: 0;
+  line-height: 1.55;
+  max-width: 72ch;
+}
+
+/* --- Reference tables ---------------------------------------------------- */
+
+.vd-scroll {
+  overflow-x: auto;
+  margin-top: 4px;
+}
+
+.vd-table {
+  width: 100%;
+  font-size: 0.82rem;
+}
+
+.vd-table th {
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.vd-table td,
+.vd-table th {
+  padding: 5px 10px;
+}
+
+.vd-table__self {
+  font-weight: 600;
+  background: var(--bg-subtle, rgba(255, 255, 255, 0.03));
+}
+
+/* --- Findings ------------------------------------------------------------ */
+
+.value-findings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.value-finding {
+  padding-left: 16px;
+  position: relative;
+  line-height: 1.5;
+  font-size: 0.9rem;
+}
+
+/* The marker carries the direction so the sentence stays plain text — colour is
+   never the only signal, and the sentence must read the same in grayscale. */
+.value-finding::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.58em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+}
+
+.value-finding--good::before {
+  background: var(--color-green, #3fb984);
+}
+
+.value-finding--bad::before {
+  background: var(--color-red, #d8615f);
+}
+
+.value-findings__empty {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 640px) {
+  .vd-hero__main {
+    gap: 16px;
+  }
+
+  .vd-hero__figure {
+    align-items: flex-start;
+  }
+
+  .vd-hero__figure-value {
+    font-size: 2rem;
+  }
+}

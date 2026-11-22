@@ -1,0 +1,214 @@
+{
+  "title": "Sıkışma Radarı",
+  "subtitle": {
+    "crypto": "Takip edilen vadeli evrende zorunlu kapatma baskısı",
+    "equity": "Short yükü en ağır ABD hisselerinde kapatma baskısı"
+  },
+  "market": {
+    "label": "Hangi tarama",
+    "crypto": "Kripto",
+    "equity": "ABD hisseleri"
+  },
+  "direction": {
+    "short": "Short sıkışması",
+    "long": "Long tasfiyesi",
+    "shortHint": "Shortlar geri almaya zorlanıyor",
+    "longHint": "Longlar satmaya zorlanıyor",
+    "equityLongUnavailable": "Burada long tasfiyesi yok",
+    "equityLongWhy": "Hisselerde long kalabalığı ölçülemiyor — sembol bazında açık pozisyon ya da teminat verisi yayınlanmıyor. Short mantığını aynalamak, var olmayan verinin üzerinde aritmetik yapmak olurdu."
+  },
+  "notTradingSignal": "Yalnızca gözlem. Bu, zorunlu kapatma olayının olası olup olmadığını ölçer; işlemin kârlı olup olmadığını değil — ve hiçbir işlem kararına bağlı değildir.",
+  "table": {
+    "symbol": "Sembol",
+    "probability": "Olasılık (24s)",
+    "ai": "AI okuması",
+    "move": "Hareket",
+    "score": "Kanıt skoru",
+    "band": "Durum",
+    "baseRate": "Taban oran",
+    "lift": "Kat",
+    "oiZ": "OI z-skoru",
+    "funding": "Fonlama",
+    "daysToCover": "Kapatma günü",
+    "fuel": "%5 içi yakıt",
+    "shortInterestChg": "Short değişimi",
+    "shortVolumeRatio": "Short hacmi",
+    "adv": "Ort. günlük $",
+    "distance": "Seviyeye",
+    "volatility": "Gerçekleşen vol",
+    "snapshot": "Zaman",
+    "empty": "Henüz puanlanmış sembol yok.",
+    "emptyHint": {
+      "crypto": "Saatlik tarama, yeterli fiyat geçmişi olmayan sembolleri atlar. Yeni eklenen semboller mumları biriktikçe görünür.",
+      "equity": "Hisse evreni en yeni FINRA short verisinden türetilir ve her isim için günlük mum gerekir. Short verisi çekimi ile mum doldurma tamamlandığında dolar."
+    },
+    "loading": "Tarama yükleniyor…",
+    "error": "Tarama yüklenemedi.",
+    "expectedMove": "Beklenen hareket (24s)",
+    "shortNotional": "Short büyüklüğü",
+    "shortInterestAge": "Short verisi yaşı",
+    "daysSuffix": "{{days}} gün",
+    "plan": "Seviye planı",
+    "aiPlan": "AI seviyeleri"
+  },
+  "band": {
+    "extreme": "Aşırı",
+    "elevated": "Yüksek",
+    "building": "Birikiyor",
+    "quiet": "Sakin"
+  },
+  "move": {
+    "columnHint": "Nitelendirici hareketin ne kadarı ÇOKTAN oldu: son 24 bardaki tepe hareket ve bunun ne kadarının hâlâ korunduğu. Büyük kısmı harcanmış bir hareket daha iyi değil, daha kötü bir kurulumdur. Nitelendirici hareketin ne kadarının bittiğine göre sıralar.",
+    "not_started": "Başlamadı",
+    "starting": "Başlıyor",
+    "underway": "Sürüyor",
+    "fired": "Çoktan oldu",
+    "faded": "Söndü",
+    "hint": "Son {{bars}} barda %{{threshold}}'lik nitelendirici hareketin %{{excursion}}'i kat edildi — yolun %{{progress}}'i — ve bunun %{{retained}}'i son kapanışta hâlâ korunuyor. Son bar hacmi kendi medyanının {{volume}}× üstünde.",
+    "detail": "Fiyat son {{bars}} barda %{{threshold}}'lik nitelikli hareketin %{{excursion}}'ini kat etti ve bunun %{{retained}}'i hâlâ korunuyor. Son hacim, geçmiş medyanının {{volume}} katı.",
+    "volumeInline": "hacim {{ratio}}×",
+    "retainedInline": "şu an %{{pct}}"
+  },
+  "ai": {
+    "columnHint": "Senin çalıştırdığın AI okumaları: modelin kendi verdiği olasılık ve koşullu hareket aralığı. Ölçüm değil, kanaat — ve yalnızca analiz ettiğin semboller için dolar.",
+    "hint": "AI değerlendirmesi: {{status}}, gerçekleşirse koşullu hareket %{{low}}–%{{high}}. {{hours}} saat önce üretildi.",
+    "moveInline": "olursa %{{low}}–{{high}}"
+  },
+  "select": {
+    "all": "Görünen satırları seç",
+    "allHint": "Tablonun o anki sırasına göre baştan, toplu analiz sınırına kadar seçer.",
+    "row": "{{symbol}} sembolünü AI analizi için seç"
+  },
+  "probability": {
+    "uncalibrated": "Sadece sıralama",
+    "uncalibratedHint": "Bu yön ve ufuk için doğrulanmış model yok — skor sembolleri kanıt ağırlığına göre sıralar, bir olasılık iddia etmez.",
+    "vsBase": "normalde {{base}}",
+    "liftSuffix": "×",
+    "belowBase": "Normalden daha az olası",
+    "model": "Model {{version}}",
+    "extrapolated": "Aralık dışı",
+    "extrapolatedHint": "Bazı girdiler modelin eğitildiği aralığın dışında kaldı ve sınırlandı. Yalnızca fikir verir — doğrulama, eğitim setinden bu kadar uzak girdileri kapsamıyor.",
+    "liftInline": "normalin {{lift}}× üstü"
+  },
+  "expectedMove": {
+    "columnHint": "Olay GERÇEKLEŞTİĞİNDE fiyatın ne kadar yol aldığı. Olaya bağlı bir büyüklük, olayın kendisinin tahmini değil — ve asla olasılıkla çarpılmaz.",
+    "hint": "Olay gerçekleşirse hareket genellikle %{{low}} ile %{{high}} arasında. Hiçbir şey olmayan barlarda ise yaklaşık %{{quiet}}. 7 sembolde {{n}} olay üzerinden ölçüldü.",
+    "conditional": "Aşağıdaki her sayı olayın gerçekleştiğini varsayar. Ne kadar hareket edeceğini söyler, ne kadar olası olduğunu değil. Bunları olasılıkla çarpmak bir getiri beklentisi üretir — bu aile bunun için iki kez ölçüldü ve böyle bir getirisi çıkmadı.",
+    "detail": "eşiği %{{threshold}}, olağan aralık %{{low}}–%{{high}}, sakin barlarda ise %{{quiet}}",
+    "floorBinds": "(burada eşiği %5 tabanı belirliyor, volatilite değil)",
+    "extrapolatedHint": "Bu sembol, ölçüm panelindeki her sembolden çok daha oynak; dolayısıyla tipik değer, bu oynaklıkta hiç gözlenmemiş bir katsayıyı dışarı uzatıyor. Eşik bundan etkilenmez.",
+    "thresholdInline": "eşik %{{pct}}"
+  },
+  "detail": {
+    "title": "{{symbol}} — kanıtlar",
+    "close": "Kapat",
+    "lastPrice": "Son fiyat",
+    "evidence": "Kanıt dökümü",
+    "evidenceHint": "Her bileşen işaretli bir ağırlık katar. Pozitif durumu destekler, negatif aleyhine konuşur.",
+    "fuel": "Modellenen likidasyon yakıtı",
+    "fuelHint": "Spot fiyata olan her mesafe içinde zorla kapatılacak tahmini büyüklük. Açık pozisyon değişimleri ve varsayılan bir kaldıraç dağılımından modellenmiştir — borsalar pozisyon bazlı kaldıraç yayınlamaz, dolayısıyla bunu ölçüm değil büyüklük tahmini olarak okuyun.",
+    "fuelHintEquity": "Geri alınması gereken short pozisyon, kaç günlük ortalama hacme denk geldiğine göre kademelenmiştir. Short verisi ayda iki kez yayınlanır; dolayısıyla bu, fiyat kadar değil en yeni FINRA dosyası kadar tazedir.",
+    "within": "%{{pct}} içinde",
+    "withinDays": "{{pct}} günlük hacim",
+    "gaps": "Erişilemeyen kaynaklar",
+    "gapsHint": "Bu kanıt bloklarında veri yoktu. Verisi olup sinyal üretmeyen bloklar burada listelenmez.",
+    "noGaps": "Tüm kaynaklar mevcut.",
+    "loading": "Hesaplanıyor…",
+    "error": "Bu sembol hesaplanamadı.",
+    "aiAnalysis": "AI analizi",
+    "expectedMove": "Beklenen hareket büyüklüğü",
+    "plan": "Seviye planı"
+  },
+  "horizonsExplainer": "Tahmin ne iddia ediyor",
+  "analysis": {
+    "title": "AI analizi — {{symbol}}",
+    "assessed": "Modelin kendi okuması",
+    "assessedProbability": "AI olasılığı (24s)",
+    "assessedMove": "Gerçekleşirse AI hareketi",
+    "assessedShort": "AI",
+    "probabilityReading": "Olasılık nasıl okundu",
+    "supporting": "Bu okumayı destekleyenler",
+    "contradicting": "Aleyhine olanlar",
+    "confirm": "Güçlendirecek gelişmeler",
+    "invalidate": "Geçersiz kılacak gelişmeler",
+    "gaps": "Eksik kanıtlar",
+    "pressure": {
+      "building": "Baskı birikiyor",
+      "elevated": "Baskı yüksek",
+      "extreme": "Baskı aşırı",
+      "fading": "Baskı azalıyor",
+      "absent": "Baskı yok"
+    },
+    "conviction": {
+      "strong": "güçlü kanaat",
+      "moderate": "orta kanaat",
+      "weak": "zayıf kanaat",
+      "insufficient": "yetersiz kanıt"
+    },
+    "moveSizeReading": "Ne kadar hareket ederdi"
+  },
+  "batch": {
+    "button": "Seçilenleri analiz et ({{count}})",
+    "hint": "İşaretlediğin sembolleri tek okumada karşılaştırır, en fazla {{max}} tane.",
+    "emptyHint": "Önce karşılaştırmak istediğin satırları işaretle.",
+    "title": "AI karşılaştırması — {{count}} aday",
+    "strongest": "En güçlü aday",
+    "noStandout": "Öne çıkan yok",
+    "ranking": "Kanıt gücüne göre sıralama",
+    "rankingHint": "Bu sıra tablodakinden farklı olabilir. Tablo bizim kanıt skorumuza göre sıralar; bu ise aralık dışı olasılığı aşağı, kanıt birleşimini yukarı, çoktan koşmuş hareketi aşağı çeker.",
+    "commonTheme": "Adayların ortak durumu",
+    "cautions": "Bu karşılaştırmayı yanıltıcı kılacaklar",
+    "skipped": "Geçmişi yetersiz olduğu için dışarıda kalanlar: {{symbols}}"
+  },
+  "watchlist": {
+    "add": "İzle",
+    "added": "İzleniyor",
+    "adding": "Ekleniyor…",
+    "failed": "Eklenemedi",
+    "title": "{{symbol}} sembolünü izleme listesine ekle"
+  },
+  "sort": {
+    "columnHint": "Bu sütuna göre sırala. Tekrar tıkla ters çevirir, bir daha tıkla taramanın kendi sırasına döner.",
+    "reset": "Tarama sırasına dön"
+  },
+  "plan": {
+    "columnHint": "Giriş, stop ve tipik hedef FİYAT olarak — hepsi bu satırda zaten bulunan sayıların yeniden ifadesi. Ödül/riske göre sıralar (tooltip'te) — seviyeler üzerinde aritmetik, edge kanıtı değil. Doğrulanmış bir strateji değil: bu sinyalde denenen her çıkış kuralı maliyet sonrası zarar etti.",
+    "aiColumnHint": "Aynı üç fiyatın yapay zekânın yargısıyla hâli. Yalnızca analiz ettiğin semboller için dolar; modelin seviye vermeyi reddettiği yerde boş kalır.",
+    "entry": "Giriş",
+    "stop": "Stop",
+    "target": "Hedef",
+    "trigger": "Tetik seviyesi",
+    "entryShort": "G",
+    "stopShort": "S",
+    "targetShort": "H",
+    "hint": "Giriş {{entry}} · stop {{stop}} ({{stopPct}}%, {{stopAtr}} ATR — {{stopBasis}}) · hedefler {{targets}}. Tipik hedefe karşı ödül/risk {{rr}}× — bu seviyeler üzerinde aritmetik, edge kanıtı değil.",
+    "aiHint": "Yapay zekâ seviyeleri: giriş {{entry}}, stop {{stop}}, hedefler {{targets}}. Modelin yargısı, ölçüm değil.",
+    "aiNone": "seviye yok",
+    "aiNoneHint": "Analiz edildi ama model seviye vermedi — eksik veri değil, modelin cevabı bu.",
+    "aiTitle": "Modelin kendi seviyeleri",
+    "atrAway": "{{atr}} ATR uzakta",
+    "riskReward": "Tipik hedefe karşı ödül/risk {{rr}}× — yukarıdaki seviyeler üzerinde aritmetik, edge kanıtı değil.",
+    "floorApplied": "Yapısal seviye ölçülmüş tabanın içinde kaldı — sıradan bir barın kat ettiği mesafe ile çalışmada gürültüye takıldığı görülen 1-ATR mesafesinin genişi — bu yüzden stop oraya kadar itildi.",
+    "notTradable": "Bu seviyeler ölçülmüş sayıların yeniden ifadesidir; doğrulanmış bir strateji değildir. Bu sinyal üzerine yapılan iki kârlılık çalışması da onu reddetti — denenen her çıkış politikası maliyet sonrası zarar etti, 1-ATR stop hedefine ulaşmadan gürültüye takıldı ve teyit kırılımını beklemek 120–237 bps götürdü.",
+    "basis": {
+      "signal_close": "son kapanış — teyit kırılımını beklemekten daha iyi ölçüldü",
+      "trigger_break": "kırılımın zincirleme tetikleyeceği seviye",
+      "window_extreme": "tape penceresinin yön karşıtı ekstremi — yenisi kurulumu bozar",
+      "quiet_floor": "burada sıradan bir barın kat ettiği mesafe ile 1 ATR'nin genişi — zarar ettiği ölçülen stop mesafesi",
+      "event_threshold": "hareketin olay sayıldığı yer",
+      "conditional_typical": "olay gerçekleştiğinde medyan hareket",
+      "conditional_high": "olay gerçekleştiğinde p75 hareket"
+    },
+    "rrInline": "Ö/R {{rr}}"
+  },
+  "trade": {
+    "stage": "Emir",
+    "stageTitle": "{{symbol}} için önerilen seviyeleri emir formuna doldur — alanları doldurur, hiçbir şey göndermez",
+    "title": "{{symbol}} — emir hazırla",
+    "staged": "Stop {{stop}} ve hedef {{target}} aşağıya dolduruldu; saatlik snapshot yerine {{price}} olan güncel fiyata göre yeniden hesaplandı.",
+    "sizeHint": "Miktar bilerek boş bırakıldı. Sen bir tutar yazıp Al'a basmadan hiçbir şey gönderilmez.",
+    "longUnavailable": "Long tasfiyesinin buraya doldurulacak emri yok: manuel emir yolu stop ve hedefi yalnızca alışa iliştiriyor.",
+    "noPlan": "Bu sembol için seviye planı yok, doldurulacak bir şey de yok.",
+    "stageAria": "{{symbol}} için emir hazırla"
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "app": {
+    "title": "CryptoPlatform — Trading Dashboard"
+  },
+  "nav": {
+    "groups": {
+      "operations": "Operations",
+      "markets": "Markets",
+      "trading": "Trading",
+      "strategy": "Strategy",
+      "narrativeIntel": "Narrative Intel",
+      "riskOps": "Risk & Ops",
+      "admin": "Admin",
+      "funds": "Funds"
+    },
+    "items": {
+      "overview": "Overview",
+      "charts": "Charts",
+      "marketPulse": "Market Pulse",
+      "watchlist": "Watchlist",
+      "squeezeRadar": "Squeeze Radar",
+      "backtestLab": "Backtest Lab",
+      "aiBots": "AI Bots",
+      "flowTrader": "Flow Bot",
+      "liveMonitor": "Live Monitor",
+      "paperSandbox": "Paper / Sandbox",
+      "wallet": "Wallet",
+      "portfolio": "Portfolio",
+      "registryLab": "Registry & Lab",
+      "evaluation": "Evaluation",
+      "narrativeRadar": "Narrative Radar",
+      "capitalFlows": "Capital Flows",
+      "opportunities": "Opportunities",
+      "suggestedPortfolios": "Suggested Portfolios",
+      "riskGovernance": "Risk & Governance",
+      "agentHealth": "Agent Health",
+      "incidentsAlerts": "Incidents & Alerts",
+      "adminPanel": "Admin Panel",
+      "settings": "Settings",
+      "holdings": "Holdings",
+      "equitySectors": "US Sector Radar",
+      "equityCalendar": "Earnings & dividends",
+      "fundRadar": "Fund Radar",
+      "fundPortfolio": "My Portfolio",
+      "fundModels": "Ready-Made Mixes",
+      "fundForecast": "AI Forecasts",
+      "bist": "Borsa İstanbul",
+      "valueScreen": "Value Screen"
+    },
+    "killSwitch": "Kill Switch"
+  },
+  "topbar": {
+    "executiveOverview": "Executive Overview",
+    "language": "Language"
+  },
+  "actions": {
+    "run": "Run",
+    "rerun": "Re-run",
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "confirm": "Confirm",
+    "refresh": "Refresh",
+    "retry": "Retry",
+    "search": "Search",
+    "reset": "Reset"
+  },
+  "direction": {
+    "strongly_bullish": "strongly bullish",
+    "bullish": "bullish",
+    "neutral": "neutral",
+    "bearish": "bearish",
+    "strongly_bearish": "strongly bearish",
+    "uncertain": "uncertain"
+  },
+  "horizon": {
+    "intraday": "intraday",
+    "days": "days",
+    "weeks": "weeks",
+    "immediate": "immediate",
+    "days_1_3": "1–3 days",
+    "weeks_1_2": "1–2 weeks",
+    "longer_term": "longer term"
+  },
+  "aiShell": {
+    "analyzing": "Analyzing…",
+    "confidence": "confidence {{pct}}%",
+    "idle": "Run the analysis to generate a result. It is kept until you re-run it or clear the cache in Settings.",
+    "failed": "AI analysis failed: {{error}}",
+    "slowNote": "Local model can be slow — this may take up to a minute.",
+    "metaData": "data",
+    "metaRan": "ran",
+    "defaultSuffix": "{{backend}} (default)",
+    "ariaBackend": "AI backend",
+    "ariaModel": "AI model",
+    "modelDefault": "default model"
+  },
+  "table": {
+    "noData": "No data available"
+  },
+  "filters": {
+    "searchPlaceholder": "Search..."
+  },
+  "states": {
+    "loading": "Loading…",
+    "error": "Error",
+    "empty": "No data",
+    "notAvailable": "n/a",
+    "loadingAria": "Loading"
+  },
+  "time": {
+    "minutesAgo": "{{n}}m ago",
+    "hoursAgo": "{{n}}h ago",
+    "daysAgo": "{{n}}d ago"
+  },
+  "relevance": {
+    "direct": "direct",
+    "indirect": "ecosystem",
+    "broad_market": "broad market"
+  },
+  "overview": {
+    "subtitle": "Real-time operational snapshot across all trading environments",
+    "activePositions": "Active Positions",
+    "activeStrategies": "Active Strategies",
+    "riskApprovalRate": "Risk Approval Rate",
+    "equityCurve": "24h Equity Curve",
+    "activeAlerts": "Active Alerts",
+    "serviceHealth": "Service Health",
+    "noActiveAlerts": "No active alerts",
+    "colSev": "Sev",
+    "colAlert": "Alert",
+    "colService": "Service",
+    "today": "today"
+  }
+}

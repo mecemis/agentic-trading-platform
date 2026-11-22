@@ -1,0 +1,163 @@
+/* Why the price moved.
+ *
+ * The panel has ONE job: make the split between "the world did this" and "this
+ * company did this" readable at a glance, before any number is parsed. So the
+ * bar comes before the table, and the two halves are the only saturated colour
+ * in the card — everything else is reference material.
+ *
+ * Colour is semantic, not decorative: the macro half is neutral because a
+ * market move is not news, and the company-specific half is warm because it is
+ * the half worth going and looking into.
+ */
+
+.ma-card {
+  border-left: 3px solid var(--color-warning, #d9a441);
+}
+
+.ma-verdict {
+  margin: 2px 0 10px;
+  font-size: 1rem;
+  line-height: 1.55;
+  max-width: 72ch;
+  color: var(--text-primary);
+}
+
+/* --- The split bar ------------------------------------------------------- */
+
+.ma-split {
+  display: flex;
+  height: 2.2rem;
+  border-radius: 6px;
+  overflow: hidden;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ma-split__macro,
+.ma-split__own {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 8px;
+  /* flex-grow carries the proportion, so the bar reflows with the card without
+     a resize listener and without laying out on a hardcoded pixel width. */
+  flex-basis: 0;
+  transition: flex-grow var(--duration-normal, 300ms) var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+.ma-split__macro span,
+.ma-split__own span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ma-split__macro {
+  background: color-mix(in srgb, var(--text-secondary, #8a8a8a) 28%, transparent);
+  color: var(--text-secondary, #8a8a8a);
+}
+
+.ma-split__own {
+  background: color-mix(in srgb, var(--color-warning, #d9a441) 34%, transparent);
+  color: var(--color-warning, #d9a441);
+  font-weight: 600;
+}
+
+/* --- Factor legs --------------------------------------------------------- */
+
+.ma-legs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ma-leg {
+  display: grid;
+  grid-template-columns: 8rem 5rem 1fr;
+  align-items: baseline;
+  gap: 10px;
+  padding: 4px 0;
+  font-size: 0.84rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border, #2a2a2a) 60%, transparent);
+}
+
+/* A loading that is not distinguishable from zero is dimmed rather than hidden.
+   Hiding it would leave the reader assuming it was never looked at; dimming it
+   says it WAS measured and came back as nothing. */
+.ma-leg--noise {
+  opacity: 0.5;
+}
+
+.ma-leg__name {
+  color: var(--text-secondary);
+}
+
+.ma-leg__contribution {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ma-leg__beta {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.ma-leg__flag {
+  font-style: normal;
+  opacity: 0.85;
+}
+
+.ma-fit {
+  margin: 10px 0 0;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  max-width: 72ch;
+}
+
+/* --- Per-session table --------------------------------------------------- */
+
+.ma-sessions {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.ma-sessions th {
+  text-align: left;
+  padding: 4px 8px 6px 0;
+  color: var(--text-secondary);
+  font-weight: 500;
+  border-bottom: 1px solid var(--color-border, #2a2a2a);
+}
+
+.ma-sessions td {
+  padding: 4px 8px 4px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Header and value share one alignment so the column reads as a column.
+   Element-qualified because `.ma-sessions th` above is more specific than a
+   lone class would be, and the header would otherwise stay left-aligned over
+   right-aligned numbers. */
+.ma-sessions th.ma-sessions__num,
+.ma-sessions td.ma-sessions__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ma-sessions__row--flagged td {
+  color: var(--color-warning, #d9a441);
+}
+
+.ma-sessions__note {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-variant-numeric: normal;
+}
