@@ -9,7 +9,6 @@ dependencies = [
     "httpx>=0.27",
     "pydantic>=2.0",
     "sqlalchemy>=2.0",
-    "anthropic>=0.40",
     "feedparser>=6.0",
     "redis>=5.0",
     "nats-py>=2.0",
@@ -18,6 +17,11 @@ dependencies = [
     "platform-observability",
     "platform-reliability",
     "platform-models",
+    "langchain-core>=1.0",
+    "langchain-anthropic>=1.0",
+    "langchain-ollama>=1.0",
+    "langchain-openai>=1.0",
+    "jsonschema>=4.0",
 ]
 
 [tool.uv.sources]

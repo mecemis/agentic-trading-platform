@@ -8,7 +8,10 @@ All settings use the ``LLM_RESEARCH_`` env prefix (e.g.
 
 from __future__ import annotations
 
+import os
 from typing import Literal
+
+from pydantic import model_validator
 
 from platform_config.settings import PlatformSettings
 
@@ -22,19 +25,8 @@ _DEFAULT_RSS = ",".join(
     )
 )
 
-# Feeds for the news STORE. The crypto set above plus US-equity market news,
-# which the equity sector page reads: "which sectors will gain" is partly a
-# question about what is being written about, and the price data cannot answer
-# it. Kept separate from `_DEFAULT_RSS` so the crypto research classifier is not
-# fed equity copy it was never calibrated on. Both hosts are robots-checked at
-# runtime like every other feed, so a tightened policy refuses itself.
-_DEFAULT_NEWS_FEEDS = ",".join(
-    (
-        _DEFAULT_RSS,
-        "https://feeds.a.dj.com/rss/RSSMarketsMain.xml",
-        "https://www.cnbc.com/id/100003114/device/rss/rss.html",
-    )
-)
+# Feeds for the news STORE (the same keyless crypto set).
+_DEFAULT_NEWS_FEEDS = _DEFAULT_RSS
 
 # Default context/outcome universe — mirrors the production fleet symbols.
 _DEFAULT_SYMBOLS = "BTC-USDT,ETH-USDT,SOL-USDT,BNB-USDT,DOGE-USDT,AVAX-USDT,ADA-USDT"
@@ -61,11 +53,13 @@ class LLMResearchSettings(PlatformSettings):
     shadow_only: bool = True
 
     # --- LLM ---
-    # Backend:
-    #   "ollama" (default) -> local model, free, no API key (cost-conscious).
-    #   "cli"              -> Claude Code CLI (`claude -p`) using operator auth.
-    #   "anthropic"        -> Anthropic SDK with an API key.
-    llm_backend: Literal["ollama", "cli", "anthropic"] = "ollama"
+    # Backend (every one is a LangChain chat model, see ``llm.providers``):
+    #   "auto" (default) -> "anthropic" when an API key is set, else "ollama".
+    #   "anthropic"      -> Claude through ChatAnthropic.
+    #   "ollama"         -> local model, free, no API key.
+    #   "cloudflare"     -> Workers AI (needs account id + API token).
+    # "auto" is resolved when the settings load, so code always sees a concrete name.
+    llm_backend: Literal["auto", "anthropic", "ollama", "cloudflare"] = "auto"
     llm_timeout_s: int = 120
 
     # Ollama (local) backend.
@@ -83,13 +77,17 @@ class LLMResearchSettings(PlatformSettings):
     cloudflare_api_token: str = ""
     cloudflare_models: str = "@cf/meta/llama-3.3-70b-instruct-fp8-fast,@cf/openai/gpt-oss-120b"
 
-    # Anthropic SDK backend. Pinned ids for reproducibility (Haiku classify /
-    # Opus critique). Only used when llm_backend="anthropic".
-    classify_model: str = "claude-haiku-4-5-20251001"
-    critique_model: str = "claude-opus-4-8"
-    anthropic_api_key: str = ""  # empty -> SDK reads ANTHROPIC_API_KEY
-    # Models the dashboard may pick for the Anthropic API backend.
-    anthropic_models: str = "claude-haiku-4-5-20251001,claude-sonnet-5,claude-opus-4-8"
+    # Anthropic backend. The research classifier keeps its two-pass split: a
+    # fast model classifies, a stronger one critiques. Operator analyses default
+    # to ``anthropic_default_model``.
+    classify_model: str = "claude-haiku-5-5"
+    critique_model: str = "claude-opus-5-5"
+    anthropic_default_model: str = "claude-opus-5-5"
+    anthropic_api_key: str = ""  # empty -> ANTHROPIC_API_KEY from the environment
+    # Models the dashboard may pick for the Anthropic backend.
+    anthropic_models: str = "claude-opus-5-5,claude-sonnet-5-5,claude-haiku-5-5"
+    # Reasoning effort (output_config.effort); None keeps each model's default.
+    anthropic_effort: Literal["low", "medium", "high", "xhigh", "max"] | None = None
 
     prompt_version: str = "v1"
     llm_max_output_tokens: int = 1024
@@ -148,6 +146,13 @@ class LLMResearchSettings(PlatformSettings):
     rate_limit_requests: int = 60
     rate_limit_window_seconds: float = 60.0
     auth_required: bool = True
+
+    @model_validator(mode="after")
+    def _resolve_auto_backend(self) -> LLMResearchSettings:
+        if self.llm_backend == "auto":
+            has_key = bool(self.anthropic_api_key or os.environ.get("ANTHROPIC_API_KEY"))
+            self.llm_backend = "anthropic" if has_key else "ollama"
+        return self
 
     @property
     def news_rss_url_list(self) -> list[str]:

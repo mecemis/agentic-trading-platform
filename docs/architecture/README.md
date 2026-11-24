@@ -69,7 +69,7 @@ flowchart LR
 | api-gateway | 8016 | Backend for the dashboard: proxies, aggregation, auth, rate limiting, candle WebSocket |
 | portfolio-state-svc | 8017 | Canonical positions, balances, analytics; protective-exit watchdog |
 | notification-svc | 8019 | Operator notifications |
-| llm-research-svc | 8020 | Chart and news analyses, squeeze and narrative reads, research signals; local models via Ollama by default |
+| llm-research-svc | 8020 | Chart and news analyses, squeeze and narrative reads, research signals; LangChain chat models (Claude when a key is set, local Ollama otherwise) |
 | narrative-svc | 8080 | Narrative and capital-flow snapshots from public market data |
 | dashboard | 3000 | React UI |
 
@@ -77,6 +77,28 @@ flowchart LR
 ports at once. Trade intents reach the gate over HTTP
 (`POST /api/v1/risk/evaluate`), and the watchdog uses the same path for
 protective exits.
+
+## LLM layer
+
+Every model call goes through one interface, `LLMClient.structured_call`
+(`apps/llm-research-svc/src/llm_research_svc/llm`). Its implementation,
+`LangChainClient`, wraps a LangChain chat model per backend:
+
+| Backend | Chat model | Structured output |
+|---|---|---|
+| `anthropic` (default with `ANTHROPIC_API_KEY`) | `ChatAnthropic`, `claude-opus-5-5` | native JSON schema (`output_config.format`) |
+| `ollama` (default without a key) | `ChatOllama` | Ollama `format` JSON schema |
+| `cloudflare` | `ChatOpenAI` on the Workers AI OpenAI-compatible endpoint | schema in the prompt, JSON extracted |
+
+On top of the chat model the client validates every result against the JSON
+schema and retries once with the validation error fed back, raises on a
+refusal instead of retrying it, marks the system prompt for prompt caching on
+Claude, and records latency, tokens (uncached input, cache reads, cache writes,
+output) and an estimated cost per backend and model in Prometheus
+(`llm_research_llm_requests_total`, `llm_research_llm_request_seconds`,
+`llm_research_llm_tokens_total`). On Claude models that support it, a declined
+request is retried server-side on a fallback model before it surfaces as a
+refusal.
 
 ## Strategy lifecycle
 

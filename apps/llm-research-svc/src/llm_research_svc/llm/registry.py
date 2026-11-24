@@ -1,27 +1,26 @@
 """Backend registry: every LLM backend the service can reach right now.
 
 Built once at startup from settings + environment probes (API keys present?
-credentials configured?). The runtime control and the news analysis worker
+credentials configured?). Every backend is a LangChain chat model behind
+:class:`~llm_research_svc.llm.langchain_client.LangChainClient`. The runtime
+control and the news analysis worker
 resolve (backend, model) pairs through this registry, so a dashboard switch
 never selects a backend that cannot actually serve a call.
 
 Backend names (stable, dashboard-facing):
 
 * ``ollama``     — local Ollama server (free, default)
-* ``anthropic``  — Anthropic API (cloud, needs ANTHROPIC_API_KEY)
+* ``anthropic``  — Claude (cloud, needs ANTHROPIC_API_KEY)
 * ``cloudflare`` — Cloudflare Workers AI (needs account id + API token)
 """
 
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
 
 from llm_research_svc.config import LLMResearchSettings
-from llm_research_svc.llm.anthropic_client import AnthropicClient
 from llm_research_svc.llm.base import LLMClient
-from llm_research_svc.llm.cloudflare_client import CloudflareWorkersAiClient
-from llm_research_svc.llm.ollama_client import OllamaClient
+from llm_research_svc.llm.providers import build_client
 from platform_observability import get_logger
 
 logger = get_logger(__name__)
@@ -84,35 +83,35 @@ def _parse_models(raw: str) -> tuple[str, ...]:
 
 
 def build_registry(settings: LLMResearchSettings) -> LLMBackendRegistry:
-    """Probe the environment and construct every reachable backend."""
+    """Construct every backend whose credentials are present."""
     specs: dict[str, BackendSpec] = {}
 
-    # Local Ollama — always offered; if the server is down, calls fail loudly
-    # and land as failed analyses (same behavior as today).
-    specs["ollama"] = BackendSpec(
-        name="ollama",
-        client=OllamaClient(base_url=settings.ollama_base_url, timeout_s=settings.llm_timeout_s),
-        default_model=settings.news_analysis_model or settings.ollama_model,
-        allowed_models=_parse_models(settings.allowed_models),
-    )
+    # Local Ollama is always offered; if the server is down, calls fail loudly
+    # and land as failed analyses.
+    ollama = build_client(settings, "ollama")
+    if ollama is not None:
+        specs["ollama"] = BackendSpec(
+            name="ollama",
+            client=ollama,
+            default_model=settings.news_analysis_model or settings.ollama_model,
+            allowed_models=_parse_models(settings.allowed_models),
+        )
 
-    if settings.anthropic_api_key or os.environ.get("ANTHROPIC_API_KEY"):
+    anthropic = build_client(settings, "anthropic")
+    if anthropic is not None:
         specs["anthropic"] = BackendSpec(
             name="anthropic",
-            client=AnthropicClient(api_key=settings.anthropic_api_key),
-            default_model=settings.classify_model,
+            client=anthropic,
+            default_model=settings.anthropic_default_model,
             allowed_models=_parse_models(settings.anthropic_models),
         )
 
-    if settings.cloudflare_account_id and settings.cloudflare_api_token:
+    cloudflare = build_client(settings, "cloudflare")
+    if cloudflare is not None:
         cf_models = _parse_models(settings.cloudflare_models)
         specs["cloudflare"] = BackendSpec(
             name="cloudflare",
-            client=CloudflareWorkersAiClient(
-                account_id=settings.cloudflare_account_id,
-                api_token=settings.cloudflare_api_token,
-                timeout_s=settings.llm_timeout_s,
-            ),
+            client=cloudflare,
             default_model=cf_models[0] if cf_models else "",
             allowed_models=cf_models,
         )

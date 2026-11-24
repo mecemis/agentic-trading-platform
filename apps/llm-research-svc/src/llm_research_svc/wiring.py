@@ -7,8 +7,6 @@ key) so the service still boots and idles safely.
 
 from __future__ import annotations
 
-import os
-
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from llm_research_svc.classifier import EventClassifier
@@ -19,11 +17,9 @@ from llm_research_svc.ingest.cryptopanic import CryptoPanicAdapter
 from llm_research_svc.ingest.narrative_reader import NarrativeObservationReader
 from llm_research_svc.ingest.news_rss import NewsRssAdapter
 from llm_research_svc.ingest.normalizer import IngestAdapter
-from llm_research_svc.llm.anthropic_client import AnthropicClient
 from llm_research_svc.llm.base import LLMClient
 from llm_research_svc.llm.cache import InMemoryCache
-from llm_research_svc.llm.cloudflare_client import CloudflareWorkersAiClient
-from llm_research_svc.llm.ollama_client import OllamaClient
+from llm_research_svc.llm.providers import build_client
 from llm_research_svc.llm.registry import LLMBackendRegistry
 from llm_research_svc.outcome_worker import OutcomeWorker, make_candle_price_fetcher
 from llm_research_svc.publisher import ShadowPublisher
@@ -35,42 +31,30 @@ from platform_observability import get_logger
 logger = get_logger(__name__)
 
 
-def _has_api_key(settings: LLMResearchSettings) -> bool:
-    return bool(settings.anthropic_api_key or os.environ.get("ANTHROPIC_API_KEY"))
-
-
 def _build_llm(settings: LLMResearchSettings, *, backend: str | None = None) -> LLMClient | None:
     """Pick the LLM backend (env default, or an explicit runtime override)."""
     chosen = backend or settings.llm_backend
-    if chosen == "anthropic":
-        if not _has_api_key(settings):
-            logger.warning(
-                "llm_research_disabled_no_api_key",
-                note="llm_backend=anthropic but no key; set ANTHROPIC_API_KEY or use llm_backend=ollama",
-            )
-            return None
-        return AnthropicClient(api_key=settings.anthropic_api_key)
-    if chosen == "cloudflare":
-        if not (settings.cloudflare_account_id and settings.cloudflare_api_token):
-            logger.warning("llm_research_cloudflare_missing_credentials")
-            return None
-        return CloudflareWorkersAiClient(
-            account_id=settings.cloudflare_account_id,
-            api_token=settings.cloudflare_api_token,
-            timeout_s=settings.llm_timeout_s,
+    client = build_client(settings, chosen)
+    if client is None:
+        logger.warning(
+            "llm_research_disabled_missing_credentials",
+            backend=chosen,
+            note="set ANTHROPIC_API_KEY (anthropic) or the Cloudflare credentials, or use llm_backend=ollama",
         )
-    # Default: local Ollama model — free, no API key.
-    return OllamaClient(base_url=settings.ollama_base_url, timeout_s=settings.llm_timeout_s)
+    return client
 
 
 def _models_for(settings: LLMResearchSettings) -> tuple[str, str]:
     """(classify_model, critique_model) for the active backend.
 
-    The local Ollama model serves both passes (free); the Anthropic/CLI backends
-    keep the Haiku-classify / Opus-critique split.
+    The local Ollama model serves both passes (free), as does the first
+    Cloudflare model; the Anthropic backend keeps the classify / critique split.
     """
     if settings.llm_backend == "ollama":
         return settings.ollama_model, settings.ollama_model
+    if settings.llm_backend == "cloudflare":
+        first = next((m.strip() for m in settings.cloudflare_models.split(",") if m.strip()), "")
+        return first, first
     return settings.classify_model, settings.critique_model
 
 
@@ -79,7 +63,7 @@ def build_classifier(
 ) -> EventClassifier | None:
     """Build the classifier, optionally overriding model/backend (live switches).
 
-    Returns None when classification is unavailable (anthropic backend, no key).
+    Returns None when classification is unavailable (backend credentials missing).
     An overriding ``model`` is used for both the classify and self-critique passes.
     """
     llm = _build_llm(settings, backend=backend)

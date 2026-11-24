@@ -50,3 +50,24 @@ source_errors_total = Counter(
     "Ingestion adapter failures.",
     ["adapter"],
 )
+
+
+# --- LLM provider calls (llm.langchain_client) -------------------------------
+llm_requests_total = Counter(
+    "llm_research_llm_requests_total",
+    "LLM provider calls, by backend, model and outcome (ok, invalid, refused, error).",
+    ["backend", "model", "outcome"],
+)
+
+llm_request_seconds = Histogram(
+    "llm_research_llm_request_seconds",
+    "LLM provider call latency.",
+    ["backend", "model"],
+    buckets=(0.5, 1, 2, 5, 10, 20, 40, 80, 160),
+)
+
+llm_tokens_total = Counter(
+    "llm_research_llm_tokens_total",
+    "LLM tokens, by kind: input (uncached), cache_read, cache_write, output.",
+    ["backend", "model", "kind"],
+)
