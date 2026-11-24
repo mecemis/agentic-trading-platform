@@ -1,5 +1,5 @@
 """Runner-level tests for the generic-evaluator regime filter
-(Tier 1 — PR #53).
+.
 
 These tests cover the per-bar dispatch path in ``run_backtest`` that
 serves families registered in ``EVALUATOR_REGISTRY`` (breakout,

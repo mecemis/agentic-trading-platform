@@ -357,7 +357,7 @@ class PaperExecutionService:
             # svc can persist it on position open. None for non-triple-
             # barrier strategies — same as today, no behaviour change.
             barrier_state = intent.get("barrier_state")
-            # Phase 2 (order-management): forward trailing-stop config so
+            # forward trailing-stop config so
             # portfolio-state-svc can initialize trailing_stop_state on open.
             exit_method = intent.get("exit_method")
             trail_atr_mult = intent.get("trail_atr_mult")

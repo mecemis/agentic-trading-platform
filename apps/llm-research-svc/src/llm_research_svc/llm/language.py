@@ -8,8 +8,8 @@ cached EN read) and calibration already segments by it.
 
 Enum fields, JSON keys and numbers are schema-constrained and stay English by
 construction; the directive only redirects the free-text fields. The glossary
-contract (which trading terms stay English inside Turkish sentences) lives in
-``docs/i18n/GLOSSARY.md`` and is inlined here for the model.
+contract (which trading terms stay English inside Turkish sentences) is
+inlined here for the model.
 """
 
 from __future__ import annotations

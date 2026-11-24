@@ -93,7 +93,7 @@ class TestPayloads:
             direction="long",
             strategy_id="momentum-v1",
             strategy_version="1.0.0",
-            agent_id="strategy-decision-agent",
+            agent_id="strategy-runner",
             confidence=0.75,
             time_horizon="intraday",
             urgency="immediate",

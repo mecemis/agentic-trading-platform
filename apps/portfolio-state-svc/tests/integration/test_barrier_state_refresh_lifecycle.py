@@ -1,10 +1,9 @@
 """Integration tests pinning the barrier_state lifecycle in
 ``_handle_position_event``.
 
-Regression target: the kill-and-resurrect loop momentum-btc-v2 hit on
-2026-05-09 — a stale ``max_holding_bars=1`` synthetic backfill from
-PR #127 cleanup survived across position cycles because the upsert
-preserved barrier_state on conflict unconditionally. New opens for
+Regression target: a kill-and-resurrect loop. If the upsert preserved
+barrier_state on conflict unconditionally, a stale ``max_holding_bars=1``
+barrier would survive across position cycles. New opens for
 that strategy_id inherited the synthetic barrier and immediately
 breached it on the watchdog's next tick → close intent → close → new
 open → cycle.
@@ -201,7 +200,7 @@ async def test_opened_at_resets_on_reopen_preserved_on_modify(db: AsyncSession, 
 
 @pytest.mark.integration
 async def test_open_after_close_refreshes_barrier_state(db: AsyncSession, cleanup_sid: str) -> None:
-    """Regression test for the momentum-btc-v2 kill-and-resurrect loop.
+    """Regression test for the example-momentum-v2 kill-and-resurrect loop.
 
     Scenario:
       1. Open with stale barrier (max_holding_bars=1, the synthetic backfill).

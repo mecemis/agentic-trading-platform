@@ -1,7 +1,7 @@
 """Test SignalIntentCreatedPayload extensions for the order-management architecture.
 
 Phase 1 adds two optional fields:
-- leverage: per-position leverage requested by strategy-decision-agent (0.1–20.0)
+- leverage: per-position leverage requested by the strategy runner (0.1–20.0)
 - exit_method: enum string for exit logic (trailing_with_signal_flip, fixed_sl_tp, ...)
 """
 
@@ -22,9 +22,9 @@ def _base_payload_kwargs() -> dict:
         "direction": "long",
         "urgency": "immediate",
         "time_horizon": "intraday",
-        "strategy_id": "tsmom-btc-v1-mop-v1",
+        "strategy_id": "example-tsmom-v1-mop-v1",
         "strategy_version": "1.0.0",
-        "agent_id": "strategy-decision-agent",
+        "agent_id": "strategy-runner",
         "confidence": 0.85,
         "created_at": datetime.now(UTC),
     }
@@ -81,9 +81,9 @@ def test_signal_intent_created_carries_trailing_fields():
         direction="long",
         urgency="immediate",
         time_horizon="intraday",
-        strategy_id="tsmom-btc-v1-mop-v1",
+        strategy_id="example-tsmom-v1-mop-v1",
         strategy_version="1.0.0",
-        agent_id="strategy-decision-agent",
+        agent_id="strategy-runner",
         confidence=0.85,
         exit_method="trailing_with_signal_flip",
         trail_atr_mult=2.0,
@@ -106,7 +106,7 @@ def test_signal_intent_sized_forwards_trailing_fields():
         intent_id="phase2-test-2",
         symbol="BTC-USDT",
         direction="long",
-        strategy_id="tsmom-btc-v1-mop-v1",
+        strategy_id="example-tsmom-v1-mop-v1",
         quantity=Decimal("0.003"),
         notional_value=Decimal("234"),
         risk_per_trade_pct=Decimal("0.01"),
@@ -128,7 +128,7 @@ def test_signal_intent_approved_forwards_trailing_fields():
         intent_id="phase2-test-3",
         symbol="BTC-USDT",
         direction="long",
-        strategy_id="tsmom-btc-v1-mop-v1",
+        strategy_id="example-tsmom-v1-mop-v1",
         quantity=Decimal("0.003"),
         notional_value=Decimal("234"),
         trail_atr_mult=2.0,
@@ -153,7 +153,7 @@ def test_existing_payloads_still_construct_without_new_fields():
         time_horizon="intraday",
         strategy_id="legacy",
         strategy_version="1.0.0",
-        agent_id="strategy-decision-agent",
+        agent_id="strategy-runner",
         confidence=0.5,
         created_at=datetime.now(UTC),
     )

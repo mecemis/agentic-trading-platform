@@ -13,8 +13,7 @@
 # by the time the cycle traverses back here.
 #
 # This bug only surfaces when a service's first ``platform_observability``
-# import precedes its first ``platform_config`` import (the regime-agent
-# import shape). Other services that import ``platform_config`` first
+# import precedes its first ``platform_config`` import. Other services that import ``platform_config`` first
 # (e.g. ``from platform_config import get_clock``) don't trigger it.
 from platform_observability.correlation import (
     CORRELATION_HEADER,

@@ -1,7 +1,7 @@
-"""Integration tests: evaluate_trades with strategy_capital_at_risk (Phase 8.1 / B8).
+"""Integration tests: evaluate_trades with strategy_capital_at_risk.
 
 Verifies that is_degraded=True is set even when no other drift flags fire —
-specifically the tsmom-bnb-v1 scenario of 5 intents in 24h, all losing,
+specifically a run of 5 intents in 24h, all losing,
 where the older >=10-trade sample gates cannot engage.
 """
 
@@ -40,7 +40,7 @@ def _make_trade(
 
 @pytest.mark.unit
 def test_evaluate_trades_daily_dd_breach_sets_is_degraded():
-    """tsmom-bnb-v1 scenario: 5 intents in 24h, all losing.
+    """Five intents in 24h, all losing.
 
     With only 5 trades, none of the existing _detect_drift flags can fire
     (they all need >=10 trades). But strategy_capital_at_risk is provided

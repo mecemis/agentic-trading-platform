@@ -6,8 +6,7 @@ interval, normalizes the array response into ``CandleClosedPayload``,
 and yields each newly-closed candle exactly once across the lifetime
 of the adapter.
 
-Scope is deliberately minimum (see
-``docs/runbooks/supervised-testnet-run-2-and-real-market-data.md`` §2):
+Scope is deliberately minimal:
 
 * REST polling, not websockets — keeps the dependency surface small
   and the failure modes obvious; supervised-mode operators care more
@@ -23,7 +22,7 @@ Scope is deliberately minimum (see
 Symbol mapping
 --------------
 Internal symbols use the dashed form (``BTC-USDT``) — that's what the
-seed data, strategy registry, and live-execution adapter all agree on.
+seed data, strategy registry and paper execution all agree on.
 Binance has no dash. The translation happens only at the I/O boundary
 inside this adapter; ``CandleClosedPayload.symbol`` is always published
 in the dashed form so downstream services see no exchange-specific

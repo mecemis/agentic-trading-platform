@@ -78,7 +78,7 @@ def _weak_evaluation():
 
 def _lineage() -> CandidateLineage:
     return CandidateLineage(
-        parent_strategy_id="momentum-btc-v1",
+        parent_strategy_id="example-momentum-v1",
         parent_candidate_id=None,
         origin="manual",
         mutation_description="Initial proposal",

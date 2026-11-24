@@ -34,8 +34,8 @@ def is_close_intent(direction: str) -> bool:
     $200, requiring an ad-hoc cap raise to $1M before closes could flow).
 
     Checks that DO still apply to closes:
-    * ``check_kill_switch`` / ``check_maintenance_mode`` (PR #140 — close
-      bypass internal to each)
+    * ``check_kill_switch`` / ``check_maintenance_mode`` (each has its own
+      close bypass)
     * ``check_stale_data`` (don't trade on stale data, even closes)
     * ``check_exchange_health`` (can't execute through a dead exchange)
 
@@ -69,10 +69,8 @@ def check_kill_switch(request: RiskRequest, state: RiskState) -> RiskCheckResult
     actively dangerous in an emergency.
 
     This matches ``check_maintenance_mode``'s "block opens, allow closes"
-    semantics. Surfaced 2026-05-09 by the watchdog auto-close path: a
-    legitimate take-profit barrier_breach for SOL-USDT breakout-sol-v2
-    was rejected because a stale kill-switch from a prior test was
-    blocking closes too. See PR-relevant runbook for the discovery.
+    semantics: a protective close (a take-profit or stop barrier) must
+    never be blocked by a kill switch that was meant to stop new risk.
     """
     if not state.kill_switch_active:
         return RiskCheckResult(check_name="kill_switch", passed=True)
@@ -105,9 +103,7 @@ def check_maintenance_mode(request: RiskRequest, state: RiskState) -> RiskCheckR
     can flatten exposure during maintenance without re-engaging the
     full kill-switch.
 
-    Pre-2026-05-09 the implementation incorrectly rejected ALL intents
-    regardless of direction, contradicting the docstring. Surfaced
-    alongside the parallel ``check_kill_switch`` bug.
+    Closes are never rejected here, only opens.
     """
     if not state.maintenance_mode:
         return RiskCheckResult(check_name="maintenance_mode", passed=True)
@@ -412,7 +408,7 @@ def check_per_intent_leverage(
 ) -> RiskCheckResult:
     """TIER 1: Reject if requested leverage > per-symbol cap.
 
-    Phase 4 of order-management architecture. ``request.leverage=None`` means
+    ``request.leverage=None`` means
     the intent didn't request a specific leverage (legacy / pre-Phase-4
     flow); skip the check by passing.
     """
@@ -446,7 +442,7 @@ def check_portfolio_aggregate_leverage(
 ) -> RiskCheckResult:
     """TIER 1: Reject when projected gross-exposure-times-leverage / equity exceeds cap.
 
-    Phase 4 of order-management architecture. Approximate-but-conservative
+    Approximate-but-conservative
     formula: (current_gross_exposure + new_notional × leverage) / equity.
     Equity is approximated by ``peak_equity`` (the highest known equity
     since last reset).
@@ -491,7 +487,7 @@ def check_drawdown_conditional_leverage(
 ) -> RiskCheckResult:
     """TIER 1: Auto-deleverage when in drawdown.
 
-    Phase 4 of order-management architecture. When current_drawdown_pct
+    When current_drawdown_pct
     exceeds the conditional threshold, force a tighter per-intent leverage
     cap (default: DD > 15% → max leverage 3x).
     """

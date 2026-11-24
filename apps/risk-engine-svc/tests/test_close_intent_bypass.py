@@ -162,7 +162,7 @@ async def test_close_bypasses_tier2_net_exposure() -> None:
 
 @pytest.mark.unit
 async def test_kill_switch_blocks_opens_not_closes() -> None:
-    """Closes pass kill_switch via the per-direction bypass added in PR #140.
+    """Closes pass kill_switch via the per-direction bypass.
     This regression test makes sure the comprehensive bypass doesn't
     accidentally drop the always-run kill_switch entry."""
     engine = _engine()

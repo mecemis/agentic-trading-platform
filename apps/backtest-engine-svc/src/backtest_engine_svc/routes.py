@@ -125,7 +125,7 @@ class BacktestSummaryResponse(BaseModel):
     # Equity at each candle close (single-run path only). Optional /
     # nullable for backwards compatibility — legacy callers and the
     # walk-forward / parameter-sweep paths leave this as None. Used by
-    # the learning-agent persister to derive PSR/DSR from period
+    # evaluation to derive PSR/DSR from period
     # returns (López de Prado §14.7.2 / §14.7.3) without requiring the
     # raw trade list.
     equity_curve: list[float] | None = None

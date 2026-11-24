@@ -1,8 +1,6 @@
 """Fetch OHLCV candles from market_data.* for backtest input.
 
-Canonical DB→engine loader (lifted from learning-agent so there is one copy).
-The autonomous loop and the operator backtest worker both use this, preserving
-the load-bearing contract: candles are deduped one-per-time-bucket and the
+Canonical DB→engine loader. It preserves the load-bearing contract: candles are deduped one-per-time-bucket and the
 ``exchange`` filter is REQUIRED (the table holds the same (symbol, interval)
 under binance perp / binance_spot / mock, and mixing them corrupts the series).
 """
@@ -40,8 +38,8 @@ _INTERVAL_SECONDS: dict[str, int] = {
 
 #: Finer stored interval each coarser one can be aggregated from when native
 #: rows underfill the window. Live ingestion stores 1m/5m/1h; 15m has NO
-#: native rows at all, 5m history only starts 2026-01-30, and native 4h/1d
-#: are stale one-shot backfills — while 1m/1h run deep. Mirrors the chart
+#: native rows at all, and native 4h/1d may only exist from one-shot
+#: backfills — while 1m/1h run deep. Mirrors the chart
 #: API's aggregation sources (candle_query.SUPPORTED_INTERVALS).
 _AGGREGATE_SOURCES: dict[str, str] = {
     "5m": "1m",
@@ -66,7 +64,7 @@ _NATIVE_COVERAGE_MIN = 0.9
 # under multiple exchanges (binance perp + binance_spot + mock). Without
 # it the DISTINCT-ON dedup picks an arbitrary exchange per time-bucket,
 # splicing perp and spot prices hour-to-hour into a corrupted series
-# (2026-06-13 finding: BTC backtest trade count 5 → 44 under pollution).
+# (enough to multiply a backtest's trade count several times).
 _CANDLES_SQL = text(
     """
     SELECT DISTINCT ON (date_trunc(:trunc_unit, close_time))
@@ -219,7 +217,7 @@ async def fetch_candles_range_with_fallback(
     interval the bars were aggregated from, or ``None`` when native rows
     served the window. Fallback triggers when native rows cover less than
     ``_NATIVE_COVERAGE_MIN`` of the expected bar count AND the aggregate has
-    more bars (15m has no native rows at all; 5m history starts 2026-01-30).
+    more bars (15m has no native rows at all).
     """
     native = await fetch_candles_range(db, symbol=symbol, interval=interval, start=start, end=end, exchange=exchange)
     source = _AGGREGATE_SOURCES.get(interval)

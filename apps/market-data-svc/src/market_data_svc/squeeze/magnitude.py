@@ -11,11 +11,8 @@ statistic over the label that was already locked and walk-forward validated:
 
     given the event fired, how big was the excursion that satisfied it?
 
-Measured by ``scripts/research/2026-08-squeeze-calibration/magnitude.py`` over
-the same 7-symbol / 590k-row panel the calibration used, so the labels are
-byte-identical to the validated ones. Results:
-``scripts/research/2026-08-squeeze-calibration/results/magnitude.json``.
-Narrative: ``docs/research/2026-08-11-squeeze-move-magnitude.md``.
+Measured offline over the same 7-symbol hourly panel the calibration used, so
+the labels are identical to the validated ones.
 
 **Why the unit is a multiple of the threshold, not of ATR or a raw percentage.**
 The panel covers 7 majors; the page ranks ~120 symbols including thin listings.

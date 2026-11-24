@@ -10,10 +10,9 @@ This module does that arithmetic once, server-side, so the ranked table, the
 detail drawer and the AI prompt all quote the same four numbers.
 
 **Read the tradability note before treating this as a strategy.** Two studies
-asked whether these rows are profitable and both said no:
-``docs/research/2026-08-08-squeeze-profitability-h0.md`` (every exit policy
-tested lost, edge/cost -6.18) and ``docs/research/2026-08-08-squeeze-confirmed-
-entry.md`` (waiting for confirmation subtracts 120-237 bps). The levels here are
+asked whether these rows are profitable and both said no: every exit policy
+tested lost after costs, and waiting for confirmation made entries worse. The
+levels here are
 therefore built to be *honest about their own basis* rather than optimised:
 every one of them is a restatement of something already measured on the row, and
 the two findings above are what pin down two of the four choices.

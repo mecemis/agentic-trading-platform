@@ -13,7 +13,7 @@ else. Two guards keep that from becoming a trade instruction: the levels are
 oriented and range-checked in the analyzer against the direction and the last
 close (an inconsistent set is dropped, not shipped), and the disclaimer plus the
 tradability note travel with them. ``market_analysis`` has carried
-``PriceLevelCall`` on the same terms since PR #354.
+``PriceLevelCall`` on the same terms.
 
 One field here is specific to this feature and load-bearing:
 ``probability_reading``. The model is shown a calibrated probability, its base

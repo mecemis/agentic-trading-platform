@@ -51,7 +51,7 @@ class PaperOrder(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)
     order_id: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     intent_id: Mapped[str] = mapped_column(String(64), nullable=False)
-    #: Which exchange this order is for (migration 0052). The fill path looks the
+    #: Which exchange this order is for. The fill path looks the
     #: position up from the order, so without it a fill could not say which
     #: venue's position to touch.
     venue: Mapped[str] = mapped_column(String(64), nullable=False)
@@ -76,7 +76,7 @@ class PaperOrder(Base):
 class PaperPosition(Base):
     """Virtual paper position -- per (venue, symbol, strategy_id).
 
-    Venue is part of the key (migration 0052) for the same reason it is on the
+    Venue is part of the key for the same reason it is on the
     live book: the same symbol held on two exchanges is two positions. Netting
     them into one row would make the paper book unable to rehearse the live one.
     """

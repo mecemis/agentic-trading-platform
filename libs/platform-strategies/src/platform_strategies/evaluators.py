@@ -330,7 +330,7 @@ class TsmomEvaluator:
 
     The vol-scaling that the backtest simulator applies is NOT
     replicated here — position sizing is delegated to
-    position-sizing-agent in the live path. We only emit
+    position sizing in the live path. We only emit
     direction/confidence; sizing happens downstream.
     """
 

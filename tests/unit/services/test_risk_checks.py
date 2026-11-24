@@ -60,7 +60,7 @@ def _make_request(**overrides) -> RiskRequest:
     defaults = {
         "symbol": "BTCUSDT",
         "direction": "long",
-        "strategy_id": "momentum-btc-v1",
+        "strategy_id": "example-momentum-v1",
         "strategy_version": "1.0.0",
         "quantity": "0.1",
         "notional_value": "6500",
@@ -479,7 +479,7 @@ class TestCheckNetExposure:
         request = RiskRequest.model_construct(
             symbol="BTCUSDT",
             direction="foobar",
-            strategy_id="momentum-btc-v1",
+            strategy_id="example-momentum-v1",
             strategy_version="1.0.0",
             quantity=Decimal("0.1"),
             notional_value=Decimal("5000"),

@@ -51,9 +51,8 @@ _squeeze_model = load_squeeze_model()
 def _select_adapter(settings: MarketDataSettings) -> ExchangeDataAdapter:
     """Construct the adapter named by ``settings.adapter``.
 
-    ``binance`` — real Binance USDT-M klines via REST polling. The
-    recommended path for any supervised testnet run; gives downstream
-    strategies a real market regime instead of the mock random walk.
+    ``binance`` — real Binance USDT-M klines via REST polling. Gives
+    downstream strategies a real market instead of the mock random walk.
 
     ``mock`` — synthetic random-walk candles. Keep available for unit
     tests, CI, and local smoke; not suitable for strategy evaluation.

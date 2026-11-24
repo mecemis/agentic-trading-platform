@@ -7,8 +7,7 @@ The engine has two modes and is explicit about which one it is in:
   The API reports ``calibrated: false`` and no probability. An ordering is a
   useful thing; calling it "a 34% chance" without having measured one would not
   be.
-* **Calibrated.** A versioned artifact produced by
-  ``scripts/research/2026-08-squeeze-calibration/`` supplies logistic
+* **Calibrated.** A versioned artifact produced by an offline calibration run supplies logistic
   coefficients plus an isotonic calibration table per direction and horizon.
   The same feature vector then yields a probability alongside the measured base
   rate, so the reader can see the lift rather than infer it.

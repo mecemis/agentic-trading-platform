@@ -8,7 +8,7 @@ have different books, different balances, and different position semantics.
 two deployments of the same venue, so flipping ``use_testnet`` must not change
 which venue an intent names — otherwise every strategy's venue would silently
 become wrong the day real money is armed. Network lives on the runtime
-descriptor (``live_execution_svc.venue.VenueDescriptor``), next to
+descriptor (the execution service's venue descriptor), next to
 ``real_money``, which is where an operator needs to see it.
 
 Pure string mapping: no I/O, no clock, no config. Unknown inputs raise —
@@ -55,7 +55,7 @@ KNOWN_VENUES: frozenset[str] = frozenset(
 #: ``venue_registry`` builds a MockExchangeAdapter for these, and the descriptor
 #: reports ``network="mock"`` / ``real_money=False``, so the UI shows MOCK rather
 #: than implying a real account.
-#: Empty as of 2026-08-09: every named venue now has an adapter. Kept rather
+#: Empty today: every named venue has an adapter. Kept rather
 #: than deleted, because the *separation* is the invariant — a new exchange
 #: identity should land here first (config, UI picker, position keys) and only
 #: leave once its adapter exists. Removing a venue from this set is the switch
@@ -86,7 +86,7 @@ _EXCHANGE_LABEL_TO_VENUE: dict[str, str] = {
     "okx-spot": VENUE_OKX_SPOT,
 }
 
-#: ``(exchange_name, market_type)`` as live-execution-svc configures itself.
+#: ``(exchange_name, market_type)`` as an execution service configures itself.
 _EXCHANGE_MARKET_TO_VENUE: dict[tuple[str, str], str] = {
     ("binance", "futures"): VENUE_BINANCE_GLOBAL_PERP,
     ("binance", "spot"): VENUE_BINANCE_GLOBAL_SPOT,

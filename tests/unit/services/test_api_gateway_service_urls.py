@@ -1,7 +1,7 @@
 """Every gateway service URL must point at the port that service is started on.
 
 This is pinned by a test because getting it wrong is silent. ``evaluation``
-pointed at 8010 — reconciliation-svc's port — and nothing failed loudly: the
+pointed at 8010 — an exchange reconciler's port — and nothing failed loudly: the
 request 404s, ``_safe_get`` catches it, and the response carries an error string
 inside a field no page reads. It survived until someone happened to look.
 
@@ -22,7 +22,7 @@ _REPO = Path(__file__).resolve().parents[3]
 
 #: ``ServiceURLs`` field → service name in ``run_services.sh``. Explicit rather than derived: the
 #: two naming schemes genuinely differ (``position_sizing`` is
-#: ``position-sizing-agent``), and a clever transform would paper over a typo
+#: ``position sizing``), and a clever transform would paper over a typo
 #: instead of failing on it.
 _FIELD_TO_PROCESS = {
     "risk_engine": "risk-engine-svc",

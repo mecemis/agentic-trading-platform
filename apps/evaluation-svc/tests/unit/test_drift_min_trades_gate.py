@@ -5,9 +5,8 @@ sample size >= ``_DRIFT_MIN_TRADES``. Below that, the flags are
 suppressed because the underlying statistics are too noisy to be
 trusted at low N.
 
-See docs/runbooks/2026-05-08-overnight-autonomous-work.md §1 for the
-carver/cmom incident that motivated this fix — every new strategy
-got flagged ``is_degraded=True`` on its first losing trade because
+Without the guard every new strategy would be flagged
+``is_degraded=True`` on its first losing trade because
 both flags fired immediately.
 """
 

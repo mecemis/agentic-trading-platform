@@ -804,8 +804,7 @@ def label_squeeze_event(
        to the extreme, measured at or after the bar that achieved the extreme.
 
     Condition 2 is the whole point. Without it this is a "did price move" label,
-    which prior research already tested and killed
-    (``2026-06-25-derivatives-positioning-data-spec.md`` §8); a model fitted on
+    which earlier research tested and rejected; a model fitted on
     that would look healthy in-sample and forecast nothing. The OI decline is
     what distinguishes shorts being *forced* out from an ordinary rally.
 

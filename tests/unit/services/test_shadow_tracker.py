@@ -15,7 +15,7 @@ class TestShadowTracker:
     def test_initial_state(self) -> None:
         tracker = ShadowTracker(
             candidate_id="cand-1",
-            strategy_id="momentum-btc-v1",
+            strategy_id="example-momentum-v1",
             initial_capital=100_000.0,
         )
         assert tracker.current_equity == 100_000.0

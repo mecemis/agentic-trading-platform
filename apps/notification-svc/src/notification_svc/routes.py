@@ -1,9 +1,7 @@
 """Alertmanager webhook receiver.
 
-Why this exists: the platform had 40+ Prometheus alert rules and NO delivery
-path — no Alertmanager, no receiver. `RegimeAgentSilent` (severity: page) fired
-for the entire 9-hour 2026-07-02 schema-halt and nobody was notified
-(docs/runbooks/2026-07-02-signal-chain-diagnosis.md §6).
+Why this exists: an alert rule is only useful if it reaches someone, and
+Prometheus alone has no delivery path.
 
 This endpoint is the terminal hop of the chain:
 

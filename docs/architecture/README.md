@@ -1,40 +1,133 @@
-# Architecture Documentation
+# Architecture
 
-## Document Index
+An event-driven platform for researching, backtesting, evaluating and
+paper-trading crypto strategies. Live market data comes from public exchange
+endpoints; every order is simulated. AI components read and advise — they
+never place, size or approve an order.
 
-| File | Sections | Contents |
-|------|----------|----------|
-| [00-system-architecture.md](./00-system-architecture.md) | 1-3 | System overview, service responsibility map, agent interaction model |
-| [01-events-and-data.md](./01-events-and-data.md) | 4-6 | Event-driven workflow, event taxonomy/schemas, database schema |
-| [02-strategy-sandbox-governance.md](./02-strategy-sandbox-governance.md) | 7-9 | Strategy registry/promotion, sandbox/learning, safety/governance |
-| [03-dashboard-security-repo.md](./03-dashboard-security-repo.md) | 10-12 | Dashboard IA, security/access control, monorepo structure |
-| [04-roadmap-and-analysis.md](./04-roadmap-and-analysis.md) | 13-15 | Implementation roadmap, gap analysis, MVP scope |
-| [05-observability-addendum.md](./05-observability-addendum.md) | Addendum | Trading-specific metrics, Grafana dashboards, alert runbooks |
-| [06-critical-review.md](./06-critical-review.md) | Review | Self-critique: 30+ gaps found, architectural patches for each |
-| [07-refined-summary.md](./07-refined-summary.md) | Summary | What was weak, what changed, what's out of scope, refined service map |
-| [**08-portfolio-trading-extension.md**](./08-portfolio-trading-extension.md) | **Extension** | **Portfolio trading: multi-position, allocation, hedges, pairs, market-neutral** |
+## Invariants
 
-## Status
+These hold everywhere in the codebase and are enforced by types or tests:
 
-- **Version:** 0.3.0
-- **Date:** 2026-04-12
-- **Phase:** Design — Pre-Implementation (Portfolio Extension)
+- **Paper only.** The only execution environments are `paper`, `shadow` and
+  `backtest`. `live` is not a valid value for any setting, envelope or risk
+  request, so a live order cannot be expressed, let alone routed.
+- **Advisory AI.** LLM services produce analyses and research signals on their
+  own subjects. Nothing they publish is consumed by the execution path.
+- **Synchronous risk gate.** Every trade intent is evaluated by
+  `risk-engine-svc` before execution. The gate fails closed: a timeout or an
+  error is a rejection.
+- **Transactional outbox.** Order, fill, position, balance, analytics and
+  promotion events are written in the same database transaction as the state
+  change and published by a dispatcher (see
+  [transactional-outbox.md](./transactional-outbox.md)).
+- **Injected clock.** Service code reads time through `platform_config.get_clock()`
+  so backtests replay history without lookahead
+  ([ADR-002](../adr/002-clock-abstraction.md)).
+- **Promotion is gated and human-approved.** A strategy moves through the
+  lifecycle stages only when the evaluation gates pass, and the final step is
+  an operator decision.
 
-## Quick Reference
+## System map
 
-- **Next step:** Phase 0 — Initialize monorepo + Clock abstraction + multi-position schema
-- **MVP boundary:** Phases 0-5 (~18 weeks) — full paper trading platform with basic portfolio awareness
-- **Live trading:** Phase 7 (~week 23)
-- **Hedging:** Phase 7 (with live trading)
-- **Pair trading / market-neutral:** Phase 8 (Scale)
-- **Services:** 20 (18 from v0.2 + capital-allocation-agent + hedge-overlay-agent)
-- **Key invariants:**
-  - AI agents are advisory, never executive
-  - Risk engine is synchronous and blocking (two-tier: per-intent + portfolio composition)
-  - Live and paper events use different NATS subjects
-  - All critical event publications use the outbox pattern
-  - Clock abstraction is mandatory
-  - Positions tracked per (environment, symbol, strategy) — not per (environment, symbol)
-  - Capital allocation constrains position sizing — allocation budget is a ceiling
-  - Hedge overlay cannot create net-short portfolio without operator approval
-  - Trade groups (pairs, hedges) are evaluated atomically by the risk engine
+```mermaid
+flowchart LR
+    EX[(Exchange public APIs)] --> MD[market-data-svc]
+    MD -- market.candle.closed --> NATS{{NATS JetStream}}
+    MD --> PG[(PostgreSQL / TimescaleDB)]
+
+    REG[strategy-registry-svc] --> BT[backtest-engine-svc]
+    BT --> EV[evaluation-svc]
+    EV --> PR[promotion-svc]
+    PR -- human approval --> REG
+
+    INTENT[trade intent] --> RISK[risk-engine-svc]
+    RISK -- approved --> NATS
+    NATS -- signals.paper.intent.approved --> PAPER[paper-execution-svc]
+    PAPER -- orders / positions / balances --> NATS
+    NATS --> PS[portfolio-state-svc]
+    PS -- watchdog closes --> RISK
+    NATS --> AUD[audit-svc]
+
+    LLM[llm-research-svc] -. advisory .-> GW
+    NAR[narrative-svc] -. advisory .-> GW
+    GW[api-gateway] --> DASH[dashboard]
+```
+
+## Services
+
+| Service | Port | Responsibility |
+|---|---|---|
+| market-data-svc | 8001 | Candles, funding rates, open interest, taker flow and liquidations from public Binance/Bybit endpoints; candle API, watchlist, market pulse, squeeze radar, operator backfill |
+| risk-engine-svc | 8006 | Synchronous pre-trade gate (position size, exposure, leverage, drawdown, bucket caps, kill switch) |
+| paper-execution-svc | 8008 | Simulated fills (slippage, fees, fill probability), paper positions and balances, perp funding settlement |
+| evaluation-svc | 8009 | Performance metrics and promotion gates (Sharpe, deflated Sharpe, drawdown, trade count, stability) |
+| promotion-svc | 8011 | Candidate lifecycle and the human approval step |
+| strategy-registry-svc | 8012 | Strategy definitions, parameters and bounds, lifecycle stage, family exit defaults |
+| backtest-engine-svc | 8013 | Bar replay, walk-forward validation, parameter sweeps, queued backtest jobs |
+| audit-svc | 8014 | Append-only record of intents, verdicts, orders and governance events |
+| api-gateway | 8016 | Backend for the dashboard: proxies, aggregation, auth, rate limiting, candle WebSocket |
+| portfolio-state-svc | 8017 | Canonical positions, balances, analytics; protective-exit watchdog |
+| notification-svc | 8019 | Operator notifications |
+| llm-research-svc | 8020 | Chart and news analyses, squeeze and narrative reads, research signals; local models via Ollama by default |
+| narrative-svc | 8080 | Narrative and capital-flow snapshots from public market data |
+| dashboard | 3000 | React UI |
+
+`scripts/run_services.sh` starts every service; `PORT_OFFSET` shifts all
+ports at once. Trade intents reach the gate over HTTP
+(`POST /api/v1/risk/evaluate`), and the watchdog uses the same path for
+protective exits.
+
+## Strategy lifecycle
+
+`proposed → backtested → walk_forward → wf_validated → sandbox → sb_validated
+→ shadow → sh_validated → approved`
+
+A stage advances only when `evaluation-svc` reports its gates passed. Reaching
+`approved` additionally needs an operator. The seed catalog
+(`strategy_registry_svc.seed`) holds four textbook examples, all at `proposed`.
+
+Strategy families the engine can run: `momentum`, `mean_reversion`,
+`breakout`, `trend_following` (per-bar evaluators in
+`libs/platform-strategies`), plus `pairs_trading` and time-series momentum
+(`tsmom`) with dedicated simulators.
+
+## Events
+
+Subjects are defined once in `platform_events.subjects`. The ones in use:
+
+| Subject | Producer | Consumers |
+|---|---|---|
+| `market.candle.closed.{symbol}.{interval}` | market-data | api-gateway (dashboard WebSocket) |
+| `signals.{env}.intent.approved/rejected.{symbol}` | risk-engine | paper-execution (approved), audit |
+| `orders.{env}.created/filled.{symbol}` | paper-execution (outbox) | risk-engine exposure tracker, audit (fills) |
+| `portfolio.{env}.position.updated.{symbol}` | paper-execution (outbox) | portfolio-state |
+| `portfolio.{env}.balance.updated` | paper-execution (outbox) | portfolio-state |
+| `portfolio.{env}.analytics.updated` | portfolio-state (outbox) | dashboard via gateway |
+| `gov.strategy.promoted.{strategy_id}` | strategy-registry (outbox) | audit |
+| `gov.kill_switch.engaged/released` | risk-engine | audit |
+| `research.signal.detected.shadow.{symbol}` | llm-research | nothing in the execution path (advisory) |
+
+Every message is wrapped in `platform_events.envelope.EventEnvelope`, which
+carries the environment, correlation and causation ids, and a schema version.
+Streams are created by `scripts/setup_nats.py`.
+
+## Data
+
+One PostgreSQL database with TimescaleDB. The schema is created by a single
+baseline migration (`infrastructure/alembic`) into ten schemas: `audit`,
+`backtest`, `evaluation`, `market_data`, `narrative`, `news`, `portfolio`,
+`research`, `strategies`, `trading`. Candle and derivatives tables are
+hypertables with compression and retention policies.
+
+## Local stack
+
+`docker compose up -d` starts PostgreSQL, NATS, Redis, Prometheus, Grafana and
+Loki; `make migrate` creates the schema; `scripts/run_services.sh` starts the
+services. Prometheus scrapes every service's `/metrics`; alert rules live in
+`infrastructure/prometheus/alerts.yml`.
+
+## Decisions
+
+- [ADR-001 — NATS JetStream over Kafka](../adr/001-nats-over-kafka.md)
+- [ADR-002 — Mandatory clock abstraction](../adr/002-clock-abstraction.md)

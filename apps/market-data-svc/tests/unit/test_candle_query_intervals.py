@@ -2,7 +2,7 @@
 
 Pure, DB-free: pins how each chart interval is served and that 30m derives from
 the live-ingested 5m on aligned 30-minute buckets — the guarantee the dashboard
-and chart-bot both rely on for a current 30m chart without a native backfill.
+both rely on for a current 30m chart without a native backfill.
 """
 
 from __future__ import annotations

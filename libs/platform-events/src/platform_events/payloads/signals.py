@@ -32,7 +32,7 @@ class FeaturesComputedPayload(BaseModel):
     bias violation has occurred and the consumer MUST reject the feature
     snapshot and route it to the DLQ.
 
-    By default, feature-engine emits with ``valid_from_ts == candle_close_time``
+    By default, features are emitted with ``valid_from_ts == candle_close_time``
     (the feature only saw data up to and including the closed bar).
     """
 
@@ -68,22 +68,14 @@ class RegimeDetectedPayload(BaseModel):
     previous_regime: str | None = None
     model_version: str = ""
     detected_at: datetime
-    # R26 (2026-05-10): bull-state probability from the parallel HMM
-    # classifier, mapped via the fitted ``bull_state_index`` so the
-    # value is always "P(market is in bull state)" regardless of which
-    # internal HMM state is bull. ``None`` when the HMM has not been
-    # calibrated for this symbol yet, or for non-1h regime events
-    # (the HMM only runs on 1h closes — see hmm_classifier.py docstring).
-    #
-    # Strategy-decision-agent uses this as an OPTIONAL confidence
-    # multiplier (see ``hmm_confidence_scale_enabled`` flag, default
-    # off). Adding it to the canonical envelope rather than a separate
-    # subject avoids the dual-subscribe-and-join complexity that the
-    # alternative shadow-only design would require.
+    # Optional bull-state probability from an HMM regime classifier:
+    # "P(market is in bull state)". ``None`` when no calibrated HMM is
+    # available for the symbol. Consumers may use it as a confidence
+    # multiplier; nothing requires it.
     hmm_bull_prob: float | None = Field(default=None, ge=0.0, le=1.0)
-    # Phase 5.2 (order-management follow-on, 2026-05-18). Volatility regime
+    # Volatility regime
     # classification from realized ATR-pct: 'calm' | 'normal' | 'volatile' | 'extreme'.
-    # Used by strategy-decision-agent's leverage_calculator to scale per-intent
+    # Used by the strategy runner's leverage_calculator to scale per-intent
     # leverage (calm = 1.5x mod, extreme = 0.5x mod). None when the rolling
     # window hasn't accumulated enough samples yet.
     vol_regime: str | None = Field(default=None)
@@ -108,8 +100,8 @@ class SignalIntentCreatedPayload(BaseModel):
     take_profit: Decimal | None = None
     max_notional: Decimal | None = None
     # Triple-barrier exit state for strategies parameterised with
-    # ``exit_method='triple_barrier'`` (e.g. breakout-sol-v2,
-    # momentum-btc-v2). Captures the SL/TP/time-barrier at intent
+    # ``exit_method='triple_barrier'`` (e.g. example-breakout-v2,
+    # example-momentum-v2). Captures the SL/TP/time-barrier at intent
     # emission so portfolio-state-svc can persist them on position
     # open and the watchdog can fire ``barrier_breach`` violations
     # when SL hits, TP hits, or max-holding bars are exceeded.
@@ -141,7 +133,7 @@ class SignalIntentCreatedPayload(BaseModel):
         default=None,
         description=(
             "Snapshot of ATR at the bar of intent emission (typically computed by "
-            "strategy-decision-agent as ~2.5% of entry_price as a retail-cap "
+            "the strategy runner as ~2.5% of entry_price as a retail-cap "
             "approximation). Used by portfolio-state-svc to compute the initial "
             "trail price. None when exit_method doesn't use trailing."
         ),
@@ -165,9 +157,9 @@ class SignalIntentCreatedPayload(BaseModel):
         ge=0.1,
         le=20.0,
         description=(
-            "Per-position leverage requested by strategy-decision-agent. "
+            "Per-position leverage requested by the strategy runner. "
             "None = use exchange default. Computed by leverage_calculator in "
-            "Phase 4 of the order-management architecture."
+            ""
         ),
     )
     exit_method: str | None = Field(
@@ -219,7 +211,7 @@ class SignalIntentSizedPayload(BaseModel):
         default=None,
         description=(
             "Snapshot of ATR at the bar of intent emission (typically computed by "
-            "strategy-decision-agent as ~2.5% of entry_price as a retail-cap "
+            "the strategy runner as ~2.5% of entry_price as a retail-cap "
             "approximation). Used by portfolio-state-svc to compute the initial "
             "trail price. None when exit_method doesn't use trailing."
         ),
@@ -273,7 +265,7 @@ class SignalIntentApprovedPayload(BaseModel):
         default=None,
         description=(
             "Snapshot of ATR at the bar of intent emission (typically computed by "
-            "strategy-decision-agent as ~2.5% of entry_price as a retail-cap "
+            "the strategy runner as ~2.5% of entry_price as a retail-cap "
             "approximation). Used by portfolio-state-svc to compute the initial "
             "trail price. None when exit_method doesn't use trailing."
         ),
@@ -299,7 +291,7 @@ class SignalIntentApprovedPayload(BaseModel):
         description=(
             "Per-position leverage forwarded from SignalIntentCreatedPayload. "
             "None = use exchange default. Computed by leverage_calculator in "
-            "Phase 4 of the order-management architecture."
+            ""
         ),
     )
     exit_method: str | None = Field(

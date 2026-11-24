@@ -1,7 +1,7 @@
 """Exit-method simulators for the backtest engine.
 
 These mirror the production watchdog behavior so backtest verdicts are
-directly comparable to live behavior. Used by Phase 2 walk-forward validation.
+directly comparable to live behavior. Used by walk-forward validation.
 """
 
 from __future__ import annotations

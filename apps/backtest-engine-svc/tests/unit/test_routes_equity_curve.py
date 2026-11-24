@@ -1,6 +1,6 @@
 """Tests for the ``equity_curve`` field on ``BacktestSummaryResponse``.
 
-The persister in learning-agent derives PSR/DSR from period returns,
+The evaluation pipeline derives PSR/DSR from period returns,
 which it computes from the equity series. The /run endpoint must
 expose the engine's internal equity_curve as a list of floats so the
 persister can do that work without reaching back into the runner.

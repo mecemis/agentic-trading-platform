@@ -225,16 +225,14 @@ def detect_violations(
 
         # Rule D — cumulative_loss (windowed since last activation)
         # Catches strategies that bleed via many small round-trips
-        # (each below the per-position drawdown threshold). Surfaced
-        # 2026-05-02 by mean-rev-eth-v1 (-$7,651 cumulative across
-        # 437 orders in 7 days; no other rule fired).
+        # (each below the per-position drawdown threshold), which no
+        # other rule catches.
         #
-        # Windowing fix (PR #46, 2026-05-06): the rule now fires on
+        # Windowing fix: the rule now fires on
         # loss accrued SINCE activation (cumulative - anchor), not
-        # all-time cumulative. This prevents the close-reopen loop
-        # antipattern bit ``tsmom-bnb-v1`` (legacy -$1,866 →
-        # 3 watchdog closes/24h on a strategy that, freshly
-        # reactivated, had no chance to actually breach the threshold).
+        # all-time cumulative. This prevents a close-reopen loop on a
+        # freshly reactivated strategy whose old losses would otherwise
+        # breach the threshold on every tick.
         if settings.max_cumulative_loss_usd > 0:
             cumulative = cumulative_realized_pnl.get(p.strategy_id, 0.0)
             anchor = watchdog_pnl_anchors.get(p.strategy_id, 0.0)
@@ -260,10 +258,10 @@ def detect_violations(
                     )
                 )
 
-        # Rule E — barrier_breach (Phase B Day 4)
+        # Rule E — barrier_breach
         # For positions opened by strategies parameterised with
-        # ``exit_method='triple_barrier'`` (currently breakout-sol-v2 +
-        # momentum-btc-v2), check whether SL hit, TP hit, or the time
+        # ``exit_method='triple_barrier'`` (currently example-breakout-v2 +
+        # example-momentum-v2), check whether SL hit, TP hit, or the time
         # barrier (max_holding_bars × bar_interval_seconds) has elapsed.
         #
         # Skip:
@@ -304,7 +302,7 @@ def detect_violations(
                     )
                 )
 
-        # Rule F — trailing_stop_breach (Phase 2 of order-management architecture)
+        # Rule F — trailing_stop_breach ()
         # Reads ``trailing_stop_state`` populated at position open by service.py
         # (Task 2.4). NULL means the position opted out of trailing — skip.
         if settings.trailing_stop_enforcement_enabled and p.trailing_stop_state is not None:

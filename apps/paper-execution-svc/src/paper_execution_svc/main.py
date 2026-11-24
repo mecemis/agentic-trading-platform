@@ -27,9 +27,8 @@ def _build_idempotency_store(
 ) -> tuple[IdempotencyStore, aioredis.Redis | None]:
     """Build the paper-exec intent idempotency store.
 
-    Mirrors the live-exec path so a redelivered paper intent after a
-    restart is still deduped. Paper has less downside than live (no
-    real money) but correctness matters for PnL attribution.
+    A redelivered paper intent after a restart is still deduped:
+    correctness matters for PnL attribution.
     """
     if cfg.intent_idempotency_backend == "memory":
         logger.warning(

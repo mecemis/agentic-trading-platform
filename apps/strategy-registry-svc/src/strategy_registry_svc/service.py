@@ -73,7 +73,7 @@ class StrategyAlreadyExistsError(Exception):
 class BucketCapExceededError(Exception):
     """Raised when an allocation change would push a bucket over its cap.
 
-    Phase 4 (2026-05-15): bucket caps are enforced at strategy create /
+    bucket caps are enforced at strategy create /
     update time. The bucket and its cap are determined by the strategy's
     family via ``platform_risk.buckets.get_bucket``.
     """
@@ -125,7 +125,7 @@ class StrategyRegistryService:
         proposed_allocation_pct: float,
         exclude_strategy_id: str | None = None,
     ) -> None:
-        """Phase 4 (2026-05-15) bucket-cap enforcement.
+        """bucket-cap enforcement.
 
         Loads all currently-active strategies and checks whether allocating
         ``proposed_allocation_pct`` to a strategy in ``family``'s bucket
@@ -239,8 +239,7 @@ class StrategyRegistryService:
                 strategy_id=data.strategy_id,
                 note=(
                     "regime_compatibility is empty: the strategy is invisible to "
-                    "the decision agent until labels are set "
-                    "(2026-07-02 signal-chain diagnosis)."
+                    "strategy matching until labels are set."
                 ),
             )
         return strategy
@@ -302,7 +301,7 @@ class StrategyRegistryService:
     async def update_strategy(self, strategy_id: str, data: StrategyUpdate) -> Strategy:
         """Partially update a strategy definition.
 
-        Phase 4 (2026-05-15): if ``max_allocation_pct`` is being changed,
+        if ``max_allocation_pct`` is being changed,
         validates that the new allocation wouldn't push the strategy's
         bucket over cap. Likewise if ``is_active`` is being flipped to
         true (re-activating a strategy adds back its allocation).
@@ -358,10 +357,9 @@ class StrategyRegistryService:
                     "active_strategy_empty_regime_compatibility",
                     strategy_id=strategy_id,
                     note=(
-                        "regime_compatibility is empty: the decision agent's "
-                        "contains([regime]) filter can NEVER match this strategy — "
-                        "it will not be evaluated in any regime "
-                        "(2026-07-02 signal-chain diagnosis)."
+                        "regime_compatibility is empty: a contains([regime]) filter "
+                        "can never match this strategy, so it will not be selected "
+                        "in any regime."
                     ),
                 )
 
@@ -468,7 +466,7 @@ class StrategyRegistryService:
         paper-execution, evaluation) must learn about it or they will
         keep emitting or acting on the retired strategy.
 
-        ``deactivation_reason`` (Phase 1 D2, migration 0017) records
+        ``deactivation_reason`` records
         WHY the strategy was retired. Must be one of the controlled-
         vocabulary values; the DB check constraint will reject anything
         else. Defaults to ``"manual"`` for backward-compatibility with

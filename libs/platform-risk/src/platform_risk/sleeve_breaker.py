@@ -1,7 +1,5 @@
 """Per-sleeve drawdown circuit-breaker — pure decision logic.
 
-Spec: ``docs/runbooks/2026-05-24-per-sleeve-drawdown-circuit-breaker-spec.md``.
-
 A *sleeve* is a bucket / family-group sharing a risk budget (e.g. the dynamic
 bucket = the VSC basket). This breaker acts on the sleeve's REALISED drawdown
 in REAL TIME — the layer the existing controls miss:
@@ -24,7 +22,7 @@ HALTED (not while already halted), so positions aren't repeatedly re-closed.
 This module is pure (no I/O, no clock) — the caller supplies the sleeve DD and
 ``hours_since_halt``. Service wiring (sleeve-equity aggregation, publishing the
 DD feed, issuing flatten close-intents through the risk→execution path) is out
-of scope and lives in ``portfolio-state-svc`` / ``position-sizing-agent`` per
+of scope and lives in ``portfolio-state-svc`` per
 the spec. Stdlib only, matching ``buckets.py`` / ``deflated_sharpe.py``.
 """
 

@@ -24,7 +24,7 @@ def _build_payload(**overrides) -> PositionUpdatedPayload:
         current_price=Decimal("78000"),
         unrealised_pnl=Decimal("0"),
         realised_pnl=Decimal("0"),
-        strategy_id="tsmom-btc-v1-mop-v1",
+        strategy_id="example-tsmom-v1-mop-v1",
         environment="paper",
         updated_at=datetime.now(UTC),
     )

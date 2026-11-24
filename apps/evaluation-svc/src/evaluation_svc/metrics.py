@@ -189,11 +189,10 @@ def evaluate_trades(
     )
     is_degraded = len(drift_flags) >= 2
 
-    # Phase 8.1 (B8): daily-drawdown breach override.
+    # Daily-drawdown breach override.
     # Fires regardless of len(drift_flags) — a strategy that bleeds 5% of
-    # allocated capital in 24h is degraded regardless of how many other
-    # drift signals are firing. Catches the tsmom-bnb-v1 pattern from
-    # 2026-05-09 where the existing >=10-trade gates couldn't engage in time.
+    # allocated capital in 24h is degraded however many other drift signals
+    # are firing, and before the >=10-trade gates could engage.
     if strategy_capital_at_risk is not None and strategy_capital_at_risk > 0:
         daily_dd_flag = _detect_daily_drawdown_breach(
             trades=trades,
@@ -674,16 +673,13 @@ def evaluate_portfolio(
 
 # Minimum trade count before sample-size-sensitive drift checks fire.
 # Sharpe and win_rate are extremely noisy at low N — a single losing trade
-# yields sharpe<<0 and win_rate=0 — and firing on those numbers produced
-# false-positive ``is_degraded`` flags on freshly-activated strategies
-# during the 2026-05-08 carver-ewmac + cmom rollout. With ``is_degraded =
-# len(drift_flags) >= 2`` and BOTH low_sharpe + low_win_rate firing on
-# trade #1, every new strategy was instantly flagged.
+# yields sharpe<<0 and win_rate=0 — and firing on those numbers would flag
+# every freshly-activated strategy: with ``is_degraded =
+# len(drift_flags) >= 2``, BOTH low_sharpe and low_win_rate fire on a
+# losing trade #1.
 #
 # Other flags (drawdown, recent_loss_streak, negative_recent_expectancy)
-# already gate on adequate sample size. See
-# docs/runbooks/2026-05-08-overnight-autonomous-work.md §1 for the
-# incident this guard prevents.
+# already gate on adequate sample size.
 _DRIFT_MIN_TRADES = 10
 
 # Higher floor for COHORT-STABILITY checks (unstable_sharpe,
@@ -691,9 +687,8 @@ _DRIFT_MIN_TRADES = 10
 # windowed expectancy, which is meaningless at low N: with 20 trades a
 # long-cadence strategy's "recent 20" may span 2+ years, and rolling
 # Sharpe std at low N is dominated by single-trade variance even on a
-# healthy strategy. Surfaced 2026-05-15 when tsmom-btc-v1-mop-v1 (BT
-# Sharpe 3.42, WF cons 0.875, 42 trades over 5y) was flagged
-# is_degraded=true on these two checks despite genuinely working.
+# healthy strategy; a slow strategy with a strong walk-forward record
+# would otherwise be flagged on these two checks.
 # Floor 50 corresponds to >1 year of weekly cadence; appropriate sample
 # size for cohort-level stability inferences.
 _DRIFT_STABILITY_MIN_TRADES = 50
@@ -711,7 +706,7 @@ def _detect_daily_drawdown_breach(
 
     Fills the gap left by the existing _detect_drift flags, which all require
     >=10 trade samples. A strategy that bleeds through 5 intents in 24 hours
-    (the tsmom-bnb-v1 pattern from 2026-05-09) wouldn't trigger any of them.
+    wouldn't trigger any of them.
 
     TradeRecord uses ``exit_at: str`` (ISO 8601 timestamp string). This
     function parses that field to filter trades to the lookback window.
@@ -1008,10 +1003,8 @@ def check_promotion_gates(
 
 #: Stages that require evidence from shadow or live execution, not just
 #: backtest. Promotion past these stages on a backtest report alone was
-#: the gap that allowed mean-rev-eth-v1-mut-4396231f to advance to live
-#: with backtest Sharpe 0.97 → live win rate 3.6% (the failed mutant
-#: incident on 2026-04-29). See R9 in the strategy improvement plan and
-#: docs/runbooks/2026-05-09-momentum-btc-v2-overtrading-diagnosis.md.
+#: the gap through which a strategy with a good backtest but no forward
+#: evidence could reach the final stages.
 _STAGES_REQUIRING_LIVE_EVIDENCE: frozenset[str] = frozenset({"approved", "live"})
 
 #: Evaluation types that count as live evidence. ``backtest`` is
@@ -1024,20 +1017,17 @@ def check_live_evidence_gate(
     target_stage: str,
     evaluation_type: str,
 ) -> GateResult:
-    """Live-evidence gate (R9, 2026-05-09).
+    """Forward-evidence gate.
 
     Refuses to promote a candidate to ``approved`` or ``live`` based on
     a backtest report alone. The strategy must have been observed in
     shadow or live mode and produced evaluation metrics from REAL
     execution before advancing into the production-impact stages.
 
-    Why this gate exists: on 2026-04-29 a learning-agent mutant
-    (``mean-rev-eth-v1-mut-4396231f``) advanced through every stage
-    on a backtest with Sharpe 0.97. Once live, its win rate was 3.6%
-    over 10 trades — clearly broken. The promotion gates were
-    evaluated against the backtest report, not live evidence. This
-    gate would have stopped that promotion at ``approved`` (one stage
-    before live).
+    Why this gate exists: a backtest alone can look excellent (an
+    overfit variant can show a Sharpe near 1) and still fail on real
+    prices. Requiring forward evidence before ``approved`` keeps the
+    final stages for strategies that have survived out-of-sample.
 
     Returns a passing GateResult when the target_stage doesn't require
     live evidence (i.e. anything earlier than 'approved'). Returns a

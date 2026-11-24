@@ -7,7 +7,7 @@ Below that threshold, rolling-Sharpe std is dominated by per-trade
 variance and "recent 20 trades" may span 1-2+ years on a low-cadence
 strategy. Both produce false positives on healthy low-N strategies.
 
-The 2026-05-15 ``tsmom-btc-v1-mop-v1`` rollout surfaced this:
+The 2026-05-15 ``example-tsmom-v1-mop-v1`` rollout surfaced this:
 42 trades over 5 years, BT Sharpe 3.42, WF cons 0.875 — but the drift
 detector flagged is_degraded=true on both checks. The decision-agent's
 degraded-gate then blocked the strategy from trading.
@@ -126,7 +126,7 @@ def test_basic_flags_still_use_lower_floor() -> None:
 def test_real_world_mop_v1_signature_doesnt_fire() -> None:
     """Regression test for the exact case that motivated this fix.
 
-    tsmom-btc-v1-mop-v1 actual BT signature:
+    example-tsmom-v1-mop-v1 actual BT signature:
     * 42 trades over 5 years
     * sharpe 3.42
     * win_rate 0.38

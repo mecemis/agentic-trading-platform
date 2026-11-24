@@ -1,6 +1,6 @@
 """Postgres-backed point-in-time feature store.
 
-Append-only / bitemporal against ``narrative.observations`` (migration 0024).
+Append-only / bitemporal against ``narrative.observations``.
 Idempotent on the natural key via ON CONFLICT; a later ``ingested_at`` supersedes
 an earlier reading (matching the in-memory store). Reads answer "latest as of T".
 """

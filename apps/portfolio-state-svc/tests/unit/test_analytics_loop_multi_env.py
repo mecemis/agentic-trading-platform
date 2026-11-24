@@ -6,8 +6,7 @@ isolated (one env's exception doesn't block the other).
 
 Pre-fix the loop only ran for ``self._settings.trading_env``, so paper
 analytics were dark when the service was configured for live (or
-vice-versa). This was the same single-env vestige PR #129 fixed at the
-subscription layer.
+vice-versa).
 """
 
 from __future__ import annotations

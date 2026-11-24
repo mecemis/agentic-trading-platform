@@ -5,8 +5,6 @@ scheduler MUST drop paper positions from the tick before detection,
 so paper-side close intents never fire on stale state. Live positions
 must still flow through normally — the guard is paper-specific.
 
-See docs/runbooks/2026-05-08-paper-portfolio-drift-and-fix.md for the
-incident this guard prevents.
 """
 
 from __future__ import annotations

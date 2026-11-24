@@ -33,7 +33,7 @@ def _approved_event(created_at: datetime) -> SimpleNamespace:
             "symbol": "BTC-USDT",
             "direction": "short",
             "intent_id": "intent-a1",
-            "strategy_id": "tsmom-btc-v1-mop-v1",
+            "strategy_id": "example-tsmom-v1-mop-v1",
             "quantity": "0.00841553",
             "approved_at": "2026-07-01T12:00:00Z",
             "risk_checks_passed": ["kill_switch"],

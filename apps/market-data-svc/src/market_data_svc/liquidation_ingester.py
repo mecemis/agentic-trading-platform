@@ -12,7 +12,7 @@ shows up here as a subscription list.
 **Binance** (``!forceOrder@arr``) is venue-wide on a single connection — a much
 cheaper shape — but Binance throttles it to one message per symbol per second,
 so it *undercounts during cascades*, which is exactly when the feed matters. It
-is also, as of 2026-08-07, unreachable from the production node: the
+can also be unreachable from a given host: the
 ``fstream.binance.com`` WS edge completes the upgrade handshake and then
 delivers nothing (verified against a ``btcusdt@aggTrade`` control that likewise
 went silent, while Binance *spot* WS and Bybit WS both streamed normally from
@@ -414,8 +414,8 @@ class LiquidationIngester:
         """Escalate a connected-but-silent socket from invisible to loud.
 
         Binance's futures WS edge can complete the upgrade handshake and then
-        never deliver a frame — observed 2026-08-07 on the production node,
-        where Binance spot WS and Bybit WS worked fine from the same host. The
+        never deliver a frame, even while Binance spot WS and Bybit WS work
+        fine from the same host. The
         socket stays OPEN, so no reconnect fires, no exception is raised, and
         the ingester looks healthy while writing nothing. That is the
         silent-staleness trap this platform has been bitten by before (the dead

@@ -32,9 +32,8 @@ def init_db(database_url: str, echo: bool = False) -> None:
     fresh one opened in their place — Postgres recovery becomes
     transparent without a service restart.
 
-    Surfaced by Scenario B drill (gap #8) where the orchestrator had
-    to restart live-exec to clear the stale pool after killing
-    Postgres mid-flight. Pre-ping makes that workaround unnecessary.
+    Without pre-ping, a Postgres restart leaves a pool of dead
+    connections that only a service restart would clear.
     """
     global _engine, _session_factory
     _engine = create_async_engine(

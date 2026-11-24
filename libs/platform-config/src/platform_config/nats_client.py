@@ -70,9 +70,7 @@ class NatsBus:
         # Provision the shared dead-letter stream so DeadLetterQueue
         # publishes (dlq.<service>.<reason>) always have a home. Without
         # it, DLQ sends fail with "nats: no response from stream" and the
-        # payload is dropped after the warning log — 12,406 events were
-        # lost this way in the 2026-07-02 schema-halt incident
-        # (docs/runbooks/2026-07-02-signal-chain-diagnosis.md §6).
+        # payload is dropped after the warning log.
         # Idempotent (ensure_stream falls back to update); fail-soft so a
         # JetStream permission quirk can never block a service from
         # connecting.
@@ -188,13 +186,10 @@ class NatsBus:
         * ``"last"`` — deliver only the last message per subject. Use for
           state-snapshot consumers.
 
-        Surfaced 2026-05-08 by the Binance testnet activation: the
-        position-sizing-intents consumer was deleted+recreated to update
-        its filter from paper to live; with the prior buggy ``"last"``
-        default that wasn't actually applied, nats-py's default
-        ``DeliverPolicy.ALL`` kicked in and replayed weeks of stale intent
-        history (incl. orders from deactivated strategies like
-        momentum-btc-v1). The replay placed real orders on testnet.
+        Without it, a consumer that is deleted and recreated (for example to
+        change its filter) falls back to nats-py's default
+        ``DeliverPolicy.ALL`` and replays weeks of stale intent
+        history, including intents from deactivated strategies.
         """
         # Map string to enum. Pass through to nats-py via a ConsumerConfig.
         policy_map = {
@@ -211,7 +206,7 @@ class NatsBus:
         # A missing stream makes nats-py fall back to subject->stream auto-discovery,
         # which returns NotFound for a LITERAL subject under a WILDCARD stream (e.g.
         # gov.kill_switch.engaged under gov.>) and silently drops the subscription
-        # (this disabled the live-exec kill-switch push, 2026-07-05). Callers MUST bind
+        # (a kill-switch push would never arrive). Callers MUST bind
         # the stream explicitly — pass platform_events.streams.Streams.for_subject(subject).
         # platform-config cannot import platform-events (would be circular), so we can only
         # warn loudly here rather than resolve it.

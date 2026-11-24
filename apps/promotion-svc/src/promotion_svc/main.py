@@ -68,8 +68,8 @@ def create_app(
     The in-memory fallback is a hard operational footgun in production
     — startup logs ``durable_store=False`` and the settings flag
     ``use_postgres_store`` must be explicitly set to True. A future
-    change can make that the default once the testnet environment is
-    known to always have Postgres provisioned.
+    change can make that the default once every environment is known
+    to have Postgres provisioned.
     """
     cfg = settings or PromotionSettings()
     jwt = jwt_settings or JWTSettings()

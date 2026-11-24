@@ -115,7 +115,7 @@ async def signal_chain(
 ) -> dict[str, Any]:
     """Fetch recent signal chain events for the dashboard signal timeline.
 
-    Carried an ``evaluation_context`` field until 2026-08-17. It called
+    It used to carry an ``evaluation_context`` field that called
     ``/api/v1/evaluation/recent``, which evaluation-svc has never served — that
     service exposes ``check-gates`` and ``evaluate`` and nothing else. The call
     could not succeed, ``_safe_get`` turned the 404 into an error string by
@@ -239,7 +239,7 @@ async def market_levels(
         "Observation-only scanner ranking the tracked perp universe by squeeze "
         "evidence. Reads persisted hourly snapshots. Parameters and response "
         "contract are defined by market-data-svc GET /api/v1/squeeze. "
-        "NOT a trading signal — see docs/research/2026-08-07-squeeze-radar-h0-brief.md."
+        "NOT a trading signal."
     ),
 )
 async def market_squeeze(

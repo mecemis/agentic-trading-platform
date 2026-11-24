@@ -21,7 +21,6 @@ from fastapi.testclient import TestClient
 pytestmark = pytest.mark.unit
 
 MARKET_DATA_URL = "http://market-data.test"
-LIVE_EXECUTION_URL = "http://live-exec.test"
 PAPER_EXECUTION_URL = "http://paper-exec.test"
 PORTFOLIO_STATE_URL = "http://portfolio-state.test"
 AUDIT_URL = "http://audit.test"
@@ -41,7 +40,7 @@ _OPEN_POSITION = {
     "id": "pos-1",
     "environment": "shadow",
     "symbol": "BTC-USDT",
-    "strategy_id": "tsmom-btc-v1-mop-v1",
+    "strategy_id": "example-tsmom-v1-mop-v1",
     "side": "short",
     "quantity": 0.0083,
     "avg_entry_price": 59694.9,
@@ -62,21 +61,6 @@ _FLAT_POSITION = {
     "unrealized_pnl": 0.0,
 }
 
-_LIVE_ORDER = {
-    "order_id": "live-intent-1",
-    "intent_id": "intent-1",
-    "symbol": "BTC-USDT",
-    "side": "buy",
-    "order_type": "market",
-    "quantity": "0.5",
-    "price": None,
-    "filled_quantity": "0.5",
-    "avg_fill_price": "60000.5",
-    "status": "filled",
-    "strategy_id": "example-momentum-v1",
-    "submitted_at": "2026-07-01T12:00:00+00:00",
-    "last_updated_at": "2026-07-01T12:00:01+00:00",
-}
 
 _PAPER_ORDER = {
     "order_id": "paper-1",
@@ -89,7 +73,7 @@ _PAPER_ORDER = {
     "filled_quantity": "1.0",
     "avg_fill_price": "50001.5",
     "status": "filled",
-    "strategy_id": "tsmom-btc-v1",
+    "strategy_id": "example-tsmom-v1",
     "created_at": "2026-05-01T09:30:00+00:00",
     "updated_at": "2026-05-01T09:30:01+00:00",
 }
@@ -116,8 +100,6 @@ class _Downstream:
                 200,
                 json={"symbol": request.url.params.get("symbol"), "levels": [], "zones": [], "pivots": None},
             )
-        if request.url.host == "live-exec.test" and request.url.path == "/api/v1/live/orders/history":
-            return httpx.Response(200, json={"orders": [_LIVE_ORDER], "count": 1})
         if request.url.host == "paper-exec.test" and request.url.path == "/api/v1/paper/orders":
             return httpx.Response(200, json={"orders": [_PAPER_ORDER], "total": 1, "limit": 500, "offset": 0})
         if request.url.host == "portfolio-state.test" and request.url.path == "/api/v1/portfolio/positions":
@@ -255,7 +237,7 @@ def test_market_signals_paper_normalized(client: TestClient, downstream: _Downst
     assert sig["side"] == "sell"
     assert sig["price"] == 50001.5
     assert sig["quantity"] == 1.0
-    assert sig["strategy_id"] == "tsmom-btc-v1"
+    assert sig["strategy_id"] == "example-tsmom-v1"
     assert downstream.last_request is not None
     assert downstream.last_request.url.host == "paper-exec.test"
 
@@ -286,7 +268,7 @@ def test_market_positions_returns_open_positions_only(client: TestClient, downst
     assert body["count"] == 1  # the flat row is filtered out
     pos = body["positions"][0]
     assert pos == {
-        "strategy_id": "tsmom-btc-v1-mop-v1",
+        "strategy_id": "example-tsmom-v1-mop-v1",
         "side": "short",
         "quantity": 0.0083,
         "avg_entry_price": 59694.9,

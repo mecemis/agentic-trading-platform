@@ -48,7 +48,7 @@ def _make_request(**overrides) -> RiskRequest:
     defaults = {
         "symbol": "BTCUSDT",
         "direction": "long",
-        "strategy_id": "momentum-btc-v1",
+        "strategy_id": "example-momentum-v1",
         "strategy_version": "1.0.0",
         "quantity": "0.1",
         "notional_value": "6500",

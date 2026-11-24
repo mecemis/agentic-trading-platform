@@ -61,7 +61,7 @@ class WatchdogDeps:
     # Optional for backwards-compat: when None or returning {}, Rule D
     # silently skips. The watchdog wiring supplies the real reader.
     cumulative_realized_pnl: Callable[..., Awaitable[dict[str, float]]] | None = None
-    # Rule D windowing (PR #46): the per-strategy PnL anchor that's
+    # Rule D windowing: the per-strategy PnL anchor that's
     # subtracted from cumulative_realized_pnl before threshold check.
     # ``None`` falls back to legacy all-time semantics — backward-compat
     # for tests + old wiring sites that don't supply it yet.
@@ -76,7 +76,7 @@ class WatchdogDeps:
     # paper violations from the tick.
     # ``None`` disables the guard (back-compat for tests + old wirings).
     paper_drift_count: Callable[..., Awaitable[int]] | None = None
-    # Phase 2 (order-management): advance trailing-stop HWM each tick.
+    # advance trailing-stop HWM each tick.
     # Optional for back-compat — when None, the HWM update is skipped.
     update_position_trailing_state: Callable[..., Awaitable[None]] | None = None
     # Remembers published closes between ticks so one in flight is not re-sent
@@ -171,7 +171,7 @@ async def _maybe_update_trailing_state(
         strategy_id=position.strategy_id,
         trailing_stop_state=new_state,
     )
-    # Phase 7.2: count HWM advances.
+    # count HWM advances.
     try:
         from platform_observability.metrics import trailing_stop_hwm_advances_total
 
@@ -374,7 +374,7 @@ async def check_once(
 
         positions_seen = len(positions)
 
-        # Phase 2 (order-management): advance HWM for positions with trailing stops.
+        # advance HWM for positions with trailing stops.
         # Done in a fresh DB session so the update commits together before
         # detect_violations runs this tick.
         if deps.update_position_trailing_state is not None:

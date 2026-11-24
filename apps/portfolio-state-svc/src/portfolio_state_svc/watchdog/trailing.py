@@ -151,8 +151,8 @@ def reanchor_atr_trailing_state(
     a ``trail_distance_bps`` state is proportional by construction and cannot
     be mis-scaled, and a state with no ``atr_at_entry`` has no ATR to repair.
 
-    Why this exists: ``atr_at_entry`` is snapshotted by strategy-decision-agent
-    and on the live book it came out at 0.02%-0.2% of price — a 2x multiple of
+    Why this exists: ``atr_at_entry`` is snapshotted when the intent is created
+    and can come out at 0.02%-0.2% of price — a 2x multiple of
     that is a stop tighter than a minute of normal movement, so the position
     exits on noise rather than on trend. This resets the ATR to the documented
     ``entry_price x 2.5%`` fallback that the multiplier was tuned against.

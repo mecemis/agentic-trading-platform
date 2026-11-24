@@ -107,7 +107,7 @@ def test_walk_forward_candle_only_family_unaffected(client: TestClient) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Regime filter validation (Tier 1 — PR #51)
+# Regime filter validation
 # ---------------------------------------------------------------------------
 
 

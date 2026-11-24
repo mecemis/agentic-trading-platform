@@ -7,16 +7,14 @@
 #
 # The alerts here use ONLY metrics that ship out-of-the-box via
 # prometheus_client + the platform_observability HTTP middleware.
-# Domain-specific Counter/Gauge instrumentation (mutator silence,
-# regime emission rate, watchdog headroom, etc.) requires per-service
-# code adds and is tracked separately — see PR #82 / Phase D plan in
-# docs/runbooks/2026-05-08-observability-gap-prometheus-blind.md.
+# Domain-specific rules below read counters and gauges defined in
+# libs/platform-observability/src/platform_observability/metrics.py.
 
 groups:
   - name: service_health
     interval: 30s
     rules:
-      # SERVICE_DOWN — caught the 2026-05-08 DNS outage class of failure.
+      # SERVICE_DOWN — a scrape target stopped answering.
       # 2-minute window so brief restarts don't page.
       - alert: ServiceDown
         expr: up == 0
@@ -130,9 +128,7 @@ groups:
       # PAPER_PORTFOLIO_DRIFT — portfolio.positions paper view diverged
       # from trading.paper_positions (paper-exec's authoritative ledger).
       # Watchdog drops paper actions while drift > 0; sustained drift means
-      # the NATS subscription pipeline is broken. The 2026-05-08 incident
-      # silently went 6h before the operator noticed by hand. See
-      # docs/runbooks/2026-05-08-paper-portfolio-drift-and-fix.md.
+      # the NATS subscription pipeline is broken.
       - alert: PaperPortfolioDrift
         expr: paper_portfolio_drift_rows > 0
         for: 2m
@@ -144,8 +140,7 @@ groups:
             portfolio.positions paper view disagrees with
             trading.paper_positions. Watchdog has stopped acting on
             paper rows. Investigate: subscriber health, NATS lag,
-            handler errors. Cleanup procedure in
-            docs/runbooks/2026-05-08-paper-portfolio-drift-and-fix.md.
+            handler errors.
 
       # WATCHDOG_PAPER_SKIPPED_RATE — rising rate means the drift guard
       # is firing repeatedly. Useful as a leading indicator before the
@@ -221,8 +216,7 @@ groups:
             the task itself is consistently failing. Investigate.
 
   # ──────────────────────────────────────────────────────────────────
-  # B2 stress index (Phase 1 + Phase 2) + bucket utilisation
-  # Metrics added in PR #235 (2026-05-19).
+  # Strategy-registry bucket utilisation.
   - name: bucket_caps
     interval: 30s
     rules:
@@ -249,10 +243,8 @@ groups:
     interval: 30s
     rules:
       # EVENT_DLQ_RATE_HIGH — any service dead-lettering events at a
-      # sustained rate. Origin: 2026-07-02 schema-halt — feature-engine
-      # DLQ'd 12,406 candle events over ~9h (schema_incompatible) with no
-      # metric to alert on. A healthy pipeline DLQs ~zero events; 30 in
-      # 10 minutes is far above noise and far below the incident rate
+      # sustained rate. A healthy pipeline DLQs ~zero events; 30 in
+      # 10 minutes is far above noise and far below a real outage's rate
       # (~1,400/10m), so this pages within minutes of onset.
       - alert: EventDlqRateHigh
         expr: |
@@ -269,6 +261,5 @@ groups:
             split (stale service code — run
             scripts/check_stale_services.py and restart the stale
             services). Other reasons: see the service's event_dlq log
-            lines. Incident reference:
-            docs/runbooks/2026-07-02-signal-chain-diagnosis.md §6.
+            lines.
 

@@ -16,7 +16,7 @@ from platform_config.clock import get_clock
 # theirs. Bump MAJOR for breaking payload changes, MINOR for additive
 # changes, PATCH for documentation-only.
 SCHEMA_MAJOR: int = 1
-SCHEMA_MINOR: int = 4  # +trail_distance_bps on the intent chain (additive, 2026-08-22)
+SCHEMA_MINOR: int = 4  # +trail_distance_bps on the intent chain (additive)
 SCHEMA_PATCH: int = 0
 SCHEMA_VERSION: str = f"{SCHEMA_MAJOR}.{SCHEMA_MINOR}.{SCHEMA_PATCH}"
 

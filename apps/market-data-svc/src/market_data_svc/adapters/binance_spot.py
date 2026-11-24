@@ -1,9 +1,8 @@
 """Binance SPOT klines REST adapter.
 
-Phase 3 Family 2 (perp-vs-spot basis) needs SPOT klines to pair against
-the perp candles already in ``market_data.candles``. This adapter is
-deliberately minimal — batch-fetch only, no streaming — because the
-diagnostic + BT path only ever needs historical bars.
+Fetches SPOT klines to sit beside the perp candles already in
+``market_data.candles``. Deliberately minimal — batch-fetch only, no
+streaming — because only historical bars are needed.
 
 Compared with ``binance.py`` (USDT-M futures adapter):
 

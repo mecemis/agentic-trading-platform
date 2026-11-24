@@ -1,6 +1,6 @@
 """Clock abstraction for the crypto trading platform.
 
-CRITICAL Phase 0 requirement: direct stdlib clock calls are BANNED in
+CRITICAL requirement: direct stdlib clock calls are BANNED in
 service code. All time access must go through the Clock abstraction to
 enable deterministic testing via SimulationClock and real-time operation
 via WallClock.

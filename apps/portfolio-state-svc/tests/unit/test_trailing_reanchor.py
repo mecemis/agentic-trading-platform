@@ -1,10 +1,10 @@
 """Repairing ATR trailing stops that are tighter than market noise.
 
-`atr_at_entry` is snapshotted upstream by strategy-decision-agent. On the live
-book it landed at 0.02%–0.2% of price — a 2x multiple of that is a stop an order
-of magnitude tighter than a minute of normal movement, so the position exits on
-noise rather than on trend. Concretely, on 2026-08-22 tsmom-btc trailed $33
-behind the high while BTC's last hour spanned $421.
+`atr_at_entry` is snapshotted upstream when the intent is created. If it lands
+at 0.02%–0.2% of price, a 2x multiple of that is a stop an order of magnitude
+tighter than a minute of normal movement, so the position exits on noise rather
+than on trend — for example trailing $33 behind the high while BTC's last hour
+spanned $421.
 
 These pin the repair: reset the ATR to the documented `entry_price × 2.5%`
 fallback the multipliers were tuned against, and leave everything else alone.
@@ -33,7 +33,7 @@ def _atr_state(*, side: str = "long", atr: str, hwm: str) -> dict:
 
 
 def test_a_noise_tight_trail_is_widened_to_the_documented_fallback():
-    """The live tsmom-btc case, in miniature."""
+    """The too-tight trailing stop, in miniature."""
     state = _atr_state(atr="16.52", hwm="62000")
     repaired = reanchor_atr_trailing_state(
         state=state,

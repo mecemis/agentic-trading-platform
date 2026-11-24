@@ -28,8 +28,7 @@ class OpenPositionView:
     unrealized_pnl: float
     opened_at: datetime | None
     updated_at: datetime
-    # Triple-barrier exit state captured at position open (Phase B
-    # Day 3, PR #112). NULL for positions opened by strategies without
+    # Triple-barrier exit state captured at position open. NULL for positions opened by strategies without
     # ``exit_method='triple_barrier'`` and for legacy positions
     # opened before the column existed.
     #

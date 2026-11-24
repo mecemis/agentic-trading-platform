@@ -1,9 +1,6 @@
-# 12. Transactional Outbox
+# Transactional Outbox
 
-*Scope: Phase D hardening (production reliability). Supersedes the
-"outbox pattern" bullet in `10-production-hardening.md`.*
-
-## 12.1 Problem
+## Problem
 
 Every event-producing service in this platform has the same two-step
 commit to perform:
@@ -15,18 +12,18 @@ commit to perform:
 
 Without coordination these two steps fail independently. A crash (or a
 NATS broker hiccup) between commit and publish is a *silent drop*:
-Postgres says the state changed, downstream services never hear about
-it, and reconciliation jobs have to paper over the gap days later.
+Postgres says the state changed and downstream services never hear about
+it.
 
 This document describes the transactional outbox pattern we use to
-eliminate silent drops on the critical paths, the three services that
-are wired up today, and what remains for the rest.
+eliminate silent drops on the critical paths and the three services that
+use it.
 
-## 12.2 Design
+## Design
 
 Each service that produces events owns its own outbox table inside the
-same Postgres schema as its business state. Migration
-`0006_event_outbox` creates three of them with identical shape:
+same Postgres schema as its business state. The baseline migration
+creates three of them with identical shape:
 
 | Service                 | Schema      | Table                |
 |-------------------------|-------------|----------------------|
@@ -98,7 +95,7 @@ remain forensically recoverable and countable in monitoring.
 - **No silent drops.** Every publish attempt is logged; failed rows
   are visible in the table and counted by Prometheus.
 
-## 12.3 Coverage today
+## Coverage
 
 ### paper-execution-svc ✅
 
@@ -154,60 +151,28 @@ Downstream position/balance upserts (`_handle_position_event`,
 arrive from paper-execution-svc's outbox, which is already the
 authoritative source for those subjects.
 
-## 12.4 What still needs to be wired
-
-### live-execution-svc (highest-priority remainder)
-
-Live execution publishes `order.created`, `order.filled`,
-`position.updated`, and `balance.updated` just like paper-execution
-does, and the silent-drop risk there is a real financial risk:
-"exchange acknowledged fill, but the fill never reached the risk /
-portfolio services" is exactly the class of failure the outbox was
-designed to eliminate.
-
-Work required:
-
-1. Add a `live_event_outbox` table (new Alembic migration) in the
-   `trading` schema, identical in shape to `paper_event_outbox`.
-   Keep them as separate tables — live and paper use separate NATS
-   subjects by invariant (`signals.live.*` vs `signals.paper.*`) and
-   there's no upside to sharing an outbox between them.
-2. Mirror the `PaperEventOutbox` model + `build_dispatcher` factory in
-   `apps/live-execution-svc/src/live_execution_svc/outbox.py`.
-3. Port the same store-Protocol change that
-   `PaperPositionManager` uses: store mutations accept
-   `outbox_events` / `build_events` parameters and enqueue in-session.
-4. Start the dispatcher in the service's `lifespan` context manager.
-
-The paper-execution wiring can serve as a direct template; no design
-work is required beyond confirming the live store's transaction
-boundary matches `apply_fill_to_order`'s.
-
-### Services explicitly NOT in scope
+## Services that publish directly
 
 - **market-data-svc** — publishes ticks/candles at very high rate.
   The outbox's write-amplification (one INSERT per event) would add
   meaningful DB load; market data is already best-effort (a missed
   candle is reconstructed on reconnect) so the silent-drop risk is
   small. We keep the direct publish here.
-- **feature-engine-svc** — same reasoning as market-data-svc.
 - **risk-engine-svc** — synchronous, reply-over-request pattern, no
   fire-and-forget publish.
-- **agent services** (regime, strategy-decision, position-sizing,
-  capital-allocation, hedge-overlay) — advisory, idempotent on
-  republish, and their outputs go through sizing → risk, which is
-  synchronous and gates the eventual execution publish. If an agent
-  output is lost we simply recompute on the next tick.
+- **llm-research-svc** — advisory output on its own subjects; nothing in
+  the execution path consumes it, and a lost analysis is recomputed on
+  request.
 
-## 12.5 Operational notes
+## Operational notes
 
 - **Monitoring.** The `outbox_published`, `outbox_publish_failed_scheduled_retry`,
   and `outbox_poisoned` structured log events are the hook points.
-  We should add a Prometheus counter keyed by
-  `(dispatcher, status)` before live rollout — it's a three-line change
-  to `_record_failure` and the happy path in `drain_once`.
+  A Prometheus counter keyed by `(dispatcher, status)` would be a
+  three-line change to `_record_failure` and the happy path in
+  `drain_once`.
 - **Poison rows.** Grafana panel: "outbox rows in poison status, by
-  dispatcher". A non-zero value triggers a PagerDuty alert. Triage
+  dispatcher". A non-zero value should alert. Triage
   via `SELECT * FROM <schema>.<outbox> WHERE status='poison' ORDER BY
   last_attempt_at DESC LIMIT 20;`.
 - **Table growth.** Published rows accumulate. We want a daily cron
@@ -219,7 +184,7 @@ boundary matches `apply_fill_to_order`'s.
   recovers an operator can `UPDATE status='pending', attempt_count=0,
   next_attempt_at=now()` to replay.
 
-## 12.6 Tests
+## Tests
 
 Unit tests at `tests/unit/libs/test_outbox.py` cover the pure parts:
 DTO immutability, status-enum values, failure accounting (retry,

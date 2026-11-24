@@ -16,7 +16,7 @@ from portfolio_state_svc.models import PortfolioPosition
 def test_position_has_new_columns():
     pos = PortfolioPosition(
         environment="shadow",
-        strategy_id="tsmom-btc-v1-mop-v1",
+        strategy_id="example-tsmom-v1-mop-v1",
         symbol="BTC-USDT",
         quantity=Decimal("0.003"),
         exit_method="trailing_with_signal_flip",

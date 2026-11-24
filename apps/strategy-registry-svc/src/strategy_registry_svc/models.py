@@ -48,7 +48,7 @@ class Strategy(Base):
     created_by: Mapped[str] = mapped_column(String(128), nullable=False, default="operator")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    # Phase 1 D2 (migration 0017): why this strategy is inactive.
+    # why this strategy is inactive.
     # NULL when ``is_active=true``. Controlled vocabulary enforced by
     # check constraint on the table — see migration 0017 docstring.
     deactivation_reason: Mapped[str | None] = mapped_column(String(64), nullable=True, default=None)
@@ -91,12 +91,10 @@ class PromotionRecord(Base):
 class StrategyFamilyDefaults(Base):
     """Per-family default exit-method config.
 
-    Looked up by strategy-decision-agent when a strategy doesn't override
+    Looked up when a strategy doesn't override
     ``exit_method`` in its own ``parameters``. Future-promoted strategies
     inherit these defaults automatically based on their ``family`` field.
 
-    See docs/superpowers/specs/2026-05-18-order-management-architecture-design.md
-    section 12 (Future-strategy extensibility).
     """
 
     __tablename__ = "strategy_family_defaults"

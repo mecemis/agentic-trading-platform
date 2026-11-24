@@ -110,7 +110,7 @@ def make_candle_price_fetcher(
     session_factory: async_sessionmaker[AsyncSession],
     interval: str = "1h",
 ) -> PriceFetcher:
-    """Postgres candle price fetcher over ``market_data.candles`` (migration 0002).
+    """Postgres candle price fetcher over ``market_data.candles``.
 
     Filters ``exchange = 'binance'`` per platform convention (mixed-venue rows
     otherwise corrupt the price path). ``ref_price`` is the first bar's open;

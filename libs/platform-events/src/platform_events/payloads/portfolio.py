@@ -37,7 +37,7 @@ class PositionUpdatedPayload(BaseModel):
     # the open is what matters; portfolio-state-svc preserves it.
     # See SignalIntentCreatedPayload.barrier_state for the schema.
     barrier_state: dict[str, Any] | None = None
-    # Phase 2 of order-management architecture. Forwarded by execution
+    # Forwarded by execution
     # services from the upstream intent.approved envelope on position
     # OPEN events. None on modify/close events; the persisted
     # trailing_stop_state from the open is what matters.

@@ -38,7 +38,7 @@ class Candle(Base):
 
 
 class Instrument(Base):
-    """Registry of tradeable instruments across venues (migration 0045).
+    """Registry of tradeable instruments across venues.
 
     ``metadata`` is a reserved Declarative attribute, so the JSONB column
     maps to the ``meta`` attribute while keeping the DB column name.

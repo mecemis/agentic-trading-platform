@@ -6,7 +6,7 @@ These models represent the canonical source of truth for all portfolio state:
 positions, balances, capital allocation, and periodic snapshots.
 
 INVARIANT: Positions are tracked per (environment, symbol, strategy_id) — NOT per
-(environment, symbol). See critical invariant #6 in CLAUDE.md.
+(environment, symbol).
 """
 
 from __future__ import annotations
@@ -194,9 +194,8 @@ class PortfolioPosition(Base):
     )
     # Triple-barrier exit state captured at position open. NULL for
     # positions opened by strategies without triple-barrier exits or
-    # for positions opened before this column existed (migration 0016).
-    # The watchdog `barrier_breach` rule (added in Day 4 of the Phase B
-    # series) reads this and fires when SL hit, TP hit, or time barrier
+    # for positions opened before this column existed.
+    # The watchdog `barrier_breach` rule reads this and fires when SL hit, TP hit, or time barrier
     # exceeded. NULL rows are skipped — preserving today's behaviour.
     barrier_state: Mapped[dict[str, Any] | None] = mapped_column(
         # ``none_as_null=True`` is critical for the conditional barrier
@@ -205,8 +204,8 @@ class PortfolioPosition(Base):
         # literal (which is NOT NULL in SQL terms), defeating the
         # ``EXCLUDED.barrier_state IS NOT NULL`` guard that distinguishes
         # "fresh open with barriers" from "modify / close" events.
-        # Surfaced 2026-05-09 by the momentum-btc-v2 kill-and-resurrect
-        # loop where stale barriers carried across position cycles.
+        # Without it, stale barriers carry across position cycles and cause
+        # a kill-and-resurrect loop.
         JSONB(none_as_null=True),
         nullable=True,
         default=None,
@@ -216,7 +215,7 @@ class PortfolioPosition(Base):
             "bar_interval_seconds?: int, opened_at_iso?: iso_timestamp}."
         ),
     )
-    # Phase 1 of order-management architecture (migration 0022).
+    # .
     # Resolved exit-method enum string. Watchdog dispatches on this:
     # 'trailing_with_signal_flip', 'triple_barrier', 'fixed_sl_tp', etc.
     # NULL for positions opened before this column existed; the watchdog
@@ -225,19 +224,18 @@ class PortfolioPosition(Base):
         String(64),
         nullable=True,
         default=None,
-        doc="Resolved exit-method enum (Phase 1 order-management).",
+        doc="Resolved exit-method enum.",
     )
     # Realized exchange-side leverage for this position. NUMERIC(5,2),
-    # range [0.01, 999.99]. Populated by live-execution-svc after
-    # ``set_leverage`` returns success. NULL for positions on paper
-    # environment or pre-Phase 4.
+    # range [0.01, 999.99]. Set by an execution adapter that applies
+    # exchange leverage; NULL for paper positions.
     leverage_used: Mapped[Decimal | None] = mapped_column(
         Numeric(5, 2),
         nullable=True,
         default=None,
-        doc="Realized exchange leverage (Phase 4 order-management).",
+        doc="Realized exchange leverage.",
     )
-    # Trailing-stop state (Phase 2). JSON shape:
+    # Trailing-stop state. JSON shape:
     #   {
     #     "high_water_mark": "78500.00",  # for long; reversed for short
     #     "trail_atr_mult": 2.0,
@@ -253,7 +251,7 @@ class PortfolioPosition(Base):
         JSONB(none_as_null=True),
         nullable=True,
         default=None,
-        doc="Trailing-stop state (Phase 2 order-management).",
+        doc="Trailing-stop state.",
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

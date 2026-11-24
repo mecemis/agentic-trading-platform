@@ -18,16 +18,13 @@ class MarketDataSettings(PlatformSettings):
     candle_interval_seconds: int = 2
 
     # --- Adapter selection ---
-    # ``binance`` is the recommended path for supervised testnet runs and
-    # real-data evaluation; ``mock`` stays available for unit tests, CI,
-    # and dev smoke. See
-    # docs/runbooks/supervised-testnet-run-2-and-real-market-data.md.
+    # ``binance`` reads real public market data; ``mock`` stays available
+    # for unit tests, CI and dev smoke.
     adapter: Literal["mock", "binance"] = "binance"
 
     # --- Binance REST adapter ---
-    # Mainnet is correct for supervised testnet: strategies see real
-    # market behavior while live-execution-svc submits to the testnet
-    # exchange. Both can coexist intentionally.
+    # Mainnet (real public prices) by default; the testnet endpoint is
+    # available for end-to-end checks against an exchange sandbox.
     binance_base_url: str | None = None  # None ⇒ pick from use_testnet
     binance_use_testnet: bool = False
     binance_request_timeout_s: float = 5.0
@@ -66,7 +63,7 @@ class MarketDataSettings(PlatformSettings):
     # than ``funding_catch_up_lag_threshold_hours``, the ingester
     # backfills missed events from Binance before entering the steady-
     # state poll loop. This prevents silent data gaps after a service
-    # restart following an outage (RCA: 2026-05-19 gap investigation).
+    # restart following an outage.
     #
     # funding_catch_up_lag_threshold_hours (default 16h):
     #   2× the Binance funding interval (8h). A lag > 16h means at least
@@ -154,9 +151,9 @@ class MarketDataSettings(PlatformSettings):
     #                 second, so it UNDERCOUNTS during cascades. It is also
     #                 unreachable from the current production node: the
     #                 fstream.binance.com WS edge completes the handshake and
-    #                 then delivers nothing (verified 2026-08-07 against a
-    #                 btcusdt@aggTrade control, while Binance spot WS and Bybit
-    #                 WS streamed normally from the same host).
+    #                 then delivers nothing (an aggTrade control stream stayed
+    #                 silent while Binance spot WS and Bybit WS streamed
+    #                 normally from the same host).
     #   Default is bybit on both counts: it is reachable AND higher fidelity.
     #   Rows are NOT interchangeable across venues — every consumer must filter
     #   ``exchange`` (same discipline kline_taker_flow already requires).
@@ -182,9 +179,8 @@ class MarketDataSettings(PlatformSettings):
     #   Zero FRAMES (not zero rows) for this long means the socket is open but
     #   dead. Logged at error level so the silent-staleness trap is loud.
     #
-    # NOTE: per the pre-registration brief
-    # (docs/research/2026-08-07-squeeze-radar-h0-brief.md §5.2) realised
-    # liquidations are corroborating evidence only — never a calibrated feature.
+    # NOTE: realised liquidations are corroborating evidence only — never a
+    # calibrated feature.
     liquidation_ingestion_enabled: bool = True
     liquidation_venue: str = "bybit"
     liquidation_symbols: list[str] = []
@@ -202,10 +198,10 @@ class MarketDataSettings(PlatformSettings):
     # Hourly sweep scoring the tracked perp universe into
     # market_data.squeeze_scores. Persisting rather than computing per request
     # is partly latency, but mostly so the forecast is on the record and can be
-    # scored later — see docs/research/2026-08-07-squeeze-radar-h0-brief.md §8.
+    # scored later.
     #
     # NOT on the capital path. This must never be read by sizing, risk,
-    # strategy-decision, allocation, hedging, chart bots or backtests (brief §7).
+    # strategy selection or backtests.
     #
     # squeeze_scorer_interval_s (default 1h):
     #   Matches the 1h decision bar the features are computed on. Faster would

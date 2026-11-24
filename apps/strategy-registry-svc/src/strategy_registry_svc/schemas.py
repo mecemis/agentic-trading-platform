@@ -22,13 +22,9 @@ VALID_FAMILIES = frozenset(
 )
 
 
-# The regime labels the rule-based classifier can actually emit
-# (apps/regime-agent/src/regime_agent/classifier.py REGIME_LABELS). The
-# decision agent matches strategies via regime_compatibility.contains(label),
-# so any label outside this set makes a strategy silently unreachable — and an
-# EMPTY list matches nothing at all. Ten of thirteen live strategies were
-# invisible for seven weeks this way (2026-07-02 signal-chain diagnosis).
-# Pinned against the classifier by tests/unit/test_regime_vocabulary_pinning.py.
+# The market-regime labels a strategy may declare. Strategies are matched via
+# regime_compatibility.contains(label), so any label outside this set makes a
+# strategy silently unreachable — and an EMPTY list matches nothing at all.
 CLASSIFIER_REGIME_VOCABULARY: frozenset[str] = frozenset(
     {"trending_up", "trending_down", "ranging", "breakout", "neutral"}
 )
@@ -59,7 +55,7 @@ class StrategyCreate(BaseModel):
         ...,
         min_length=1,
         max_length=128,
-        description="Human-readable ID like 'momentum-btc-v2'.",
+        description="Human-readable ID like 'example-momentum-v2'.",
     )
     name: str = Field(..., min_length=1, max_length=256)
     family: str = Field(..., min_length=1, max_length=64)
@@ -134,7 +130,7 @@ class StrategyResponse(BaseModel):
     current_stage: str
     is_active: bool
     # Why the strategy is inactive (NULL when active). Controlled vocabulary
-    # (migration 0017): mainnet_validation_failed / is_degraded / drawdown /
+    #: mainnet_validation_failed / is_degraded / drawdown /
     # auto_retire_drift / replaced_by_mutant / manual / ... — used by the
     # backtest catalog to render "why killed/retired" for operator selection.
     deactivation_reason: str | None = None

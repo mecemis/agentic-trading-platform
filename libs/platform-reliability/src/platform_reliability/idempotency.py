@@ -86,7 +86,7 @@ class RedisIdempotencyStore:
     """Redis-backed idempotency store — durable across process restarts.
 
     This is the production-grade backing for the :class:`IdempotencyStore`
-    protocol. Reservations persist in Redis with a TTL so a live-exec
+    protocol. Reservations persist in Redis with a TTL so an execution service
     restart picking up a redelivered NATS intent sees the same dedup set
     the prior process wrote, rather than a blank in-memory map.
 
@@ -101,7 +101,7 @@ class RedisIdempotencyStore:
     True (the default) any Redis exception during ``reserve`` is logged,
     the ``idempotency_hits_total{outcome="redis_error_fail_open"}``
     counter is incremented, and the reservation is treated as granted.
-    This is safe because every production caller (live-exec order
+    This is safe because every production caller (execution order
     submission, paper-exec) has a second, authoritative dedup layer —
     the ``(environment, client_order_id)`` unique constraint on the
     orders table plus ``ON CONFLICT DO NOTHING`` on insert. Redis is
@@ -118,7 +118,7 @@ class RedisIdempotencyStore:
     # namespace choice. A defaulted ``"idem"`` prefix is a defense-
     # in-depth foot-gun: a service that shares the production Redis
     # and forgets to pass its own prefix would silently collide with
-    # existing live-exec / paper-exec reservations and alias them.
+    # existing execution services reservations and alias them.
     # Live-exec passes ``"idem:live"``, paper-exec passes
     # ``"idem:paper"`` — the contract is "always env-scope your
     # namespace, no exceptions".

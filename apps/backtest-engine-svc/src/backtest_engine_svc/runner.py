@@ -243,7 +243,7 @@ def run_backtest(
     # Regime gating for the generic-evaluator dispatch
     # families: breakout, momentum, mean_reversion, trend_following.
     # Same travel-together + length validation as the dedicated
-    # simulators (PRs #49, #50, #52). The gate suppresses signal-driven
+    # simulators. The gate suppresses signal-driven
     # entries and signal-driven closes on non-matching bars; risk-driven
     # exits (SL / TP / time-barrier) and end-of-data force-close run
     # unconditionally because regime is a strategy-logic constraint,
@@ -752,7 +752,7 @@ def run_walk_forward(
         if len(train_candles) < 10 or len(test_candles) < 5:
             continue
 
-        # WARMUP-EXTENDED TEST SEGMENT (2026-05-12 methodology fix).
+        # WARMUP-EXTENDED TEST SEGMENT.
         # The test segment is extended backwards by ``warmup_bars`` so
         # the simulator's rolling indicators can warm up before the
         # actual test boundary. Trades fired during the warmup region

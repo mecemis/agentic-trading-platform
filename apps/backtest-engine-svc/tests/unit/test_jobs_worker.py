@@ -18,7 +18,7 @@ def _job(family: str = "tsmom", *, params: dict[str, Any] | None = None, symbol:
     return BacktestJob(
         id="job-1",
         idempotency_key="k",
-        strategy_id="tsmom-btc-v1",
+        strategy_id="example-tsmom-v1",
         strategy_family=family,
         strategy_version="1.0.0",
         config_source="baseline",

@@ -1,4 +1,4 @@
-"""Live candle WebSocket fan-out (Markets/Charts Phase 2).
+"""Live candle WebSocket fan-out.
 
 market-data-svc publishes ``market.candle.closed.{symbol}.{interval}``
 for every *closed* candle it ingests (stored intervals: 1m, 5m, 1h).

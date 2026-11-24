@@ -1,10 +1,8 @@
-"""Tests for the live-evidence promotion gate (R9, 2026-05-09).
+"""Tests for the forward-evidence promotion gate.
 
 The gate refuses to promote a candidate to ``approved`` or ``live`` on
-a backtest report alone. It exists because of the failed mutant
-``mean-rev-eth-v1-mut-4396231f`` on 2026-04-29 — that strategy
-advanced through every stage on a backtest with Sharpe 0.97, then
-collapsed to 3.6% live win rate.
+a backtest report alone: a backtest can look excellent and still fail
+on real prices.
 
 Stages covered by the gate:
   proposed → backtested        — gate inactive (any evidence)
@@ -56,7 +54,7 @@ def test_gate_inactive_for_early_stages(target_stage: str, evaluation_type: str)
 def test_backtest_evidence_blocks_approved_or_live(target_stage: str) -> None:
     """A backtest report MUST NOT be sufficient to advance to approved/live.
 
-    This is the core invariant. The mean-rev-eth-v1-mut failure happened
+    This is the core invariant. The example-meanrev-v1-mut failure happened
     because backtest evidence was treated as sufficient. Without this
     guard, backtests over an arbitrary historical window would dictate
     real-money decisions.

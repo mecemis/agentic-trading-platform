@@ -1,6 +1,5 @@
 """Tests for the per-sleeve drawdown circuit-breaker decision logic.
 
-Spec: docs/runbooks/2026-05-24-per-sleeve-drawdown-circuit-breaker-spec.md
 Pure state-machine decision; service wiring (sleeve-equity aggregation,
 flatten via close-intents) lives elsewhere and is out of scope here.
 """

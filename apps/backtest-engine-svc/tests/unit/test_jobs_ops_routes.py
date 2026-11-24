@@ -16,7 +16,7 @@ def _job(status: str = "queued") -> BacktestJob:
     return BacktestJob(
         id="job-1",
         idempotency_key="k",
-        strategy_id="tsmom-btc-v1",
+        strategy_id="example-tsmom-v1",
         strategy_family="tsmom",
         strategy_version="1.0.0",
         config_source="baseline",
@@ -51,7 +51,7 @@ class _FakeService:
         self.results: dict[str, dict[str, Any]] = {}
         self.raise_on_create: Exception | None = None
         self.catalog = [
-            {"strategy_id": "tsmom-btc-v1", "family": "tsmom", "status_label": "LIVE", "backtestable": True},
+            {"strategy_id": "example-tsmom-v1", "family": "tsmom", "status_label": "LIVE", "backtestable": True},
             {
                 "strategy_id": "liq-btc-v1",
                 "family": "breakout",
@@ -69,7 +69,7 @@ class _FakeService:
             raise self.raise_on_create
         job = _job()
         self.jobs[job.id] = job
-        return [{"strategy_id": "tsmom-btc-v1", "job_id": job.id, "status": "queued", "created": True}]
+        return [{"strategy_id": "example-tsmom-v1", "job_id": job.id, "status": "queued", "created": True}]
 
     async def get_job(self, job_id: str) -> BacktestJob | None:
         return self.jobs.get(job_id)
@@ -110,7 +110,7 @@ def test_create_returns_jobs() -> None:
     resp = client.post(
         "/api/v1/ops/backtest",
         json={
-            "strategy_ids": ["tsmom-btc-v1"],
+            "strategy_ids": ["example-tsmom-v1"],
             "symbol": "BTC-USDT",
             "interval": "1h",
             "start": "2026-01-01T00:00:00Z",
@@ -145,7 +145,7 @@ def test_create_cap_429() -> None:
     resp = client.post(
         "/api/v1/ops/backtest",
         json={
-            "strategy_ids": ["tsmom-btc-v1"],
+            "strategy_ids": ["example-tsmom-v1"],
             "symbol": "BTC-USDT",
             "interval": "1h",
             "start": "2026-01-01T00:00:00Z",

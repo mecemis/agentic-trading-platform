@@ -26,7 +26,7 @@ class PortfolioStateSettings(PlatformSettings):
     rate_limit_window_seconds: float = 60.0
     auth_required: bool = True
 
-    # Watchdog (Phase 6 follow-on — alert-only MVP)
+    # Watchdog (alert-only MVP)
     watchdog_enabled: bool = Field(
         default=False,
         validation_alias=AliasChoices(
@@ -70,10 +70,8 @@ class PortfolioStateSettings(PlatformSettings):
     # Rule D — cumulative_loss. Catches "death by 1000 cuts" patterns
     # where a strategy churns through many small round-trips, each
     # individually under the per-position drawdown threshold (Rule B)
-    # but whose sum bleeds material capital. Surfaced 2026-05-02 by
-    # mean-rev-eth-v1: 437 orders in 7 days, cumulative realized PnL
-    # -$7,651, but no single watchdog rule fired because each round-
-    # trip was small and no eval row was flagged is_degraded=true.
+    # but whose sum bleeds material capital — no single rule fires because
+    # each round-trip is small.
     #
     # Default $1,000 == 1% of the default $100k paper starting balance.
     # Operator should size to risk appetite. 0 disables the rule.
@@ -95,7 +93,7 @@ class PortfolioStateSettings(PlatformSettings):
             "watchdog_auto_close_enabled",
         ),
     )
-    # Phase B Day 4 — barrier_breach detection. Default ON because the
+    # barrier_breach detection. Default ON because the
     # position OPENED with explicit SL/TP/time barriers; respecting them
     # is correct strategy behaviour, not a defensive safety override.
     # Set False to silence the rule for debugging without disabling the

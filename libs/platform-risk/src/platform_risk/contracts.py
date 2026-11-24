@@ -56,11 +56,11 @@ class RiskRequest(BaseModel):
     # Portfolio-extension fields (optional for backward compat)
     trade_group_id: str | None = None
     position_type: str = "directional"
-    # Phase 4 of order-management architecture. Per-intent leverage requested
-    # by strategy-decision-agent. None = use exchange default (the legacy
+    # Per-intent leverage requested
+    # by the strategy runner. None = use exchange default (the legacy
     # behavior, pre-Phase-4).
     leverage: float | None = Field(default=None, ge=0.1, le=125.0)
-    # V1 of multi-venue execution (2026-08-08). Canonical venue id from
+    # Canonical venue id from
     # ``platform_models.venue``; None = unspecified. Carried so the risk
     # engine sees which book an intent lands on — it does not gate on this
     # yet (per-venue exposure limits are V2), but a decision made without

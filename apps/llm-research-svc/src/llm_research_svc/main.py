@@ -165,7 +165,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     settings = LLMResearchSettings()
     # Prefer the platform-common infra vars (DATABASE_URL / NATS_URL) when set,
-    # matching the CLAUDE.md convention; fall back to the prefixed settings.
+    # like the other services; fall back to the prefixed settings.
     settings.nats_url = os.environ.get("NATS_URL", settings.nats_url)
     settings.database_url = os.environ.get("DATABASE_URL", settings.database_url)
 

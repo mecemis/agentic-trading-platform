@@ -2,7 +2,7 @@
 
 Origin: 2026-07-05. nats-py's own subject->stream auto-discovery returns
 NotFound for a LITERAL subject (``gov.kill_switch.engaged``) covered by a
-WILDCARD stream (``gov.>``), which silently dropped the live-exec kill-switch
+WILDCARD stream (``gov.>``), which silently dropped a kill-switch
 push subscription. ``Streams.for_subject`` is the single source of truth
 callers pass to ``bus.subscribe(stream=...)``; it is derived from the stream
 definitions so it can never drift from them.

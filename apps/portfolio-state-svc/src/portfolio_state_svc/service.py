@@ -59,7 +59,7 @@ _ANALYTICS_CACHE_KEY = "portfolio:analytics:{env}"
 # Shared upsert for portfolio.position_checkpoints — used by both
 # reconcile_to_exchange (source='reconcile') and refresh_checkpoints
 # (source='periodic'). One current checkpoint per (env, venue, symbol, strategy);
-# live-execution-svc's aggregator anchors to it and replays only newer fills.
+# an execution-side aggregator can anchor to it and replay only newer fills.
 # Venue is part of the key (V3) because a checkpoint is exchange-verified truth
 # about ONE exchange — anchoring two venues to a shared row would have each
 # venue's reconcile overwrite the other's anchor.
@@ -217,18 +217,17 @@ class PortfolioStateService:
     async def _handle_position_event(self, payload: dict[str, Any]) -> None:
         """Handle a position updated event -- upsert the canonical position row.
 
-        Barrier-state lifecycle (kill-and-resurrect-loop fix, 2026-05-09):
+        Barrier-state lifecycle (prevents a kill-and-resurrect loop):
 
         * OPEN events with a non-null ``barrier_state`` REFRESH the persisted
           barrier_state — even if a stale barrier_state survives on the row
           from a prior position cycle. Pre-fix the upsert preserved
           barrier_state on conflict, so a strategy that opened with one
-          barrier (or a synthetic operator backfill like PR #127's
+          barrier (or a synthetic operator backfill such as
           ``max_holding_bars=1``) and then closed-and-reopened would carry
-          the OLD barrier into the NEW position. momentum-btc-v2 cycled
-          ~70 orders overnight under this exact pattern.
+          the OLD barrier into the NEW position and loop open/close.
         * MODIFY events (side != flat but the row already non-flat) leave
-          barrier_state alone. live-exec / paper-exec emit None for
+          barrier_state alone. paper-execution emits None for
           barrier_state on modifies, and the row's existing barrier is
           canonical for that position's lifetime.
         * CLOSE events leave barrier_state alone for audit. The row goes
@@ -264,7 +263,7 @@ class PortfolioStateService:
         if data.side != "flat" and data.barrier_state is not None:
             capture_barrier_state = {**data.barrier_state, "opened_at_iso": now.isoformat()}
 
-        # Phase 2 (order-management) — initialize trailing_stop_state on
+        # initialize trailing_stop_state on
         # OPEN events whose intent declared a trailing exit_method.
         capture_trailing_stop_state = _maybe_build_trailing_state(data, now_iso=now.isoformat())
 
@@ -303,8 +302,7 @@ class PortfolioStateService:
                     # watchdog stale_position rule (age = now - opened_at vs
                     # max_position_age_hours=168h) fired on freshly-reopened
                     # positions whose column read days old → kill-and-resurrect
-                    # churn (tsmom SOL/BTC ~16s open/close, 2026-05-25). Sister
-                    # bug to the 2026-05-09 barrier_state carry.
+                    # churn (open/close every few seconds).
                     "opened_at": case(
                         (
                             and_(
@@ -328,10 +326,9 @@ class PortfolioStateService:
                     # the row is keyed per (env, venue, symbol, strategy) and
                     # is reused across cycles, so an operator placing a plain
                     # manual buy silently inherited the stop, target and
-                    # trailing stop of their last trade on that pair. Observed
-                    # 2026-08-23: an unprotected buy came back carrying
-                    # SL 72219.29 / TP 83622.33 / 250 bps trail from the trade
-                    # before it, with the trail live and tracking.
+                    # trailing stop of their last trade on that pair: an
+                    # unprotected buy would come back carrying the previous
+                    # trade's SL / TP / trail, with the trail live and tracking.
                     #
                     # Only rows that are currently flat change behaviour here;
                     # an open position's state is untouched either way.
@@ -433,8 +430,7 @@ class PortfolioStateService:
         — paper analytics were dark while running with ``trading_env=live`` and
         vice-versa. portfolio.positions and portfolio.balances are keyed by env,
         so per-env computation is the correct shape; the single-env scope was
-        a vestige of the same single-env bug that PR #129 fixed at the
-        subscription layer.
+        a vestige of single-environment wiring.
         """
         clock = get_clock()
         interval = self._settings.snapshot_interval_s
@@ -463,7 +459,6 @@ class PortfolioStateService:
         try:
             # Mark-to-market BEFORE we read positions for analytics so the
             # snapshot reflects current prices, not stale entry prices.
-            # Closes the gap flagged in PR #127's commit message:
             # ``current_price`` was previously updated only on fills, so
             # SL/TP barriers in the watchdog could not trigger between
             # fills. With per-tick MtM, current_price tracks 1m candle
@@ -518,7 +513,7 @@ class PortfolioStateService:
         1m candle close price from ``market_data.candles``.
 
         Architecturally, current_price is owned by the execution service
-        (live-execution-svc / paper-execution-svc) and refreshed via
+        (paper-execution-svc) and refreshed via
         ``position.updated`` events on each fill. That works for fill-driven
         marks but goes stale between fills — the watchdog can't enforce
         SL/TP barriers on stale prices. This periodic MtM closes that gap.
@@ -839,7 +834,7 @@ class PortfolioStateService:
 
         Used for paper trading resets and testing.
 
-        2026-05-12 incident fix (Phase C4 — split-brain): for
+        Split-brain guard: for
         ``environment='paper'`` this method NOW also clears the
         mirror tables in the ``trading`` schema
         (``trading.paper_balances``, ``trading.paper_positions``)
@@ -850,11 +845,7 @@ class PortfolioStateService:
         $1.23M) that triggered the audit. The two schemas are now
         kept in sync.
 
-        For ``environment='live'`` the trading-schema bridge does not
-        apply (the equivalent live tables are
-        ``live_execution.orders`` / ``portfolio.positions`` and live
-        positions must NOT be cleared via a reset — they reflect real
-        exchange state).
+        Other environments have no trading-schema mirror to clear.
         """
         clock = get_clock()
         now = clock.now()
@@ -893,10 +884,8 @@ class PortfolioStateService:
             # Close all positions: set to flat AND zero out PnL fields.
             # ``realized_pnl`` was previously left untouched, so a paper
             # reset zeroed the balance but the cumulative realized PnL
-            # on the position rows survived (e.g. -$187k from the
-            # 2026-05-08 drift incident persisted across resets, making
-            # the per-strategy PnL summary wildly inconsistent with the
-            # $100k balance). Reset means a clean slate — every PnL
+            # on the position rows survived, making the per-strategy PnL
+            # summary inconsistent with the fresh balance. Reset means a clean slate — every PnL
             # accumulator on the position rows zeroes out alongside the
             # balance reset.
             pos_result = await session.execute(
@@ -923,11 +912,8 @@ class PortfolioStateService:
                 alloc.current_weight = 0.0
                 alloc.updated_at = now
 
-            # Schema-bridge fix for the 2026-05-12 incident: paper
-            # resets must also clear ``trading.paper_*`` mirrors so
-            # the two paper-balance sources stay in sync. Pre-fix
-            # behavior left these tables populated after a reset,
-            # producing the documented $1.13M discrepancy.
+            # Paper resets must also clear the ``trading.paper_*`` mirrors
+            # so the two paper-balance sources stay in sync.
             if environment == "paper":
                 await session.execute(
                     text(
@@ -987,7 +973,7 @@ class PortfolioStateService:
 
         Recovery primitive for internal↔exchange drift that fail-closes the
         reconciliation gate (e.g. a phantom ``portfolio.positions`` row with
-        no corresponding exchange position — the 2026-06-29 testnet halt).
+        no corresponding exchange position).
         Unlike :meth:`reset_portfolio` (which resets to a fixed initial equity
         and is explicitly barred from clearing live positions), this adopts the
         *actual* exchange truth:
@@ -1000,7 +986,7 @@ class PortfolioStateService:
         Safe by construction: it converges internal state TO the exchange, so it
         can only eliminate divergence, never create it. Places NO trade.
 
-        The caller supplies a freshly-read exchange snapshot (e.g. live-execution
+        The caller supplies a freshly-read exchange snapshot (e.g. an execution
         ``GET /positions`` + ``/balance``); this method does not talk to the
         exchange. Operates on ``portfolio.*`` only and does NOT touch the
         ``trading.paper_*`` mirror — use :meth:`reset_portfolio` for paper.
@@ -1028,8 +1014,8 @@ class PortfolioStateService:
             # most-recently-updated = the active trader) and the symbol's OTHER
             # rows are flattened. Without this grouping, EVERY per-strategy row
             # for the symbol gets set to the full exchange quantity — N× over-
-            # stating the position (2026-06-30 incident: 5 BTC strategy rows each
-            # set to the same 0.0082 short, a 5× over-statement).
+            # stating the position (five strategy rows on one symbol would each
+            # carry the full quantity, a 5× over-statement).
             rows_by_symbol: dict[str, list[PortfolioPosition]] = {}
             for pos in pos_rows:
                 rows_by_symbol.setdefault(pos.symbol, []).append(pos)
@@ -1093,11 +1079,10 @@ class PortfolioStateService:
                     )
                 )
 
-            # Write a position checkpoint per row so live-execution-svc's
+            # Write a position checkpoint per row so an execution-side
             # aggregator anchors to this exchange-verified truth and replays only
             # fills AFTER `as_of`. Without it, the next fill re-derives a stale
-            # position from full order history and overwrites this reconcile
-            # (RCA 2026-06-30: SOL history short 5.39 vs exchange long 6.89).
+            # position from full order history and overwrites this reconcile.
             for pos in pos_rows:
                 await session.execute(
                     _CHECKPOINT_UPSERT_SQL,
@@ -1138,9 +1123,9 @@ class PortfolioStateService:
     async def refresh_checkpoints(self, environment: str, symbols: list[str] | None = None) -> dict[str, int]:
         """Re-anchor position checkpoints to the CURRENT portfolio.positions.
 
-        Self-healing path: reconciliation-svc calls this after a clean cycle (a
+        Self-healing path: an exchange reconciler calls this after a clean cycle (a
         symbol with no ``position_drift`` — i.e. portfolio.positions already
-        equals the exchange) so live-execution-svc's aggregator replay window
+        equals the exchange) so an execution-side aggregator replay window
         stays short and re-anchors automatically after future external position
         changes (migrations, liquidations) WITHOUT a manual reconcile. Writes
         ``source='periodic'`` checkpoints. ``symbols`` None/empty → all symbols
@@ -1182,9 +1167,9 @@ class PortfolioStateService:
     ) -> dict[str, Any]:
         """Repair ATR trailing stops whose stored ATR is too small to be a stop.
 
-        ``atr_at_entry`` is snapshotted by strategy-decision-agent. On the live
-        book it landed at 0.02%-0.2% of price, so ``trail_atr_mult=2.0`` — tuned
-        against the documented ``entry_price x 2.5%`` fallback — produced trails
+        ``atr_at_entry`` is snapshotted when the intent is created. If it lands
+        at 0.02%-0.2% of price, ``trail_atr_mult=2.0`` — tuned
+        against the documented ``entry_price x 2.5%`` fallback — produces trails
         an order of magnitude tighter than a minute of normal movement. Those
         positions exit on noise instead of on trend. This resets the ATR to that
         fallback and recomputes the trail.
@@ -1339,8 +1324,7 @@ class PortfolioStateService:
         read and the insert no longer triggers a UniqueViolationError
         on the unique ``environment`` constraint.
 
-        Symptoms before this fix (observed across multiple supervised-
-        testnet operator sessions): portfolio-state-svc died on
+        Without this, portfolio-state-svc would die on
         startup whenever the PORTFOLIO JetStream had buffered balance
         events for the env it was about to bootstrap; the durable
         consumer's hydration on subscribe upserted the row in the

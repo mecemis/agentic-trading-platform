@@ -53,7 +53,7 @@ async def sm() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
 def _params(key: str) -> dict[str, object]:
     return {
         "idempotency_key": key,
-        "strategy_id": "tsmom-btc-v1",
+        "strategy_id": "example-tsmom-v1",
         "strategy_family": "tsmom",
         "strategy_version": "1.0.0",
         "config_source": "baseline",

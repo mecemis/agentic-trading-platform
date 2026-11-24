@@ -186,9 +186,7 @@ async def paper_position_drift_count(db: AsyncSession) -> int:
     Drift > 0 means the NATS-based mirroring from paper-execution-svc into
     portfolio-state-svc is lagging or broken: the watchdog sees a state
     that does NOT match the actual paper-exec ledger. Acting on that
-    state can cause real damage — see
-    docs/runbooks/2026-05-08-paper-portfolio-drift-and-fix.md for the
-    incident this guard prevents.
+    state would close or double positions that do not exist.
 
     Returns the number of mismatched (symbol, strategy_id) pairs.
 

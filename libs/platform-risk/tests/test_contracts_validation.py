@@ -83,7 +83,7 @@ class TestNotionalConstraint:
 class TestDirectionConstraint:
     """``direction`` must be in the real producer set.
 
-    The strategy-decision-agent emits ``close_long``/``close_short`` in
+    The the strategy runner emits ``close_long``/``close_short`` in
     addition to ``long``/``short`` (see ``evaluator.py`` and the
     ``SignalIntentCreatedPayload`` docstring). The risk engine's
     ``check_net_exposure`` branches on all four. Rejecting the close

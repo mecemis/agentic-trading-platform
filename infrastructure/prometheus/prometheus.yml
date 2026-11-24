@@ -7,7 +7,7 @@ global:
 rule_files:
   - "alerts.yml"
 
-# Alert delivery (2026-07-03): evaluated rules are sent to Alertmanager
+# Alert delivery: evaluated rules are sent to Alertmanager
 # (docker-compose service), which forwards to notification-svc's webhook
 # on the host. Without this section every alert was display-only.
 alerting:
@@ -23,10 +23,10 @@ alerting:
 #
 # /metrics endpoint is wired via libs/platform-observability/health.py
 # register_metrics_endpoint, called by apply_standard_hardening (every
-# service uses the standard scaffold). PR #89 (Phase A).
+# service uses the standard scaffold).
 
 scrape_configs:
-  # NATS metrics removed 2026-05-08: we don't currently run a
+  # NATS is not scraped: we don't currently run a
   # `nats-exporter` container, and the NATS server's /varz endpoint
   # doesn't speak Prometheus format. Scraping these targets produced
   # constant ServiceDown alerts for infrastructure that isn't actually

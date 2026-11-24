@@ -7,9 +7,8 @@ dashboard-ready intelligence. It does **not** execute trades.
 Purpose: a bull-market preparation / intelligence system that shows *where
 attention, liquidity, development activity and narrative strength are moving* —
 so positioning is in the right themes. It is a risk-filter + exit-clock + sector
-monitor, **not** an alpha-prediction oracle (see
-`docs/research/2026-06-17-narrative-intelligence-design-and-h0.md` for why the
-discovery-tilt was killed at the survivorship-clean H0).
+monitor, **not** an alpha-prediction oracle: a discovery tilt built on these
+signals did not survive a survivorship-bias-free test.
 
 ## Pipeline
 

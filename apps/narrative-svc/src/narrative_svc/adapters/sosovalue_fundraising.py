@@ -11,7 +11,7 @@ Source: SoSoValue Data API. A token's CoinGecko symbol is mapped to a SoSoValue
 (driven with the top-N scored tokens) + resilient (one token failing is logged and
 skipped). Keyed by our token id so the obs enrich the token record directly.
 
-Field reality (verified 2026-06-22; the docs were wrong): round date is ``timestamp``
+Field reality (the provider docs disagree): round date is ``timestamp``
 (ms string, not ``date``); amount is bare millions in ``amount`` with a display string
 in ``amount_display`` ("$188M"); ``valuation`` is locale-noisy ("néant", "300 M$") and
 ignored. Amounts are parsed from ``amount_display`` ($K/$M/$B) first, else ``amount``×1e6.

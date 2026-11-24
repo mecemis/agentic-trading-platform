@@ -25,7 +25,7 @@ Usage
 
 .. code-block:: python
 
-    dlq = DeadLetterQueue(nats_bus=bus, service="feature-engine-svc")
+    dlq = DeadLetterQueue(nats_bus=bus, service="market-data-svc")
 
     try:
         envelope.assert_compatible()

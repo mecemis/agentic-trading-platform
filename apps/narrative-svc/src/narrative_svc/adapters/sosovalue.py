@@ -10,7 +10,7 @@ Source: SoSoValue Data API ``openapi.sosovalue.com/openapi/v1/etfs/summary-histo
 daily history per call, so we backfill that window as point-in-time Observations (one
 per trading day, ``observed_at`` = that day); re-ingest collapses on the natural key.
 
-Live quirk (verified 2026-06-21): recent dates can carry several rows with the same
+Live quirk: recent dates can carry several rows with the same
 ``date`` but different ``total_net_inflow`` — only the first equals the cumulative-net-
 inflow difference (the settled value); the rest are intraday/erroneous. We dedupe by
 date, first-wins. Dependent + resilient: one symbol failing is logged and skipped.

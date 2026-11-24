@@ -197,7 +197,7 @@ def test_run_backtest_tsmom_higher_costs_reduce_final_equity() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Regime filter (Tier 1 — PR #51)
+# Regime filter
 # ---------------------------------------------------------------------------
 
 

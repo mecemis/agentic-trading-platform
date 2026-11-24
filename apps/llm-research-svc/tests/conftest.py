@@ -1,6 +1,6 @@
 """Make the service package importable during pytest collection.
 
-Mirrors regime-agent's conftest: ``platform_config`` MUST be imported
+``platform_config`` MUST be imported
 before ``platform_observability`` to break the documented circular-import
 cycle, and the service ``src`` dir is prepended to ``sys.path`` because
 apps are not editable-installed.

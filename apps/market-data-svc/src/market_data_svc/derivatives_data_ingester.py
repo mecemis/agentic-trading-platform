@@ -6,7 +6,7 @@ scripts (``scripts/backfill_derivatives_metrics.py`` /
 ``backfill_kline_taker_flow.py``) with no live updater, so they went stale the
 moment the backfill finished. market-data-svc streams perp candles + funding but
 nothing kept OI/CVD current. This ingester closes that gap — the same
-always-up, pm2-supervised pattern as ``FundingRateIngester``.
+always-up pattern as ``FundingRateIngester``.
 
 Design:
     - Single asyncio task per ``MarketDataService`` lifecycle.

@@ -3,10 +3,8 @@
 Pins the cross-env subscription contract: portfolio-state-svc subscribes
 to position+balance subjects for BOTH paper AND live, regardless of the
 service's primary trading_env. Without this guarantee, paper rows in
-``portfolio.positions`` go stale when the service is configured for live
-(or vice versa) — see
-docs/runbooks/supervised-testnet-run-3-relaxed-caps.md §F1 for the
-incident that motivated the fix.
+``portfolio.positions`` would go stale whenever the service's primary
+environment is something else.
 """
 
 from __future__ import annotations

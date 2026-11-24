@@ -37,7 +37,7 @@ def _pos(
     avg_entry_price: float = 80.0,
     barrier_state: dict | None = None,
     opened_hours_ago: float = 1.0,
-    strategy_id: str = "breakout-sol-v2",
+    strategy_id: str = "example-breakout-v2",
 ) -> OpenPositionView:
     return OpenPositionView(
         environment="paper",

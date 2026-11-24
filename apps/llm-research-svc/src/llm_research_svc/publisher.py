@@ -32,8 +32,7 @@ class ShadowPublisher:
         """Publish ``signal`` per-symbol. Returns the subjects published to.
 
         A signal that names multiple symbols is fanned out to one message per
-        symbol so per-symbol consumers can subscribe narrowly (mirrors the
-        regime-agent per-symbol subject convention). MACRO signals (no symbols)
+        symbol so per-symbol consumers can subscribe narrowly. MACRO signals (no symbols)
         publish once to the ``GLOBAL`` sentinel subject.
         """
         if not self._shadow_only:

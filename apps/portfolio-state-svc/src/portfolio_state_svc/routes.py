@@ -1,7 +1,7 @@
 """API endpoints for the Portfolio State Service.
 
 Provides synchronous HTTP access to portfolio state for other services
-(notably position-sizing-agent and risk-engine-svc). All state reads
+(notably risk-engine-svc). All state reads
 go through PortfolioStateService which owns the canonical data.
 """
 
@@ -138,7 +138,7 @@ class ReconcileToExchangeRequest(BaseModel):
 class RefreshCheckpointsRequest(BaseModel):
     """Request to re-anchor position checkpoints to current canonical positions.
 
-    Called by reconciliation-svc after a clean cycle (no position_drift). When
+    Called by an exchange reconciler after a clean cycle (no position_drift). When
     ``symbols`` is empty, all symbols for the environment are refreshed.
     """
 
@@ -157,7 +157,7 @@ class ReanchorTrailingRequest(BaseModel):
     environment: str
     symbols: list[str] = Field(default_factory=list)
     #: ATR as a percentage of entry price. 2.5 is the documented
-    #: strategy-decision-agent fallback the trail multipliers were tuned for.
+    #: fallback the trail multipliers were tuned for.
     atr_pct_of_entry: Decimal = Field(default=Decimal("2.5"), gt=0, le=50)
     dry_run: bool = True
 
@@ -362,9 +362,9 @@ async def reconcile_to_exchange(body: ReconcileToExchangeRequest) -> dict[str, A
     """Set canonical internal state to MATCH a provided exchange snapshot.
 
     Recovery for internal↔exchange drift that fail-closes the reconciliation
-    gate (the 2026-06-29 testnet halt). Adopts exchange truth — flattens phantom
+    gate. Adopts exchange truth — flattens phantom
     positions, corrects matched ones, sets balance — WITHOUT placing any trade.
-    The caller supplies a freshly-read exchange snapshot (e.g. live-execution
+    The caller supplies a freshly-read exchange snapshot (e.g. an execution
     ``GET /positions`` + ``/balance``). See
     ``scripts/reconcile_live_to_exchange.py`` for the operator flow.
     """
@@ -383,8 +383,8 @@ async def reconcile_to_exchange(body: ReconcileToExchangeRequest) -> dict[str, A
 async def refresh_checkpoints(body: RefreshCheckpointsRequest) -> dict[str, Any]:
     """Re-anchor position checkpoints to the current canonical positions.
 
-    Self-healing for live-execution-svc's checkpoint-anchored aggregator:
-    reconciliation-svc calls this for symbols with no drift after a clean cycle,
+    Self-healing for an execution-side, checkpoint-anchored aggregator:
+    an exchange reconciler calls this for symbols with no drift after a clean cycle,
     so the aggregator's replay window stays short and re-anchors automatically
     after external position changes — no manual reconcile needed.
     """

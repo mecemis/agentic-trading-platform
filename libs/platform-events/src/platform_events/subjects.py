@@ -49,12 +49,9 @@ class Subjects:
 
     # Signals
     REGIME_DETECTED = Subject("signals.regime.detected.{symbol}")
-    # Shadow-mode HMM regime label. Same payload shape as REGIME_DETECTED
-    # but published on a parallel subject so downstream consumers
-    # (decision-agent) keep using the canonical REGIME_DETECTED while
-    # operators / monitoring can compare HMM against the rule-based
-    # output. Promoted to REGIME_DETECTED only after shadow-mode A/B
-    # validates the HMM. R11 Part 2, 2026-05-10.
+    # Shadow-mode regime label: same payload as REGIME_DETECTED on a parallel
+    # subject, so an alternative classifier can be compared before it is
+    # promoted to the canonical subject.
     REGIME_DETECTED_SHADOW = Subject("signals.regime.detected.shadow.{symbol}")
     INTENT_CREATED = Subject("signals.{env}.intent.created.{symbol}")
     INTENT_SIZED = Subject("signals.{env}.intent.sized.{symbol}")

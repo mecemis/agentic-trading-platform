@@ -32,8 +32,7 @@ class PaperExecutionSettings(PlatformSettings):
     # actually intends to re-issue the trade.
     intent_idempotency_ttl_seconds: float = 3600.0
     # Backend for the intent-idempotency fast-path. ``redis`` is the
-    # production default — reservations survive process restart. See
-    # live-execution-svc for the full rationale.
+    # production default — reservations survive process restart.
     intent_idempotency_backend: Literal["redis", "memory"] = "redis"
     intent_idempotency_fail_open: bool = True
 

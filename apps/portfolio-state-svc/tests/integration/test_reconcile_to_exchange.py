@@ -104,7 +104,7 @@ async def _seed_balance(db: AsyncSession, env: str, equity: float) -> None:
 @pytest.mark.integration
 async def test_flattens_position_absent_on_exchange(db: AsyncSession, env: str) -> None:
     """The exact incident: internal SOL short, exchange flat → position flattened, balance = exchange."""
-    sid = f"tsmom-sol-{uuid4().hex[:6]}"
+    sid = f"example-tsmom-sol-{uuid4().hex[:6]}"
     await _seed_position(db, env, "SOL-USDT", "short", 6.33, sid)
     await _seed_balance(db, env, 5184.63)
     await db.commit()
@@ -258,10 +258,10 @@ async def test_exchange_position_attributed_to_single_owner_not_replicated(db: A
 @pytest.mark.integration
 async def test_reconcile_writes_position_checkpoint(db: AsyncSession, env: str) -> None:
     """reconcile_to_exchange writes a per-position checkpoint (exchange truth +
-    as_of) so live-exec's aggregator anchors to it and replays only newer fills —
+    as_of) so an execution-side aggregator anchors to it and replays only newer fills —
     the fix for the full-history-replay drift (RCA 2026-06-30: SOL history short
     5.39 vs exchange long 6.89)."""
-    sid = f"tsmom-sol-{uuid4().hex[:6]}"
+    sid = f"example-tsmom-sol-{uuid4().hex[:6]}"
     await _seed_position(db, env, "SOL-USDT", "short", 5.39, sid)
     await _seed_balance(db, env, 5000.0)
     await db.commit()
@@ -293,9 +293,9 @@ async def test_reconcile_writes_position_checkpoint(db: AsyncSession, env: str) 
 @pytest.mark.integration
 async def test_refresh_checkpoints_writes_periodic(db: AsyncSession, env: str) -> None:
     """refresh_checkpoints (self-healing) re-anchors checkpoints to the CURRENT
-    positions with source='periodic' — called by reconciliation-svc on clean
+    positions with source='periodic' — called by an exchange reconciler on clean
     cycles so the aggregator replay window stays short."""
-    sid = f"tsmom-sol-{uuid4().hex[:6]}"
+    sid = f"example-tsmom-sol-{uuid4().hex[:6]}"
     await _seed_position(db, env, "SOL-USDT", "long", 6.89, sid)
     await db.commit()
 

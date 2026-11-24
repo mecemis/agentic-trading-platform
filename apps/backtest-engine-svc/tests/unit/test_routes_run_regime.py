@@ -1,5 +1,5 @@
 """Tests for regime-filter validation on the /run endpoint
-(Tier 1 — PR #53).
+.
 
 The runner-level regime gating + per-family simulator regime_filter
 are tested in their own modules. These tests cover the HTTP boundary:

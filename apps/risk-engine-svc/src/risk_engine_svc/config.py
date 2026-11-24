@@ -75,7 +75,7 @@ class RiskEngineSettings(PlatformSettings):
     rate_limit_window_seconds: float = 60.0
     auth_required: bool = True
 
-    # Phase 4 of order-management architecture: dynamic leverage caps.
+    # dynamic leverage caps.
     # Reject intents whose requested leverage exceeds the per-symbol cap.
     # max_per_symbol_leverage is a per-symbol override dict; missing
     # symbols fall back to max_per_symbol_leverage_default.

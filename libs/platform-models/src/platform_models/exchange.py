@@ -149,7 +149,7 @@ class ExecutionAdapter(Protocol):
     """Protocol for exchange execution adapters.
 
     Implementations:
-      - LiveBinanceAdapter  (live-execution-svc)
+      - a live exchange adapter
       - PaperAdapter        (paper-execution-svc)
       - BacktestAdapter     (backtest-engine-svc)
       - MockAdapter         (testing)
@@ -184,7 +184,7 @@ class ExecutionAdapter(Protocol):
         — i.e. anything still eligible for fills. Terminal states
         (``filled``, ``cancelled``, ``rejected``) are excluded.
 
-        Used by ``reconciliation-svc`` to detect orphan orders (exchange
+        Used by an exchange reconciler to detect orphan orders (exchange
         has it; we don't) and missing-local orders (we think it's open;
         exchange doesn't have it).
         """

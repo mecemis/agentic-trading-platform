@@ -16,14 +16,13 @@ Design:
       sleeps to honor the platform's banned-direct-clock invariant
       (see ``make check-clock``).
 
-Catch-up replay on restart (RCA: 2026-05-19 funding-rates gap):
+Catch-up replay on restart:
     On ``start()``, if the lag between the DB's last funding_time and
     ``get_clock().now()`` exceeds ``catch_up_lag_threshold_hours``
     (default 16h = 2× Binance 8h interval), a backfill fetch is
     issued synchronously before the steady-state poll loop begins.
     This makes recovery from multi-day outages automatic and silent
-    from an operator perspective. See the RCA runbook:
-    ``docs/runbooks/2026-05-19-funding-rates-gap-investigation.md``.
+    from an operator perspective.
 
 Operationally, the ~5min poll interval gives at most a 5min lag from
 funding-event observation to row availability. For an 8-hourly

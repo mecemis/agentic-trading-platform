@@ -314,7 +314,7 @@ class OutboxDispatcher:
         self._task: asyncio.Task[None] | None = None
         self._running: bool = False
         # Latest backlog sample + when it was taken. Read by callers
-        # (e.g. the live-execution-svc backpressure gate) via
+        # (e.g. the a live execution service backpressure gate) via
         # :attr:`last_backlog` / :attr:`last_sample_at`. A ``None``
         # sample means the dispatcher hasn't yet run even once — the
         # gate should treat that as "unknown, fail-closed".

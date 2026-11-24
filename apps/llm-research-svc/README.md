@@ -96,7 +96,7 @@ and rising `llm_research_brier_score` (miscalibration).
 
 ## Deploy (shadow-only)
 
-Run as a background service with `TRADING_ENV=shadow` (launchd/pm2). Do **not**
+Run as a background service with `TRADING_ENV=shadow` (any process supervisor). Do **not**
 add it to any live compose profile. It preempts to the mainnet execution soak:
 this is the background track (see plan Context).
 
@@ -114,8 +114,7 @@ on the dashboard Markets page → **operator-requested** structured AI analysis 
 JSON schema, server-validated, forced research-only disclaimer, no trade-instruction
 fields). Robots.txt is enforced at runtime for the index and every publisher page.
 No NATS surface — DB + HTTP only, proxied by api-gateway under `/api/v1/news/*`.
-Design: `docs/plans/2026-07-06-crypto-news-feature.md` · Runbook:
-`docs/runbooks/news-ingestion.md` · Config: `LLM_RESEARCH_NEWS_*` in `config.py`.
+Config: `LLM_RESEARCH_NEWS_*` in `config.py`.
 
 ## Status
 

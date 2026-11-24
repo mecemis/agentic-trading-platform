@@ -9,11 +9,9 @@ are decorative.
 Why this module exists
 ----------------------
 
-Prior to this fix, ``state.update_from_fill`` was defined but never
-called. Live-execution-svc only published ``orders.{env}.filled.>`` and
-``orders.{env}.terminal.>``; nothing in the risk engine subscribed to
-either. The first supervised testnet run produced 35 fills with
-``open_position_count`` stuck at 0 — the cap never bound.
+Execution publishes ``orders.{env}.filled.>``; without a subscriber here
+``open_position_count`` would stay at 0 and the concurrent-position cap
+would never bind.
 
 Design
 ------
@@ -36,8 +34,7 @@ Caveats
 -------
 
 * ``gross_exposure`` is computed using the **last fill price** as a
-  mark, not a real-time mark. For supervised testnet correctness this
-  is sufficient — caps are conservative and the lag is bounded by
+  mark, not a real-time mark. This is sufficient — caps are conservative and the lag is bounded by
   fill rate.
 * Position closes (a sell that flips a long to flat) zero the symbol's
   contribution exactly when |signed_qty| <= ``_QUANTITY_EPSILON``. This

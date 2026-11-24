@@ -36,7 +36,7 @@ observations = sa.Table(
 # Natural-key columns, in order — the idempotency conflict target.
 NATURAL_KEY = ["source", "entity_type", "entity_id", "metric", "observed_at"]
 
-# Materialized dashboard snapshots (migration 0025). Each row is one rendered
+# Materialized dashboard snapshots. Each row is one rendered
 # view (radar / opportunities / portfolios / narrative_tokens); the read API
 # serves the latest per view_key instead of recomputing from observations.
 dashboard_snapshots = sa.Table(

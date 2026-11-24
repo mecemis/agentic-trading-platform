@@ -1,5 +1,5 @@
 """Runner-level tests for ``run_walk_forward``, focused on the
-Tier 1 regime-filter path (PR #51).
+Tier 1 regime-filter path.
 
 The HTTP-level tests in ``test_routes_walk_forward.py`` cover the
 schema and 400-class validation. These tests cover the runner

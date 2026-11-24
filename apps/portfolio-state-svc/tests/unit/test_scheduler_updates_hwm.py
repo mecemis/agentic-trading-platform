@@ -15,7 +15,7 @@ def _make_position(*, side: str, current_price: float, trailing_stop_state):
         environment="paper",
         venue="binance-global-perp",
         symbol="BTC-USDT",
-        strategy_id="tsmom-btc-v1",
+        strategy_id="example-tsmom-v1",
         side=side,
         quantity=0.01,
         avg_entry_price=78000.0,
@@ -50,7 +50,7 @@ async def test_scheduler_advances_hwm_when_price_favorable():
     kwargs = db_update_fn.await_args.kwargs
     assert kwargs["environment"] == "paper"
     assert kwargs["symbol"] == "BTC-USDT"
-    assert kwargs["strategy_id"] == "tsmom-btc-v1"
+    assert kwargs["strategy_id"] == "example-tsmom-v1"
     new_state = kwargs["trailing_stop_state"]
     assert new_state["high_water_mark"] == "79000"
     assert new_state["current_trail_price"] == "78000"  # 79000 - 2*500

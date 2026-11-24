@@ -115,7 +115,7 @@ class RedisRateLimiter:
     window_seconds: float
     # Required (not defaulted) — every callsite must pick a deliberate
     # namespace. A shared default would silently namespace-collide
-    # between live-exec and paper-exec or any future caller.
+    # between execution services or any future caller.
     key_prefix: str
     fail_open: bool = True
 

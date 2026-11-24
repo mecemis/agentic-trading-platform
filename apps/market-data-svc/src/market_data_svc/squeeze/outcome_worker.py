@@ -1,7 +1,7 @@
 """Scores production squeeze forecasts once their horizon has elapsed.
 
 This is the part that keeps the surface honest. The offline walk-forward study
-in ``scripts/research/2026-08-squeeze-calibration/`` ends the day it is run;
+ends the day it is run;
 everything after that is unverified unless production grades its own forecasts.
 So every snapshot written by ``scorer`` gets labelled here when its window
 closes, and scored with a **Brier score** against whatever probability it

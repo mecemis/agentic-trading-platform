@@ -184,7 +184,7 @@ def test_opened_at_none_skips_stale_check() -> None:
 # Rule D — cumulative_loss
 # Catches "death by 1000 cuts" patterns where each individual round-trip
 # is small enough to evade Rule B but the sum bleeds material capital.
-# Surfaced 2026-05-02 by mean-rev-eth-v1: 437 orders in 7 days,
+# Surfaced 2026-05-02 by example-meanrev-v1: 437 orders in 7 days,
 # cumulative -$7,651, no other rule fired.
 # ---------------------------------------------------------------------------
 
@@ -235,13 +235,13 @@ def test_cumulative_loss_at_threshold_triggers() -> None:
 @pytest.mark.unit
 def test_cumulative_loss_above_threshold_triggers() -> None:
     """The bleeder pattern — well below the threshold — definitely trips."""
-    p = _pos(strategy_id="mean-rev-eth-v1")
+    p = _pos(strategy_id="example-meanrev-v1")
     out = detect_violations(
         positions=[p],
         degraded={},
         settings=_settings_with_cum(max_cumulative_loss_usd=1000.0),
         now=_NOW,
-        cumulative_realized_pnl={"mean-rev-eth-v1": -7651.0},
+        cumulative_realized_pnl={"example-meanrev-v1": -7651.0},
     )
     kinds = [v.violation_kind for v in out]
     assert "cumulative_loss" in kinds
@@ -340,7 +340,7 @@ def test_cumulative_loss_emits_one_violation_per_open_position() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Rule D — windowed (PR #46) — anchor subtracted before threshold check
+# Rule D — windowed — anchor subtracted before threshold check
 # ---------------------------------------------------------------------------
 
 
@@ -351,14 +351,14 @@ def test_windowed_loss_with_anchor_does_not_fire_on_legacy_loss() -> None:
     Pre-PR-#46: cumulative=-1866 → fired Rule D every tick.
     Post-PR-#46: anchor=-1866 (set on activation) → windowed=0 → no fire.
     """
-    p = _pos(strategy_id="tsmom-bnb-v1")
+    p = _pos(strategy_id="example-tsmom-bnb-v1")
     out = detect_violations(
         positions=[p],
         degraded={},
         settings=_settings_with_cum(max_cumulative_loss_usd=1000.0),
         now=_NOW,
-        cumulative_realized_pnl={"tsmom-bnb-v1": -1866.0},
-        watchdog_pnl_anchors={"tsmom-bnb-v1": -1866.0},
+        cumulative_realized_pnl={"example-tsmom-bnb-v1": -1866.0},
+        watchdog_pnl_anchors={"example-tsmom-bnb-v1": -1866.0},
     )
     kinds = [v.violation_kind for v in out]
     assert "cumulative_loss" not in kinds
@@ -370,14 +370,14 @@ def test_windowed_loss_fires_on_post_anchor_accumulation() -> None:
 
     Anchor=-1866 (legacy), cumulative=-2900 → windowed=-1034 → fires.
     """
-    p = _pos(strategy_id="tsmom-bnb-v1")
+    p = _pos(strategy_id="example-tsmom-bnb-v1")
     out = detect_violations(
         positions=[p],
         degraded={},
         settings=_settings_with_cum(max_cumulative_loss_usd=1000.0),
         now=_NOW,
-        cumulative_realized_pnl={"tsmom-bnb-v1": -2900.0},
-        watchdog_pnl_anchors={"tsmom-bnb-v1": -1866.0},
+        cumulative_realized_pnl={"example-tsmom-bnb-v1": -2900.0},
+        watchdog_pnl_anchors={"example-tsmom-bnb-v1": -1866.0},
     )
     kinds = [v.violation_kind for v in out]
     assert "cumulative_loss" in kinds
@@ -411,7 +411,7 @@ def test_windowed_loss_anchor_dict_omitted_treated_as_empty() -> None:
     """Backwards-compat: callers that omit ``watchdog_pnl_anchors`` get legacy.
 
     The default ``None`` is treated like an empty dict (all anchors=0),
-    so callers built before PR #46 still get correct (legacy) behavior.
+    so callers that predate the anchors still get the all-time behavior.
     """
     p = _pos(strategy_id="s1")
     out = detect_violations(

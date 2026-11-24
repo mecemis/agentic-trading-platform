@@ -1,5 +1,4 @@
-// i18n runtime — single global i18next instance (P0 of the Turkish i18n
-// roadmap, docs/plans/2026-07-19-turkish-i18n-roadmap.md).
+// i18n runtime — single global i18next instance (English and Turkish).
 //
 // Design decisions this file encodes:
 // - Locale is a presentation preference → localStorage, same pattern as
@@ -39,8 +38,7 @@ export type Locale = "en" | "tr";
 
 export const LOCALES: readonly Locale[] = ["en", "tr"];
 
-// D2: flipped to 'tr' at the end of Phase 3 (P3, 2026-07-20) — a fresh
-// profile now starts Turkish; an explicit switcher choice still wins via
+// D2: a fresh profile starts Turkish; an explicit switcher choice wins via
 // localStorage. Tests pin 'en' in src/test/setup.ts, so text assertions
 // stay locale-stable.
 const DEFAULT_LOCALE: Locale = "tr";

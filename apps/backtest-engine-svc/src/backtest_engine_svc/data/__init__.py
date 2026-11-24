@@ -1,6 +1,5 @@
 """Data loaders bridging market_data.* → the backtest engine.
 
-Canonical home for the DB→engine candle loader. Both the autonomous
-learning-agent loop and the operator-triggered backtest worker import from here,
-so there is exactly one implementation of the dedup/exchange-filter contract.
+Canonical home for the DB→engine candle loader, so there is exactly one
+implementation of the dedup/exchange-filter contract.
 """
