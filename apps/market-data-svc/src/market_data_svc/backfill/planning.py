@@ -17,8 +17,6 @@ import hashlib
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from platform_models import EQUITY_EXCHANGES, get_calendar
-
 #: Requested chart interval → the NATIVE stored interval a backfill writes.
 #: Crypto: 1d/4h are aggregated on the fly from stored 1h, so a backfill of
 #: those writes 1h. 1m/5m/1h are stored natively.
@@ -31,25 +29,14 @@ STORED_INTERVAL: dict[str, str] = {
     "1d": "1h",
 }
 
-#: Equity venues store 1d NATIVELY (session-close daily bars) — bucketing
-#: RTH-only 1h into UTC days would smear sessions (the E3.6/E2.3 trap). They
-#: ingest 1h + 1d only; a backfill writes those natively.
-EQUITY_STORED_INTERVAL: dict[str, str] = {
-    "1h": "1h",
-    "1d": "1d",
-}
-
 #: Whole-seconds duration of each *stored* interval. Backfill only ever writes
-#: native stored intervals (crypto 1m/5m/1h; equity adds native 1d).
+#: native stored intervals.
 STORED_INTERVAL_SECONDS: dict[str, int] = {
     "1m": 60,
     "5m": 300,
     "1h": 3600,
     "1d": 86_400,
 }
-
-#: Approx RTH hourly bars per NYSE session (09:30–16:00 → ~7 hour-aligned bars).
-_EQUITY_HOURLY_BARS_PER_SESSION = 7
 
 SUPPORTED_REQUEST_INTERVALS: frozenset[str] = frozenset(STORED_INTERVAL)
 
@@ -63,11 +50,11 @@ class BackfillPlanError(ValueError):
 def resolve_stored_interval(requested_interval: str, *, exchange: str = "binance") -> str:
     """Return the native stored interval a backfill of ``requested_interval`` writes.
 
-    Equity venues serve 1d natively and ingest 1h + 1d only; crypto aggregates
-    1d/4h from 1h. Raises :class:`BackfillPlanError` for an unsupported interval.
+    1d/4h are aggregated from 1h. Raises :class:`BackfillPlanError` for an
+    unsupported interval.
     """
     interval = requested_interval.strip()
-    table = EQUITY_STORED_INTERVAL if exchange in EQUITY_EXCHANGES else STORED_INTERVAL
+    table = STORED_INTERVAL
     stored = table.get(interval)
     if stored is None:
         supported = ", ".join(sorted(table))
@@ -126,31 +113,12 @@ class ResolvedRange:
 def expected_candle_count(start: datetime, end: datetime, stored_interval: str, *, exchange: str = "binance") -> int:
     """Number of closed candles in the half-open [start, end) at ``stored_interval``.
 
-    Crypto venues trade 24/7 (span ÷ interval). Equity venues are session-gapped
-    — count NYSE trading sessions (via the E0 calendar), not calendar time, so
-    the estimate isn't inflated by nights/weekends (the "8,760 candles/year" bug).
+    Crypto venues trade 24/7, so this is the span divided by the interval.
     """
     if end <= start:
         return 0
-    if exchange in EQUITY_EXCHANGES:
-        return _equity_expected_count(_ensure_utc(start), _ensure_utc(end), stored_interval, exchange)
     span_s = (_ensure_utc(end) - _ensure_utc(start)).total_seconds()
     return int(span_s // stored_interval_seconds(stored_interval))
-
-
-def _equity_expected_count(start: datetime, end: datetime, stored_interval: str, exchange: str) -> int:
-    """Trading-session-aware candle count for an equity venue over [start, end)."""
-    calendar = get_calendar(exchange)
-    sessions = 0
-    day = start.date()
-    end_day = end.date()
-    while day < end_day:
-        if calendar.is_trading_day(day):
-            sessions += 1
-        day += timedelta(days=1)
-    if stored_interval == "1h":
-        return sessions * _EQUITY_HOURLY_BARS_PER_SESSION
-    return sessions  # 1d (and any other native equity interval) = one per session
 
 
 def compute_gaps(

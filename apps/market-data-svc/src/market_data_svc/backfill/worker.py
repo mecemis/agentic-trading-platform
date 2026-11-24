@@ -21,7 +21,6 @@ from typing import Any
 import httpx
 
 from market_data_svc.backfill import repository
-from market_data_svc.backfill.alpaca_fetch import ALPACA_DATA_URL, fetch_chunk_alpaca, store_chunk_alpaca
 from market_data_svc.backfill.fetcher import endpoint_for, fetch_chunk, store_chunk
 from market_data_svc.backfill.models import BackfillJob, BackfillStatus
 from market_data_svc.backfill.runner import (
@@ -29,7 +28,6 @@ from market_data_svc.backfill.runner import (
     RunnerDeps,
     run_backfill_range,
 )
-from platform_models import EQUITY_EXCHANGES, get_calendar
 from platform_observability import get_logger
 
 logger = get_logger(__name__)
@@ -64,10 +62,6 @@ class BackfillWorker:
         lease_seconds: float = 120.0,
         pace_s: float = 0.25,
         request_timeout_s: float = 15.0,
-        alpaca_key_id: str = "",
-        alpaca_secret_key: str = "",
-        alpaca_feed: str = "sip",
-        alpaca_adjustment: str = "raw",
     ) -> None:
         self._session_factory = session_factory
         self._clock = clock
@@ -76,12 +70,6 @@ class BackfillWorker:
         self._pace_s = pace_s
         self._max_candles_per_job = max_candles_per_job
         self._request_timeout_s = request_timeout_s
-        # Alpaca creds for the equity backfill path (inert if unset — equity
-        # jobs then fail cleanly at fetch rather than backfilling nothing).
-        self._alpaca_key_id = alpaca_key_id
-        self._alpaca_secret_key = alpaca_secret_key
-        self._alpaca_feed = alpaca_feed
-        self._alpaca_adjustment = alpaca_adjustment
         self._rate_gate = asyncio.Semaphore(rate_concurrency)
         self._job_slots = asyncio.Semaphore(max_concurrent_jobs)
         self._stopped = asyncio.Event()
@@ -162,7 +150,6 @@ class BackfillWorker:
             self._job_slots.release()
 
     async def _run_job(self, job: BackfillJob) -> None:
-        is_equity = job.exchange in EQUITY_EXCHANGES
         logger.info(
             "backfill_job_started",
             job_id=job.id,
@@ -173,63 +160,25 @@ class BackfillWorker:
             resume=job.cursor_open_time is not None,
         )
 
-        # Venue selection: equity venues fetch session-gapped bars from Alpaca;
-        # crypto venues fetch klines from Binance. The runner treats rows opaquely
-        # (fetch → store), so the two paths just need self-consistent fetch+store.
-        if is_equity:
-            base_url = ALPACA_DATA_URL
-            headers = {
-                "APCA-API-KEY-ID": self._alpaca_key_id,
-                "APCA-API-SECRET-KEY": self._alpaca_secret_key,
-            }
-            calendar = get_calendar(job.exchange)
-        else:
-            endpoint = endpoint_for(job.market_type)
-            base_url = endpoint.base_url
-            headers = {}
+        endpoint = endpoint_for(job.market_type)
 
-        async with httpx.AsyncClient(base_url=base_url, headers=headers, timeout=self._request_timeout_s) as client:
-            if is_equity:
+        async with httpx.AsyncClient(base_url=endpoint.base_url, timeout=self._request_timeout_s) as client:
 
-                async def _fetch(symbol: str, interval: str, start_ms: int, end_ms: int) -> list[Any]:
-                    return await fetch_chunk_alpaca(
-                        client,
-                        symbol=symbol,
-                        interval=interval,
-                        start_ms=start_ms,
-                        end_ms=end_ms,
-                        feed=self._alpaca_feed,
-                        adjustment=self._alpaca_adjustment,
+            async def _fetch(symbol: str, interval: str, start_ms: int, end_ms: int) -> list[Any]:
+                return await fetch_chunk(
+                    client, endpoint, symbol=symbol, interval=interval, start_ms=start_ms, end_ms=end_ms
+                )
+
+            async def _store(rows: list[Any], now_ms: int) -> Any:
+                async with self._session_factory() as session:
+                    return await store_chunk(
+                        session,
+                        rows,
+                        symbol=job.symbol,
+                        interval=job.interval,
+                        exchange=endpoint.exchange,
+                        now_ms=now_ms,
                     )
-
-                async def _store(rows: list[Any], now_ms: int) -> Any:
-                    async with self._session_factory() as session:
-                        return await store_chunk_alpaca(
-                            session,
-                            rows,
-                            symbol=job.symbol,
-                            interval=job.interval,
-                            exchange=job.exchange,
-                            now_ms=now_ms,
-                            calendar=calendar,
-                        )
-            else:
-
-                async def _fetch(symbol: str, interval: str, start_ms: int, end_ms: int) -> list[Any]:
-                    return await fetch_chunk(
-                        client, endpoint, symbol=symbol, interval=interval, start_ms=start_ms, end_ms=end_ms
-                    )
-
-                async def _store(rows: list[Any], now_ms: int) -> Any:
-                    async with self._session_factory() as session:
-                        return await store_chunk(
-                            session,
-                            rows,
-                            symbol=job.symbol,
-                            interval=job.interval,
-                            exchange=endpoint.exchange,
-                            now_ms=now_ms,
-                        )
 
             async def _save(update: ProgressUpdate) -> None:
                 async with self._session_factory() as session:

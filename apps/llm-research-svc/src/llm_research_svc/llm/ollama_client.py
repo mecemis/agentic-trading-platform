@@ -16,8 +16,7 @@ from typing import Any
 
 import httpx
 
-from llm_research_svc.llm.base import LLMResult
-from llm_research_svc.llm.cli_client import _extract_json
+from llm_research_svc.llm.base import LLMResult, extract_json
 from platform_observability import get_logger
 
 logger = get_logger(__name__)
@@ -77,7 +76,7 @@ class OllamaClient:
             if not isinstance(data, dict):
                 raise ValueError("content JSON was not an object")
         except (json.JSONDecodeError, ValueError):
-            data = _extract_json(content)  # tolerant fallback
+            data = extract_json(content)  # tolerant fallback
 
         return LLMResult(
             data=data,

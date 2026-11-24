@@ -37,7 +37,6 @@ _FIELD_TO_PROCESS = {
     "backtest_engine": "backtest-engine-svc",
     "llm_research": "llm-research-svc",
     "audit": "audit-svc",
-    "chart_bot": "chart-bot-svc",
     "reconciliation": "reconciliation-svc",
 }
 

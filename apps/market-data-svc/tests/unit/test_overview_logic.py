@@ -8,12 +8,8 @@ from market_data_svc.overview.logic import (
     build_breadth,
     build_movers,
     funding_sentiment,
-    parse_fred_daily_csv,
-    pct_above_sma,
     pct_change,
     realized_vol_annualized_pct,
-    sma,
-    vix_classification,
 )
 
 
@@ -76,36 +72,3 @@ def test_funding_sentiment_thresholds() -> None:
 @pytest.mark.unit
 class TestEquityOverviewHelpers:
     """Equities roadmap E2.5: trend breadth + VIX gauge parsing."""
-
-    def test_sma_requires_full_window(self) -> None:
-        assert sma([1.0, 2.0, 3.0], 4) is None
-        assert sma([1.0, 2.0, 3.0, 5.0], 2) == 4.0
-
-    def test_pct_above_sma_counts_only_computable_series(self) -> None:
-        closes = {
-            "AAPL": [100.0] * 19 + [110.0],  # above its 20-SMA
-            "MSFT": [100.0] * 19 + [90.0],  # below
-            "NEWCO": [100.0] * 5,  # too short — excluded from total
-        }
-        result = pct_above_sma(closes, 20)
-        assert result == {"period": 20, "above": 1, "total": 2, "pct": 50.0}
-
-    def test_vix_classification_bands(self) -> None:
-        assert vix_classification(12.0) == "calm"
-        assert vix_classification(17.5) == "normal"
-        assert vix_classification(24.0) == "elevated"
-        assert vix_classification(35.0) == "stressed"
-
-    def test_parse_fred_daily_csv(self) -> None:
-        csv_text = "observation_date,VIXCLS\n2026-07-09,.\n2026-07-10,17.20\n2026-07-13,18.06\n"
-        result = parse_fred_daily_csv(csv_text)
-        assert result is not None
-        assert result["last"] == 18.06
-        assert result["classification"] == "normal"
-        assert result["updated_at"] == "2026-07-13"
-        assert result["change_1d_pct"] == 5.0, "the '.' holiday row must be skipped, not treated as a close"
-        assert result["history"] == [17.2, 18.06]
-
-    def test_parse_fred_rejects_html_and_short_payloads(self) -> None:
-        assert parse_fred_daily_csv("<html><body>No data</body></html>") is None
-        assert parse_fred_daily_csv("observation_date,VIXCLS\n2026-07-13,17.2\n") is None

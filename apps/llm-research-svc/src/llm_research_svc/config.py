@@ -10,8 +10,6 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import AliasChoices, Field
-
 from platform_config.settings import PlatformSettings
 
 # Free-first crypto news RSS feeds. Keyless, no cost — matches narrative-svc's
@@ -40,12 +38,6 @@ _DEFAULT_NEWS_FEEDS = ",".join(
 
 # Default context/outcome universe — mirrors the production fleet symbols.
 _DEFAULT_SYMBOLS = "BTC-USDT,ETH-USDT,SOL-USDT,BNB-USDT,DOGE-USDT,AVAX-USDT,ADA-USDT"
-# US-equity news universe (equities lane E2.4) — mirrors the market-data
-# Alpaca universe v1 (roadmap E1.4; BRK.B excluded per decision D6).
-_DEFAULT_EQUITY_SYMBOLS = (
-    "AAPL,MSFT,NVDA,AMZN,GOOGL,META,TSLA,AVGO,ORCL,JPM,V,UNH,XOM,LLY,MA,HD,PG,"
-    "COST,JNJ,ABBV,CRM,MRK,BAC,NFLX,AMD,KO,PEP,WMT,DIS"
-)
 
 
 class LLMResearchSettings(PlatformSettings):
@@ -84,28 +76,6 @@ class LLMResearchSettings(PlatformSettings):
     # Models the dashboard may switch between. Local models only — cloud Ollama
     # models don't enforce format=schema structured output. Comma-separated.
     allowed_models: str = "qwen2.5:7b,qwen2.5:14b,qwen2.5:3b"
-
-    # Claude CLI backend.
-    claude_cli_path: str = "claude"
-    # Models the dashboard may pick for the Claude CLI backend (comma-separated).
-    cli_models: str = "claude-haiku-4-5-20251001,claude-sonnet-5,claude-opus-4-8"
-
-    # Codex CLI backend (OpenAI, operator auth — no API key handled here).
-    # "default" = let the CLI use its configured default model; the rest are
-    # dashboard-selectable ids (extend via LLM_RESEARCH_CODEX_MODELS when new
-    # Codex models ship — there is no CLI command that lists them).
-    # Codex exec is agentic and routinely exceeds the generic llm timeout,
-    # hence its own budget.
-    codex_cli_path: str = "codex"
-    codex_models: str = "default,gpt-5.6-sol,gpt-5.6-terra,gpt-5.6-luna,gpt-5.5"
-    codex_timeout_s: int = 600
-    # The Claude CLI is an agent process, not an API call, and pays a startup
-    # cost per invocation on top of generation. A real analysis prompt measured
-    # 85-93s on this node against the generic 120s budget — close enough that an
-    # ordinary slow run times out, and a timeout surfaces as an empty message
-    # because TimeoutError has no text. Given its own budget for the same reason
-    # codex has one.
-    claude_cli_timeout_s: int = 300
 
     # Cloudflare Workers AI backend (REST). Available only when BOTH creds
     # are set (LLM_RESEARCH_CLOUDFLARE_ACCOUNT_ID / _API_TOKEN).
@@ -147,54 +117,13 @@ class LLMResearchSettings(PlatformSettings):
     # Optional SECOND Finviz index for stock/market news rows carrying
     # /quote.ashx?t= ticker badges (equities lane E2.4). Empty = disabled;
     # verify the page renders news_table-row markup before enabling.
-    #: Deliberately empty. Finviz's stock news pages parse (the row markup is
-    #: identical) but carry NO ticker badges — checked directly: the crypto
-    #: index links /crypto_charts?t=…, the stock index links nothing. Enabling
-    #: this would ingest headlines that can never attach to a symbol, which is
-    #: the untagged-noise state equity news was already stuck in. Equity news
-    #: comes from the Alpaca source below, which is tagged at the source.
-    news_finviz_stock_url: str = ""
 
-    # --- Alpaca news (US equities) ------------------------------------------
-    #: Symbol-tagged US-equity news, batched by symbol, free with the same keys
-    #: the platform already uses for bars. Inert without keys.
-    news_alpaca_enabled: bool = True
-    #: One credential, several consumers. market-data already holds Alpaca keys
-    #: for bars; copying them under a second prefix would mean two places to
-    #: rotate and one to forget. The alias chain reads a news-specific override
-    #: first, then the shared/market-data names already present in the
-    #: environment, so this service needs no new secret to start working.
-    news_alpaca_api_key_id: str = Field(
-        default="",
-        validation_alias=AliasChoices(
-            "LLM_RESEARCH_NEWS_ALPACA_API_KEY_ID",
-            "ALPACA_API_KEY_ID",
-            "MARKET_DATA_ALPACA_API_KEY_ID",
-        ),
-    )
-    news_alpaca_api_secret_key: str = Field(
-        default="",
-        validation_alias=AliasChoices(
-            "LLM_RESEARCH_NEWS_ALPACA_API_SECRET_KEY",
-            "ALPACA_API_SECRET_KEY",
-            "MARKET_DATA_ALPACA_API_SECRET_KEY",
-        ),
-    )
-    news_alpaca_base_url: str = "https://data.alpaca.markets"
-    #: How far back each cycle looks. Comfortably wider than the poll interval
-    #: so a slow or skipped cycle does not leave a hole.
-    news_alpaca_lookback_minutes: float = 240.0
-    news_alpaca_limit_per_page: int = 50
-    #: How often the equity universe is re-read from the instrument registry.
-    news_equity_universe_ttl_s: float = 900.0
-    # Equity tickers resolvable from explicit badges (never free text).
-    equity_symbols: str = _DEFAULT_EQUITY_SYMBOLS
     # Additional RSS/Atom feeds ingested into the same news store (comma-separated,
     # empty disables). Distinct from `news_rss_urls`, which feeds the research
     # classifier pipeline, not the news store.
     news_feed_urls: str = _DEFAULT_NEWS_FEEDS
     # Honest, identifiable UA — robots.txt is additionally checked at runtime.
-    news_user_agent: str = "cryptoplatformNewsBot/0.1 (research tooling; contact: ops)"
+    news_user_agent: str = "agentic-trading-platform-news/0.1 (research tooling)"
     news_min_request_interval_s: float = 1.0  # politeness: min gap between ANY two outbound requests
     news_fetch_content: bool = True  # extract article bodies from the original publishers
     news_content_max_per_cycle: int = 8  # bound publisher fetches per cycle
@@ -203,7 +132,7 @@ class LLMResearchSettings(PlatformSettings):
     news_analysis_poll_s: int = 5  # queue poll cadence for operator-requested analyses
     news_analysis_max_attempts: int = 2
     # Reclaim 'running' rows older than this (orphaned by a restart mid-call).
-    # Must exceed the slowest backend budget (codex_timeout_s=600) + slack.
+    # Must exceed the slowest backend budget + slack.
     news_analysis_stale_running_s: int = 900
     news_analysis_model: str = ""  # empty -> the backend's default model
     news_analysis_max_tokens: int = 2048
@@ -214,16 +143,6 @@ class LLMResearchSettings(PlatformSettings):
     # exact numbers the operator's chart shows.
     market_data_url: str = "http://localhost:8001"
     market_analysis_max_tokens: int = 1600
-
-    # --- Bot plans (chart-activated bot proposals; operator tooling only) ---
-    # Ladders carry more structure than an analysis read, so the budget is
-    # slightly larger than market_analysis_max_tokens.
-    bot_plan_max_tokens: int = 2000
-    # Estimated fee rates the reward/risk floor is charged against so a tight,
-    # fee-negative ladder is rejected at generation (not just flagged in the
-    # dashboard preview). Mirror chart-bot-svc's sim cost model.
-    bot_plan_maker_fee_bps: float = 2.0
-    bot_plan_stop_exit_fee_bps: float = 10.0  # taker 5 + slippage 5 on a stop-out
 
     # --- Hardening (parity with other services) ---
     rate_limit_requests: int = 60
@@ -244,11 +163,6 @@ class LLMResearchSettings(PlatformSettings):
     def symbol_list(self) -> list[str]:
         """Parse the comma-separated symbol universe."""
         return [s.strip() for s in self.symbols.split(",") if s.strip()]
-
-    @property
-    def equity_symbol_list(self) -> list[str]:
-        """Parse the comma-separated equity news universe."""
-        return [s.strip() for s in self.equity_symbols.split(",") if s.strip()]
 
     @property
     def allowed_model_list(self) -> list[str]:

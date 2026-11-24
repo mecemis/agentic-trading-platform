@@ -14,26 +14,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from platform_models import EQUITY_EXCHANGES, SESSION_EXCHANGES, SymbolFormatError, get_calendar
+from platform_models import SymbolFormatError
 from platform_models import normalize_symbol as normalize_venue_symbol
-from platform_models.symbols import EQUITY_SYMBOL_PATTERN as _EQUITY_SYMBOL_PATTERN
 from platform_models.symbols import PAIR_SYMBOL_PATTERN as _PAIR_SYMBOL_PATTERN
 
 #: Platform symbol shape, e.g. BTC-USDT (uppercase-normalized before matching).
 SYMBOL_PATTERN = _PAIR_SYMBOL_PATTERN
-#: Equity symbols are plain tickers (AAPL) — no quote leg (equities E2.6).
-EQUITY_SYMBOL_PATTERN = _EQUITY_SYMBOL_PATTERN
-
-#: Equities ingest no 1m candles; 1h is their finest stored interval.
-EQUITY_TRACK_INTERVAL = "1h"
-#: What an equity row falls back to when no hourly bar exists for it.
-#:
-#: Only the ~29 configured mega-caps are polled hourly. Everything the Squeeze
-#: Radar and the sector board surface — the mid- and small-caps an operator
-#: actually wants to keep an eye on after a scanner names them — has daily bars
-#: and nothing finer, so pinning equities to 1h made precisely those unwatchable.
-#: Exactly the failure the crypto ladder below was built to avoid, one venue over.
-EQUITY_FALLBACK_INTERVAL = "1d"
 
 
 class WatchlistValidationError(ValueError):
@@ -43,10 +29,8 @@ class WatchlistValidationError(ValueError):
 def normalize_symbol(symbol: str, *, exchange: str = "") -> str:
     """Uppercase-trim a symbol and enforce the venue's symbol shape.
 
-    Crypto venues use the platform BASE-QUOTE pair form (BTC-USDT);
-    equity venues use plain tickers (AAPL). The shapes live in
-    ``platform_models.symbols`` so every venue-aware boundary shares them;
-    this wrapper only re-tags the failure as a watchlist error.
+    The shape lives in ``platform_models.symbols`` so every boundary shares
+    it; this wrapper only re-tags the failure as a watchlist error.
     """
     try:
         return normalize_venue_symbol(symbol, exchange=exchange)
@@ -54,26 +38,9 @@ def normalize_symbol(symbol: str, *, exchange: str = "") -> str:
         raise WatchlistValidationError(str(exc)) from exc
 
 
-#: Borsa Istanbul stores hourly bars for the recent window and daily closes for
-#: the long history. There is no minute feed, so an hour is the finest a BIST
-#: row can be.
-#:
-#: **Hourly is what the row is tracked on.** The daily series carries ONE point
-#: per session and it only lands after 18:20 Istanbul, because until the market
-#: settles the source's "close" is a live price rather than a close. Tracking a
-#: row on that meant every BIST entry read +0.00% for the whole trading day
-#: while the share was visibly moving, and only came alive after the market had
-#: already shut — which is the opposite of what a watchlist is for.
-BIST_TRACK_INTERVAL = "1h"
-BIST_FALLBACK_INTERVAL = "1d"
-
-
 def track_interval_for(exchange: str, default_interval: str) -> str:
-    """Tracking interval for a venue: equities pin to their finest stored bar."""
-    if exchange in EQUITY_EXCHANGES:
-        return EQUITY_TRACK_INTERVAL
-    if exchange in SESSION_EXCHANGES:
-        return BIST_TRACK_INTERVAL
+    """Tracking interval for a venue (every venue tracks the configured default)."""
+    del exchange
     return default_interval
 
 
@@ -93,21 +60,7 @@ def track_interval_candidates(exchange: str, default_interval: str) -> tuple[str
     an hourly row updates hourly and says so instead of pretending to be live.
     """
     preferred = track_interval_for(exchange, default_interval)
-    ladder: tuple[str, ...]
-    if exchange in EQUITY_EXCHANGES:
-        ladder = (preferred, EQUITY_FALLBACK_INTERVAL)
-    elif exchange in SESSION_EXCHANGES:
-        # Hourly first, daily behind it. Daily used to lead here on the grounds
-        # that the hourly mirror only covered a recent window and a long-listed
-        # share might have no recent hours — but the mirror now carries every
-        # one of the ~629 traded tickers with about two years of bars each, so
-        # that premise no longer holds, while the cost of leading with daily
-        # (a row frozen from the open until 18:20 Istanbul) is paid every
-        # session. A ticker with no hourly history still falls through to daily
-        # and stays watchable.
-        ladder = (preferred, BIST_FALLBACK_INTERVAL)
-    else:
-        ladder = (preferred, "5m", "1h")
+    ladder = (preferred, "5m", "1h")
     return tuple(dict.fromkeys(ladder))
 
 
@@ -127,13 +80,9 @@ def interval_of_source(entry_price_source: str, *, fallback: str) -> str:
 
 
 def freshness_floor(exchange: str, now: datetime, max_age: timedelta) -> datetime:
-    """Latest-candle acceptance floor, anchored to tradable time.
-
-    Equity venues stop the clock at the session close, so a weekend add
-    accepts Friday's last bar instead of demanding wall-clock-fresh data;
-    24/7 venues degrade to ``now - max_age`` unchanged.
-    """
-    return get_calendar(exchange).previous_session_close(now) - max_age
+    """Latest-candle acceptance floor. Crypto trades 24/7, so it is ``now - max_age``."""
+    del exchange
+    return now - max_age
 
 
 def normalize_exchange(exchange: str) -> str:

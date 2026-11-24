@@ -24,14 +24,13 @@ from fastapi import APIRouter, HTTPException, Query
 from market_data_svc.candle_query import CandleQueryError
 from market_data_svc.config import MarketDataSettings
 from market_data_svc.squeeze import repository, service
-from market_data_svc.squeeze.equity_logic import HORIZONS_DOC as EQUITY_HORIZONS_DOC
 from market_data_svc.squeeze.levels import PLAN_HORIZON_HOURS, plan_from_evidence, plan_payload
 from market_data_svc.squeeze.logic import HORIZONS_DOC, SqueezeComputationError
 from market_data_svc.squeeze.magnitude import expected_move_payload
 from market_data_svc.squeeze.model import HORIZONS, SqueezeModel, load_model
 from platform_config import get_clock
 from platform_config.database import get_session
-from platform_models.symbols import SymbolFormatError, is_equity_venue, normalize_symbol
+from platform_models.symbols import SymbolFormatError, normalize_symbol
 from platform_observability import get_logger
 
 logger = get_logger(__name__)
@@ -43,10 +42,6 @@ MAX_LIMIT = 250
 #: Snapshots older than this are not shown — a stale ranking presented as
 #: current is worse than an empty table.
 SNAPSHOT_MAX_AGE_HOURS = 6
-#: The equity market is closed most of the week. A snapshot taken at Friday's
-#: close is the current state of the scan on Sunday, so the cut has to clear a
-#: weekend plus a long holiday break rather than six hours.
-EQUITY_SNAPSHOT_MAX_AGE_HOURS = 96
 
 _settings: MarketDataSettings | None = None
 _model: SqueezeModel | None = None
@@ -109,24 +104,6 @@ def _probability_block(scored: service.ScoredSymbol) -> dict[str, Any]:
             "cover inputs this far from the training set."
         )
     return block
-
-
-def _reject_equity_long(exchange: str, direction: str) -> None:
-    """Equities have no long-crowding feed, so the long read is refused.
-
-    Refused rather than mirrored: the short logic reads short interest and Reg
-    SHO short volume, and there is no published per-symbol equivalent for the
-    long side. Flipping the signs would produce a confident-looking read over
-    data that does not exist, which is worse than an unavailable tab.
-    """
-    if is_equity_venue(exchange) and direction == "long":
-        raise HTTPException(
-            status_code=422,
-            detail=(
-                "the long-flush read is not available for equities: no per-symbol feed measures "
-                "long crowding (there is no open interest or margin balance to read)"
-            ),
-        )
 
 
 def _expected_move_block(atr_pct: float | None, direction: str) -> dict[str, Any]:
@@ -197,15 +174,10 @@ async def list_squeeze(
 ) -> dict[str, Any]:
     if direction not in ("short", "long"):
         raise HTTPException(status_code=422, detail="direction must be 'short' or 'long'")
-    _reject_equity_long(exchange, direction)
-    equity = is_equity_venue(exchange)
 
     clock = get_clock()
     started = clock.now()
-    # Equity snapshots are written on the same hourly sweep but the market is
-    # shut two thirds of the day and all weekend; a 6-hour cut would empty the
-    # tab every Monday morning for a scan that is still perfectly current.
-    max_age = EQUITY_SNAPSHOT_MAX_AGE_HOURS if equity else SNAPSHOT_MAX_AGE_HOURS
+    max_age = SNAPSHOT_MAX_AGE_HOURS
     since = started - timedelta(hours=max_age)
     try:
         async with get_session() as session:
@@ -217,11 +189,8 @@ async def list_squeeze(
     # probability without the prior it has to be read against. "4.3%" alone
     # invites the reader to supply their own; against a base rate of 8.4% it
     # correctly reads as LESS likely than usual — the opposite conclusion.
-    # The calibrated artifact was fitted on crypto perpetual features. Showing
-    # ITS base rates beside an equity row would invite exactly the comparison
-    # this surface exists to prevent, so the equity scan reports none.
     base_rates = {
-        str(horizon): (None if equity else (_model.base_rate(direction=direction, horizon=horizon) if _model else None))
+        str(horizon): (_model.base_rate(direction=direction, horizon=horizon) if _model else None)
         for horizon in HORIZONS
     }
 
@@ -233,7 +202,7 @@ async def list_squeeze(
         "generated_at": started.isoformat(),
         "snapshot_max_age_hours": max_age,
         "count": len(rows[:limit]),
-        "horizons": EQUITY_HORIZONS_DOC if equity else HORIZONS_DOC,
+        "horizons": HORIZONS_DOC,
         "base_rates": base_rates,
         "results": [_ranked_row(row, direction) for row in rows[:limit]],
     }
@@ -248,8 +217,6 @@ async def get_squeeze_detail(
     settings = _require_settings()
     if direction not in ("short", "long"):
         raise HTTPException(status_code=422, detail="direction must be 'short' or 'long'")
-    _reject_equity_long(exchange, direction)
-    equity = is_equity_venue(exchange)
     try:
         normalized = normalize_symbol(symbol, exchange=exchange)
     except SymbolFormatError as exc:
@@ -259,24 +226,15 @@ async def get_squeeze_detail(
     started = clock.now()
     try:
         async with get_session() as session:
-            if equity:
-                scored = await service.score_equity_symbol(
-                    session,
-                    symbol=normalized,
-                    exchange=exchange,
-                    direction=direction,  # type: ignore[arg-type]
-                    now=started,
-                )
-            else:
-                scored = await service.score_symbol(
-                    session,
-                    symbol=normalized,
-                    exchange=exchange,
-                    liquidation_exchange=settings.liquidation_venue,
-                    direction=direction,  # type: ignore[arg-type]
-                    now=started,
-                    model=_model,
-                )
+            scored = await service.score_symbol(
+                session,
+                symbol=normalized,
+                exchange=exchange,
+                liquidation_exchange=settings.liquidation_venue,
+                direction=direction,  # type: ignore[arg-type]
+                now=started,
+                model=_model,
+            )
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=f"Database unavailable: {exc}") from exc
     except CandleQueryError as exc:
@@ -285,7 +243,6 @@ async def get_squeeze_detail(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     read = scored.read
-    # Equities measure their conditional move per symbol; crypto derives it.
     expected = (
         scored.expected_move
         if scored.expected_move is not None
@@ -337,20 +294,8 @@ async def get_squeeze_detail(
             "bands_pct": list(read.fuel.bands_pct),
             "notional_usd": [round(v, 2) for v in read.fuel.notional_usd],
             "disclaimer": (
-                # Two different claims, and conflating them would overstate one
-                # and understate the other: the crypto ladder rests on an
-                # unobservable leverage mix, the equity one is arithmetic on two
-                # published numbers whose only weakness is their age.
-                (
-                    "Short interest that would have to be bought back, capped by how much volume "
-                    "trades. Arithmetic on published figures, but the short-interest half is "
-                    "semi-monthly and up to two weeks old."
-                )
-                if read.fuel.unit == "adv_days"
-                else (
-                    "Modelled from open-interest changes and an assumed leverage mix; "
-                    "exchanges do not publish per-position leverage. Directional magnitude, not a measurement."
-                )
+                "Modelled from open-interest changes and an assumed leverage mix; "
+                "exchanges do not publish per-position leverage. Directional magnitude, not a measurement."
             ),
         },
         "gaps": list(read.notes),

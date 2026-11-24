@@ -9,6 +9,7 @@ always gets a dict — never free text to parse.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -69,3 +70,16 @@ class MockLLMClient:
             raise AssertionError("MockLLMClient ran out of scripted responses")
         data = self.responses.pop(0)
         return LLMResult(data=data, model_id=model or self.model_id, output_tokens=1)
+
+
+def extract_json(text: str) -> dict[str, Any]:
+    """Pull the first top-level JSON object out of model output (tolerant of
+    prose / markdown fences)."""
+    start = text.find("{")
+    end = text.rfind("}")
+    if start == -1 or end == -1 or end < start:
+        raise ValueError("no JSON object found in model output")
+    parsed = json.loads(text[start : end + 1])
+    if not isinstance(parsed, dict):
+        raise ValueError("model output JSON was not an object")
+    return parsed

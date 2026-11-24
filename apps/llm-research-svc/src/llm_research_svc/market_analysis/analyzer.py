@@ -26,7 +26,6 @@ from llm_research_svc.market_analysis.models import (
     fused_outlook_json_schema,
     market_pair_json_schema,
 )
-from platform_models import EQUITY_EXCHANGES
 from platform_observability import get_logger
 
 logger = get_logger(__name__)
@@ -73,26 +72,15 @@ _PAIR_RULES = (
 
 _PAIR_SYSTEM = "You are a skeptical crypto technical analyst reading ONE trading pair's chart context.\n" + _PAIR_RULES
 
-#: Equities lane E2.7 — same advisory-only analyst with equity framing:
-#: session-gap awareness, delayed feed, and no perp/funding vocabulary.
-_EQUITY_SYSTEM = (
-    "You are a skeptical equity technical analyst reading ONE US stock's chart context.\n"
-    + _PAIR_RULES
-    + "\nEquity-specific context:\n"
-    "- Bars cover exchange trading sessions: overnight and weekend gaps are normal; a gap "
-    "through a level is weaker evidence than a traded rejection of it.\n"
-    "- The data feed is delayed ~16 minutes by design; the newest bar may lag near the open.\n"
-    "- There is no perp funding or open interest here — do not reason about leverage mechanics."
-)
-
 
 def _system_for(exchange: str) -> str:
-    return _EQUITY_SYSTEM if exchange in EQUITY_EXCHANGES else _PAIR_SYSTEM
+    del exchange
+    return _PAIR_SYSTEM
 
 
 def _prompt_version_for(exchange: str, default: str) -> str:
-    """Venue-tagged prompt version so calibration can segment equity reads."""
-    return "market-equity-v1" if exchange in EQUITY_EXCHANGES else default
+    del exchange
+    return default
 
 
 def _fmt(value: float | None, *, digits: int = 2, suffix: str = "") -> str:
@@ -150,7 +138,7 @@ def _news_block(articles: tuple[dict[str, Any], ...], base_asset: str) -> str:
 def build_pair_prompt(context: PairContext) -> str:
     """Render the gathered pair context into one labeled prompt block."""
     tf_lines = "\n".join(_timeframe_block(tf) for tf in context.timeframes)
-    label = "STOCK" if context.exchange in EQUITY_EXCHANGES else "PAIR"
+    label = "PAIR"
     return (
         f"{label}: {context.symbol} on {context.exchange} (as of {context.generated_at.isoformat()})\n"
         f"Last close: {_fmt(context.last_close)} | 24h {_fmt(context.change_24h_pct, suffix='%')} | "

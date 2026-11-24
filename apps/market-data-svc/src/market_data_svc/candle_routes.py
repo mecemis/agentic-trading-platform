@@ -34,7 +34,6 @@ from market_data_svc.candle_query import (
     fetch_candles,
     fetch_meta,
 )
-from market_data_svc.market_session import build_session_state
 from platform_config import get_clock
 from platform_config.database import get_session
 from platform_observability import get_logger
@@ -187,22 +186,6 @@ async def get_candles(
 
 
 @router.get(
-    "/api/v1/candles/session",
-    summary="Venue trading-session state (session chip + delay badge)",
-    description=(
-        "Calendar-derived session facts for one venue: open/closed state, "
-        "today's session bounds (early closes included), previous close / "
-        "next open anchors, and the structural data-feed delay. Crypto "
-        "venues answer as 24/7 with zero delay."
-    ),
-)
-async def get_session_state(
-    exchange: str = Query(default="binance", max_length=32, description="Venue, e.g. binance or alpaca"),
-) -> dict[str, Any]:
-    return build_session_state(exchange.strip(), get_clock().now())
-
-
-@router.get(
     "/api/v1/candles/meta",
     summary="Stored candle coverage per (exchange, symbol, interval)",
     description=(
@@ -221,9 +204,8 @@ async def get_candles_meta() -> dict[str, Any]:
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=f"Database unavailable: {exc}") from exc
 
-    # Freshness is computed per request from the cached coverage (E1.6):
-    # the facts (last_open_time) cache for 10 min, the session-aware
-    # verdict never does — a weekend can't mark an equity series stale.
+    # Freshness is computed per request from the cached coverage: the facts
+    # (last_open_time) cache for 10 min, the verdict never does.
     now = get_clock().now()
 
     def _series_entry(s: SeriesCoverage) -> dict[str, Any]:

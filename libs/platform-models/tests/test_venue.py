@@ -16,7 +16,6 @@ import pytest
 from platform_models.venue import (
     KNOWN_VENUES,
     LEGACY_CRYPTO_VENUE,
-    VENUE_ALPACA_EQUITY,
     VENUE_BINANCE_GLOBAL_PERP,
     VENUE_BINANCE_GLOBAL_SPOT,
     VENUE_BINANCE_TR_SPOT,
@@ -28,7 +27,6 @@ from platform_models.venue import (
     UnknownVenueError,
     env_market_type,
     has_execution_adapter,
-    is_equity_venue_id,
     normalize_venue,
     venue_for_symbol,
     venue_from_exchange_and_market,
@@ -53,7 +51,6 @@ def test_legacy_default_is_the_venue_the_platform_actually_traded() -> None:
         ("binance_spot", VENUE_BINANCE_GLOBAL_SPOT),
         ("binance-spot", VENUE_BINANCE_GLOBAL_SPOT),
         ("binance_tr", VENUE_BINANCE_TR_SPOT),
-        ("alpaca", VENUE_ALPACA_EQUITY),
     ],
 )
 def test_exchange_labels_map_to_venues(label: str, expected: str) -> None:
@@ -102,17 +99,6 @@ def test_normalize_accepts_known_and_rejects_typos() -> None:
 def test_all_known_venues_normalize_to_themselves() -> None:
     for venue in KNOWN_VENUES:
         assert normalize_venue(venue) == venue
-
-
-def test_equity_venue_classification() -> None:
-    assert is_equity_venue_id(VENUE_ALPACA_EQUITY) is True
-    assert is_equity_venue_id(VENUE_BINANCE_GLOBAL_PERP) is False
-
-
-def test_symbol_shape_picks_the_equity_venue() -> None:
-    """A plain ticker can only be equities, whatever the crypto default is."""
-    assert venue_for_symbol("AAPL") == VENUE_ALPACA_EQUITY
-    assert venue_for_symbol("AAPL", crypto_default=VENUE_BINANCE_TR_SPOT) == VENUE_ALPACA_EQUITY
 
 
 def test_pairs_take_the_callers_crypto_default() -> None:

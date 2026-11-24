@@ -22,7 +22,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from llm_research_svc.news.store import PostgresNewsStore
 from platform_config import get_clock
-from platform_models import EQUITY_EXCHANGES
 from platform_observability import get_logger
 
 logger = get_logger(__name__)
@@ -31,10 +30,6 @@ logger = get_logger(__name__)
 #: older than 30 days, plus daily aggregation and warm indicator windows,
 #: without an unbounded scan.
 SOURCE_HOURS = 744
-#: Equity venues stop printing bars outside sessions, so the newest bar can
-#: already be ~3 days old (long weekend). Widen their window by that much so
-#: a 30d change still resolves on a Sunday instead of degrading to n/a.
-EQUITY_SOURCE_HOURS = SOURCE_HOURS + 96
 #: Below this many 1h candles the pair has no analyzable history.
 MIN_SOURCE_CANDLES = 60
 _LEVELS_TIMEOUT_S = 10.0
@@ -285,8 +280,7 @@ class PairContextBuilder:
         )
 
     async def _fetch_hour_bars(self, *, symbol: str, exchange: str, now: datetime) -> list[Bar]:
-        hours = EQUITY_SOURCE_HOURS if exchange in EQUITY_EXCHANGES else SOURCE_HOURS
-        since = now - timedelta(hours=hours)
+        since = now - timedelta(hours=SOURCE_HOURS)
         async with self._session_factory() as session:
             result = await session.execute(text(_CANDLES_SQL), {"symbol": symbol, "exchange": exchange, "since": since})
             rows = result.all()

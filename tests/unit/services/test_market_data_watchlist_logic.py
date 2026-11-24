@@ -9,14 +9,10 @@ from market_data_svc.watchlist.logic import (
     PriceWindow,
     WatchlistValidationError,
     advance,
-    freshness_floor,
     initial_state,
-    interval_of_source,
     normalize_exchange,
     normalize_symbol,
     pct_change,
-    track_interval_candidates,
-    track_interval_for,
 )
 
 pytestmark = pytest.mark.unit
@@ -137,65 +133,3 @@ class TestAdvance:
 
         assert advanced.last_candle_open_time == window.last_open_time
         assert advanced.last_price_at == window.last_close_time
-
-
-@pytest.mark.unit
-class TestEquityVenueSupport:
-    """Equities lane E2.6: venue-aware validation, tracking and freshness."""
-
-    def test_equity_ticker_accepted_on_equity_venue(self) -> None:
-        assert normalize_symbol("aapl", exchange="alpaca") == "AAPL"
-
-    def test_pair_form_rejected_on_equity_venue(self) -> None:
-        with pytest.raises(WatchlistValidationError):
-            normalize_symbol("BTC-USDT", exchange="alpaca")
-
-    def test_plain_ticker_still_rejected_on_crypto_venue(self) -> None:
-        with pytest.raises(WatchlistValidationError):
-            normalize_symbol("AAPL", exchange="binance")
-
-    def test_track_interval_pins_equities_to_1h(self) -> None:
-        assert track_interval_for("alpaca", "1m") == "1h"
-        assert track_interval_for("binance", "1m") == "1m"
-
-    def test_weekend_equity_add_accepts_fridays_bar(self) -> None:
-        # Sunday 2026-07-12 15:00Z: previous NYSE close was Friday 20:00Z.
-        sunday = datetime(2026, 7, 12, 15, 0, tzinfo=UTC)
-        floor = freshness_floor("alpaca", sunday, timedelta(hours=24))
-        assert floor == datetime(2026, 7, 9, 20, 0, tzinfo=UTC), "24h of TRADABLE time before Friday close"
-        # Friday's last 1h bar (open 19:00Z) is comfortably above the floor.
-        assert datetime(2026, 7, 10, 19, 0, tzinfo=UTC) > floor
-
-    def test_crypto_freshness_floor_is_plain_wall_clock(self) -> None:
-        sunday = datetime(2026, 7, 12, 15, 0, tzinfo=UTC)
-        assert freshness_floor("binance", sunday, timedelta(hours=24)) == sunday - timedelta(hours=24)
-
-
-# --- interval ladder (added for the Squeeze Radar universe) ------------------
-
-
-def test_crypto_ladder_falls_back_from_the_finest_interval() -> None:
-    """The scan universe's only stored history is hourly — the derivatives
-    ingester writes 1h for all ~120 symbols while the live 1m poller covers
-    about ten. Pinning to 1m made every mid-cap the radar surfaces unwatchable,
-    which is the opposite of useful: those are the ones worth watching."""
-    assert track_interval_candidates("binance", "1m") == ("1m", "5m", "1h")
-
-
-def test_ladder_does_not_duplicate_the_preferred_interval() -> None:
-    assert track_interval_candidates("binance", "1h") == ("1h", "5m")
-
-
-@pytest.mark.parametrize(
-    ("source", "expected"),
-    [("candle_1m", "1m"), ("candle_1h", "1h"), ("candle_5m", "5m")],
-)
-def test_entry_keeps_the_interval_it_was_created_with(source: str, expected: str) -> None:
-    """An hourly-tracked pair must not silently start querying 1m data it does
-    not have — it would stop updating and read as a flat market."""
-    assert interval_of_source(source, fallback="1m") == expected
-
-
-@pytest.mark.parametrize("source", ["", "candle_", "manual", "price_feed"])
-def test_unparseable_source_falls_back(source: str) -> None:
-    assert interval_of_source(source, fallback="1m") == "1m"

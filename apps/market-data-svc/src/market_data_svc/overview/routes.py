@@ -24,13 +24,10 @@ import httpx
 from fastapi import APIRouter
 from sqlalchemy import text
 
-from market_data_svc.market_session import build_session_state
 from market_data_svc.overview.logic import (
     aggregate_funding,
     build_breadth,
     build_movers,
-    parse_fred_daily_csv,
-    pct_above_sma,
     pct_change,
     realized_vol_annualized_pct,
 )
@@ -49,15 +46,6 @@ _FNG_TIMEOUT_S = 6.0
 #: In-memory Fear & Greed cache (value, fetched_at). Best-effort; a miss is fine.
 _fng_cache: tuple[dict[str, Any], datetime] | None = None
 
-# --- US-equity overview (equities roadmap E2.5) ---
-_EQUITY_EXCHANGE = "alpaca"
-#: FRED free daily CSV for the CBOE VIX close — the equity F&G analog
-#: (key-less; Stooq now fronts a JS proof-of-work and 404s plain clients).
-_VIX_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=VIXCLS"
-_VIX_TTL = timedelta(minutes=60)
-_VIX_TIMEOUT_S = 8.0
-#: In-memory VIX cache (value, fetched_at). Best-effort; a miss is fine.
-_vix_cache: tuple[dict[str, Any], datetime] | None = None
 
 _SERIES_SQL = """
 SELECT symbol, open_time, close
@@ -118,77 +106,6 @@ async def _fetch_fear_greed() -> dict[str, Any] | None:
     except (httpx.HTTPError, ValueError, KeyError) as exc:
         logger.warning("fear_greed_fetch_failed", error=str(exc))
         return _fng_cache[0] if _fng_cache is not None else None
-
-
-async def _fetch_vix() -> dict[str, Any] | None:
-    """Latest daily VIX close + 31-point history (cached, fail-soft)."""
-    global _vix_cache  # noqa: PLW0603 — module-level TTL cache, service convention
-    now = get_clock().now()
-    if _vix_cache is not None and now - _vix_cache[1] < _VIX_TTL:
-        return _vix_cache[0]
-    try:
-        async with httpx.AsyncClient(timeout=_VIX_TIMEOUT_S) as client:
-            resp = await client.get(_VIX_URL)
-            resp.raise_for_status()
-        result = parse_fred_daily_csv(resp.text)
-        if result is None:
-            logger.warning("vix_fetch_unparseable", bytes=len(resp.text))
-            return _vix_cache[0] if _vix_cache is not None else None
-        _vix_cache = (result, now)
-        return result
-    except httpx.HTTPError as exc:
-        logger.warning("vix_fetch_failed", error=str(exc))
-        return _vix_cache[0] if _vix_cache is not None else None
-
-
-_EQUITY_DAILY_SQL = """
-SELECT symbol, close
-FROM market_data.candles
-WHERE exchange = :exchange AND interval = '1d' AND open_time > :since
-ORDER BY symbol, open_time ASC
-"""
-
-
-@router.get("/equity", summary="US-equity overview (VIX, session, breadth, trend, movers)")
-async def equity_overview() -> dict[str, Any]:
-    """Pulse-equity gauges from our own alpaca candles + the external VIX.
-
-    Same observation-only posture as the crypto overview. Movers/breadth
-    compare the latest stored 1h close to ~24h of tradable time earlier
-    (delayed-by-design feed: readings lag the tape ~16-76 minutes).
-    """
-    now = get_clock().now()
-    async with get_session() as session:
-        series_rows = (
-            await session.execute(text(_SERIES_SQL), {"exchange": _EQUITY_EXCHANGE, "since": now - timedelta(days=8)})
-        ).all()
-        daily_rows = (
-            await session.execute(
-                text(_EQUITY_DAILY_SQL), {"exchange": _EQUITY_EXCHANGE, "since": now - timedelta(days=90)}
-            )
-        ).all()
-
-    by_symbol: dict[str, list[tuple[datetime, float]]] = {}
-    for symbol, open_time, close in series_rows:
-        by_symbol.setdefault(symbol, []).append((open_time, float(close)))
-    returns_24h = {sym: _return_over(s, now=now, hours=24) for sym, s in by_symbol.items() if len(s) >= 2}
-
-    daily_closes: dict[str, list[float]] = {}
-    for symbol, close in daily_rows:
-        daily_closes.setdefault(symbol, []).append(float(close))
-
-    return {
-        "as_of": now.isoformat(),
-        "universe_size": len(by_symbol),
-        "session": build_session_state(_EQUITY_EXCHANGE, now),
-        "vix": await _fetch_vix(),
-        "breadth": build_breadth(returns_24h),
-        "trend": {
-            "sma20": pct_above_sma(daily_closes, 20),
-            "sma50": pct_above_sma(daily_closes, 50),
-        },
-        "movers": build_movers(returns_24h),
-    }
 
 
 @router.get("", summary="Market-wide overview (Fear & Greed, funding, breadth, movers, BTC)")

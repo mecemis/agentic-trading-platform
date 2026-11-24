@@ -69,31 +69,6 @@ def test_crypto_dead_pipeline_is_stale() -> None:
 
 
 @pytest.mark.unit
-def test_equity_hourly_fresh_all_weekend() -> None:
-    # Last 1h bar t=19:00Z Friday ends exactly at the 20:00Z close.
-    saturday = datetime(2026, 7, 11, 15, 0, tzinfo=UTC)
-    coverage = _coverage("alpaca", "1h", last_open=datetime(2026, 7, 10, 19, 0, tzinfo=UTC))
-
-    freshness = evaluate_series_freshness(coverage, now=saturday)
-
-    assert freshness.stale is False
-    assert freshness.staleness_seconds == 0.0
-
-
-@pytest.mark.unit
-def test_equity_hourly_midweek_death_stays_stale_on_weekend() -> None:
-    # Pipeline died Wednesday: staleness = Friday close − Wednesday 18:00Z.
-    saturday = datetime(2026, 7, 11, 15, 0, tzinfo=UTC)
-    coverage = _coverage("alpaca", "1h", last_open=datetime(2026, 7, 8, 17, 0, tzinfo=UTC))
-
-    freshness = evaluate_series_freshness(coverage, now=saturday)
-
-    assert freshness.stale is True
-    expected = (datetime(2026, 7, 10, 20, 0, tzinfo=UTC) - datetime(2026, 7, 8, 18, 0, tzinfo=UTC)).total_seconds()
-    assert freshness.staleness_seconds == pytest.approx(expected)
-
-
-@pytest.mark.unit
 def test_equity_hourly_normal_sip_lag_during_rth_is_fresh() -> None:
     # 15:00Z Monday with the 13:00Z bar stored (14:00Z bar still inside
     # the SIP delay window) — ~1h behind, inside the 2h+20m budget.
@@ -109,34 +84,6 @@ def test_equity_hourly_normal_sip_lag_during_rth_is_fresh() -> None:
 # ----------------------------------------------------------------------
 # Equity daily — judged per finalized session
 # ----------------------------------------------------------------------
-
-
-@pytest.mark.unit
-def test_equity_daily_friday_bar_fresh_through_monday_session() -> None:
-    friday_bar = datetime(2026, 7, 10, 4, 0, tzinfo=UTC)  # midnight ET
-    coverage = _coverage("alpaca", "1d", last_open=friday_bar)
-
-    # Monday premarket and mid-session: Monday isn't finalized yet, so
-    # Friday's bar satisfies the expectation — NO weekend false alarm.
-    for at in (datetime(2026, 7, 13, 12, 0, tzinfo=UTC), datetime(2026, 7, 13, 15, 0, tzinfo=UTC)):
-        freshness = evaluate_series_freshness(coverage, now=at)
-        assert freshness.stale is False, at
-        assert freshness.staleness_seconds == 0.0
-
-
-@pytest.mark.unit
-def test_equity_daily_missing_bar_after_close_plus_grace_is_stale() -> None:
-    friday_bar = datetime(2026, 7, 10, 4, 0, tzinfo=UTC)
-    coverage = _coverage("alpaca", "1d", last_open=friday_bar)
-
-    # 21:00Z Monday: close (20:00Z) + 40 min grace has passed — Monday's
-    # daily bar is now expected; staleness = Mon close − Fri close.
-    late_monday = datetime(2026, 7, 13, 21, 0, tzinfo=UTC)
-    freshness = evaluate_series_freshness(coverage, now=late_monday)
-
-    assert freshness.stale is True
-    expected = (datetime(2026, 7, 13, 20, 0, tzinfo=UTC) - datetime(2026, 7, 10, 20, 0, tzinfo=UTC)).total_seconds()
-    assert freshness.staleness_seconds == pytest.approx(expected)
 
 
 @pytest.mark.unit

@@ -50,15 +50,6 @@ def test_30m_window_floors_to_aligned_bucket() -> None:
 # ----------------------------------------------------------------------
 
 
-def test_equity_1d_is_served_natively() -> None:
-    # Crypto 1d aggregates from 1h; equity 1d must serve the stored
-    # session-close daily bars (UTC-day buckets over RTH-only 1h bars
-    # would diverge from the official daily).
-    spec = interval_spec_for("alpaca", "1d")
-    assert spec.source_interval is None
-    assert spec.duration == timedelta(days=1)
-
-
 def test_crypto_1d_still_aggregates_from_1h() -> None:
     spec = interval_spec_for("binance", "1d")
     assert spec.source_interval == "1h"
@@ -67,13 +58,3 @@ def test_crypto_1d_still_aggregates_from_1h() -> None:
 def test_equity_non_overridden_intervals_fall_through() -> None:
     assert interval_spec_for("alpaca", "1h") == SUPPORTED_INTERVALS["1h"]
     assert interval_spec_for("alpaca", "30m") == SUPPORTED_INTERVALS["30m"]
-
-
-def test_equity_1d_window_does_not_floor_to_utc_day() -> None:
-    # Native mode: the upper bound stays the cutoff instant, not a
-    # floored UTC-day bucket boundary (aggregate-mode behavior).
-    now = datetime(2026, 7, 13, 21, 7, tzinfo=UTC)
-    query = build_query(symbol="AAPL", exchange="alpaca", interval="1d")
-    window = resolve_window(query, now=now)
-    assert window is not None
-    assert window.to_time == now

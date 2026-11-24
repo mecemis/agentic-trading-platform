@@ -70,7 +70,7 @@ export SERVICE_URL_LLM_RESEARCH="http://localhost:$(port 8020)"
 export SERVICE_URL_AUDIT="http://localhost:$(port 8014)"
 # Services this platform does not ship. Point them at the discard port so a
 # leftover route can never reach a process from another stack.
-for name in POSITION_SIZING LIVE_EXECUTION FEATURE_ENGINE CHART_BOT RECONCILIATION; do
+for name in POSITION_SIZING LIVE_EXECUTION FEATURE_ENGINE RECONCILIATION; do
   export "SERVICE_URL_${name}=http://127.0.0.1:9"
 done
 export RISK_ENGINE_PORTFOLIO_STATE_URL="http://localhost:$(port 8017)"

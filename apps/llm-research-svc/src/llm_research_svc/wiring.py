@@ -22,9 +22,7 @@ from llm_research_svc.ingest.normalizer import IngestAdapter
 from llm_research_svc.llm.anthropic_client import AnthropicClient
 from llm_research_svc.llm.base import LLMClient
 from llm_research_svc.llm.cache import InMemoryCache
-from llm_research_svc.llm.cli_client import ClaudeCliClient
 from llm_research_svc.llm.cloudflare_client import CloudflareWorkersAiClient
-from llm_research_svc.llm.codex_cli_client import CodexCliClient
 from llm_research_svc.llm.ollama_client import OllamaClient
 from llm_research_svc.llm.registry import LLMBackendRegistry
 from llm_research_svc.outcome_worker import OutcomeWorker, make_candle_price_fetcher
@@ -52,10 +50,6 @@ def _build_llm(settings: LLMResearchSettings, *, backend: str | None = None) -> 
             )
             return None
         return AnthropicClient(api_key=settings.anthropic_api_key)
-    if chosen == "cli":
-        return ClaudeCliClient(cli_path=settings.claude_cli_path, timeout_s=settings.llm_timeout_s)
-    if chosen == "codex":
-        return CodexCliClient(cli_path=settings.codex_cli_path, timeout_s=settings.codex_timeout_s)
     if chosen == "cloudflare":
         if not (settings.cloudflare_account_id and settings.cloudflare_api_token):
             logger.warning("llm_research_cloudflare_missing_credentials")

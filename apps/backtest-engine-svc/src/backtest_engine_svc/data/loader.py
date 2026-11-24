@@ -14,8 +14,6 @@ from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import text
 
-from platform_models import EQUITY_EXCHANGES, get_calendar
-
 if TYPE_CHECKING:
     from datetime import datetime
 
@@ -55,15 +53,6 @@ _AGGREGATE_SOURCES: dict[str, str] = {
 #: Fall back to aggregation when native rows cover less than this share of
 #: the requested window.
 _NATIVE_COVERAGE_MIN = 0.9
-
-#: Exchanges whose bars follow NYSE sessions: the live equity venue plus the
-#: adjusted research store (E3.4). Aggregation fallback is DISABLED for them —
-#: native 1d rows exist only for trading days (~69% of calendar days), so the
-#: calendar-day expected-bar count would misread healthy coverage as a gap and
-#: silently splice UTC-day aggregates of RTH-only 1h bars over the official
-#: dailies. Their daily bars are native or nothing.
-_SESSION_GAPPED_EXCHANGES: frozenset[str] = frozenset(EQUITY_EXCHANGES) | {"alpaca_adj"}
-
 
 # market-data-svc currently polls Binance every ~2s and inserts each
 # response into ``market_data.candles`` with the configured interval
@@ -233,8 +222,6 @@ async def fetch_candles_range_with_fallback(
     more bars (15m has no native rows at all; 5m history starts 2026-01-30).
     """
     native = await fetch_candles_range(db, symbol=symbol, interval=interval, start=start, end=end, exchange=exchange)
-    if exchange in _SESSION_GAPPED_EXCHANGES:
-        return native, None
     source = _AGGREGATE_SOURCES.get(interval)
     seconds = _INTERVAL_SECONDS.get(interval)
     if source is None or not seconds:
@@ -271,30 +258,3 @@ async def fetch_candles_range_with_fallback(
     if len(aggregated) > len(native):
         return aggregated, source
     return native, None
-
-
-def session_lookback_start(exchange: str, *, sessions: int, now: datetime) -> datetime:
-    """Start instant that spans the last ``sessions`` TRADING days (E3.6).
-
-    Daily-bar warmups are counted in bars, not wall-clock days: 30 daily
-    equity bars span ~42 calendar days (weekends + holidays). For 24/7
-    venues this degrades to ``now - sessions days`` exactly.
-    """
-    if exchange not in _SESSION_GAPPED_EXCHANGES:
-        return now - timedelta(days=sessions)
-    calendar = get_calendar("alpaca")  # alpaca_adj shares the NYSE calendar
-    remaining = sessions
-    cursor = now.date()
-    # Bounded walk: sessions ≈ 5/7 of days; 2x + slack covers holiday runs.
-    for _ in range(sessions * 3 + 30):
-        if remaining <= 0:
-            break
-        cursor -= timedelta(days=1)
-        if calendar.is_trading_day(cursor):
-            remaining -= 1
-    session = calendar.session_on(cursor)
-    if session is not None:
-        return session.open_at
-    # cursor landed on a non-trading day only if the walk exhausted its
-    # bound without finding enough sessions — fall back conservatively.
-    return now - timedelta(days=sessions * 2)

@@ -92,10 +92,10 @@ class BacktestConfig:
     #: Venue the candles came from — drives execution semantics below.
     exchange: str = "binance"
     #: "close" (legacy: signal bar's close fills the order) or "next_open"
-    #: (equities E3.1: decision at close, execution at the NEXT bar's open —
+    #: (decision at close, execution at the NEXT bar's open —
     #: the honest convention for session-gapped daily bars).
     execution_mode: str = "close"
-    #: Equities E3.2: an overnight gap through SL/TP fills at the bar's
+    #: An overnight gap through SL/TP fills at the bar's
     #: OPEN, not at the barrier price (you cannot fill better than the
     #: first print). Off by default so crypto baselines stay byte-stable.
     gap_aware_exits: bool = False
@@ -283,7 +283,7 @@ def run_backtest(
     equity = config.initial_capital
     equity_curve: list[tuple[str, float]] = []
 
-    # E3.1 next_open mode: a decision made on bar i executes at bar i+1's
+    # next_open mode: a decision made on bar i executes at bar i+1's
     # open. One slot each — while an entry is pending, later entry signals
     # are ignored (first decision wins; deterministic and order-realistic).
     # ``atr`` in the entry slot is the DECISION-bar ATR snapshot so barrier
@@ -297,7 +297,7 @@ def run_backtest(
         lows.append(candle.low)
         volumes.append(candle.volume)
 
-        # --- Execute pending next_open orders at this bar's open (E3.1) ---
+        # --- Execute pending next_open orders at this bar's open ---
         # Resting orders fill at the first print; the day's range can then
         # stop the fresh position out in the SL/TP pass right below.
         if pending_close is not None:
@@ -429,7 +429,7 @@ def run_backtest(
         )
 
         if signal is not None and config.execution_mode == "next_open":
-            # E3.1: decision at this bar's close, execution at the NEXT
+            # Decision at this bar's close, execution at the NEXT
             # bar's open. ATR for barrier geometry is snapshotted at the
             # decision bar (no lookahead); the fill re-anchors barriers.
             if signal.direction in ("close_long", "close_short"):

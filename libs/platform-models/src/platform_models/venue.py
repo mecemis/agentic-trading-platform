@@ -17,8 +17,6 @@ guessing a venue is how an order ends up on the wrong exchange.
 
 from __future__ import annotations
 
-from platform_models.symbols import EQUITY_SYMBOL_PATTERN
-
 #: Binance Global USDⓈ-M perpetual futures. The platform's original venue:
 #: everything executed here before venues were a concept.
 VENUE_BINANCE_GLOBAL_PERP = "binance-global-perp"
@@ -38,8 +36,6 @@ VENUE_BYBIT_PERP = "bybit-perp"
 VENUE_OKX_SPOT = "okx-spot"
 #: OKX USDT perpetual swaps (``BTC-USDT-SWAP``).
 VENUE_OKX_PERP = "okx-perp"
-#: Alpaca US equities (paper today; live deferred).
-VENUE_ALPACA_EQUITY = "alpaca-equity"
 
 KNOWN_VENUES: frozenset[str] = frozenset(
     {
@@ -50,7 +46,6 @@ KNOWN_VENUES: frozenset[str] = frozenset(
         VENUE_BYBIT_PERP,
         VENUE_OKX_SPOT,
         VENUE_OKX_PERP,
-        VENUE_ALPACA_EQUITY,
     }
 )
 
@@ -66,9 +61,6 @@ KNOWN_VENUES: frozenset[str] = frozenset(
 #: leave once its adapter exists. Removing a venue from this set is the switch
 #: that makes it tradeable.
 VENUES_WITHOUT_ADAPTER: frozenset[str] = frozenset()
-
-#: Venues whose symbols are plain equity tickers and whose sessions are gapped.
-EQUITY_VENUES: frozenset[str] = frozenset({VENUE_ALPACA_EQUITY})
 
 #: What an intent without an explicit venue historically meant. Producers use
 #: it as their configured default so V1 is behaviour-neutral; it is NOT a
@@ -92,7 +84,6 @@ _EXCHANGE_LABEL_TO_VENUE: dict[str, str] = {
     "okx": VENUE_OKX_PERP,
     "okx_spot": VENUE_OKX_SPOT,
     "okx-spot": VENUE_OKX_SPOT,
-    "alpaca": VENUE_ALPACA_EQUITY,
 }
 
 #: ``(exchange_name, market_type)`` as live-execution-svc configures itself.
@@ -205,20 +196,12 @@ def has_execution_adapter(venue: str) -> bool:
     return venue.strip().lower() not in VENUES_WITHOUT_ADAPTER
 
 
-def is_equity_venue_id(venue: str) -> bool:
-    """True when the venue trades equity sessions."""
-    return venue.strip().lower() in EQUITY_VENUES
-
-
 def venue_for_symbol(symbol: str, *, crypto_default: str = LEGACY_CRYPTO_VENUE) -> str:
-    """Best default venue for a symbol when no venue was specified.
+    """Default venue for a symbol when no venue was specified.
 
-    Symbol shape is the only signal available to producers that predate venues
-    (the watchdog's auto-close path, a strategy with no venue configured): a
-    plain ticker can only be equities, anything else takes the caller's crypto
-    default. This is a *default*, not a router — once a venue is explicit it is
-    never re-derived from the symbol.
+    Producers that predate venues (the watchdog's auto-close path, a strategy
+    with no venue configured) take the caller's configured default. This is a
+    *default*, not a router — once a venue is explicit it is never re-derived.
     """
-    if EQUITY_SYMBOL_PATTERN.match(symbol.strip().upper()):
-        return VENUE_ALPACA_EQUITY
+    del symbol
     return normalize_venue(crypto_default)

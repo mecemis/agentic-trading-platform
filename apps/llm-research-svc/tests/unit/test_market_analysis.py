@@ -463,48 +463,6 @@ def test_fuse_502_on_malformed_llm_output() -> None:
 
 
 @pytest.mark.unit
-class TestEquityPromptVariant:
-    """Equities lane E2.7: venue-aware persona, label and prompt version."""
-
-    def test_equity_venue_gets_the_equity_system_prompt(self) -> None:
-        from llm_research_svc.market_analysis.analyzer import _system_for
-
-        equity = _system_for("alpaca")
-        crypto = _system_for("binance")
-        assert "equity technical analyst" in equity
-        assert "overnight and weekend gaps" in equity
-        assert "no perp funding or open interest" in equity
-        assert "crypto technical analyst" in crypto
-        assert "funding" not in crypto, (
-            "crypto persona never mentions funding either — it has real OI/funding elsewhere"
-        )
-
-    def test_shared_advisory_rules_present_in_both(self) -> None:
-        from llm_research_svc.market_analysis.analyzer import _system_for
-
-        for exchange in ("alpaca", "binance"):
-            system = _system_for(exchange)
-            assert "must NOT give buy/sell" in system
-            assert "NEVER abbreviated to thousands" in system
-
-    def test_prompt_label_is_stock_for_equities(self) -> None:
-        from llm_research_svc.market_analysis.analyzer import build_pair_prompt
-
-        context = _context(symbol="AAPL", exchange="alpaca")
-        prompt = build_pair_prompt(context)
-        assert prompt.startswith("STOCK: AAPL on alpaca")
-
-        crypto_prompt = build_pair_prompt(_context())
-        assert crypto_prompt.startswith("PAIR: BTC-USDT on binance")
-
-    def test_prompt_version_tagged_per_venue(self) -> None:
-        from llm_research_svc.market_analysis.analyzer import _prompt_version_for
-
-        assert _prompt_version_for("alpaca", "market-pair-v1") == "market-equity-v1"
-        assert _prompt_version_for("binance", "market-pair-v1") == "market-pair-v1"
-
-
-@pytest.mark.unit
 class TestOutputLanguage:
     """i18n P2: TR requests get the Turkish directive + a segmented prompt_version."""
 
@@ -525,14 +483,6 @@ class TestOutputLanguage:
 
         assert "TURKISH" not in llm.calls[0]["system"]
         assert meta["prompt_version"] == "market-pair-v1"
-
-    @pytest.mark.asyncio
-    async def test_turkish_equity_read_keeps_the_venue_tag(self) -> None:
-        analyzer, _ = _analyzer(dict(PAIR_RESPONSE))
-
-        _, meta = await analyzer.analyze_pair(_context(symbol="AAPL", exchange="alpaca"), language="tr")
-
-        assert meta["prompt_version"] == "market-equity-v1-tr"
 
     @pytest.mark.asyncio
     async def test_fuse_localizes_system_and_prompt_version(self) -> None:
@@ -604,15 +554,6 @@ class TestElapsedTimeChangeWindows:
 class TestVenueSymbolGate:
     """The symbol gate follows the venue: AAPL is valid on alpaca, not on binance."""
 
-    def test_equity_ticker_accepted_on_an_equity_venue(self) -> None:
-        client = _client(context=_context(symbol="AAPL", exchange="alpaca"), analyzer=_analyzer(PAIR_RESPONSE)[0])
-
-        resp = client.post("/market-analysis/aapl/analyze", json={"exchange": "alpaca"})
-
-        assert resp.status_code == 200, resp.text
-        assert resp.json()["symbol"] == "AAPL"
-        assert resp.json()["exchange"] == "alpaca"
-
     def test_equity_ticker_still_rejected_on_a_crypto_venue(self) -> None:
         client = _client(context=_context(), analyzer=_analyzer(PAIR_RESPONSE)[0])
 
@@ -620,24 +561,6 @@ class TestVenueSymbolGate:
 
         assert resp.status_code == 422
         assert "BASE-QUOTE" in resp.json()["detail"]
-
-    def test_pair_rejected_on_an_equity_venue(self) -> None:
-        client = _client(context=_context(), analyzer=_analyzer(PAIR_RESPONSE)[0])
-
-        resp = client.post("/market-analysis/BTC-USDT/analyze", json={"exchange": "alpaca"})
-
-        assert resp.status_code == 422
-        assert "plain ticker" in resp.json()["detail"]
-
-    def test_fuse_accepts_the_equity_ticker_for_its_venue(self) -> None:
-        client = _client(context=_context(symbol="AAPL", exchange="alpaca"), analyzer=_analyzer(FUSE_RESPONSE)[0])
-
-        resp = client.post(
-            "/market-analysis/AAPL/fuse", json={"exchange": "alpaca", "bias": {"direction": "up", "score": 0.5}}
-        )
-
-        assert resp.status_code == 200, resp.text
-        assert resp.json()["symbol"] == "AAPL"
 
     def test_fuse_without_a_venue_still_requires_a_pair(self) -> None:
         client = _client(context=_context(), analyzer=_analyzer(FUSE_RESPONSE)[0])

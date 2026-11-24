@@ -10,19 +10,11 @@ believed.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime, time, timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from market_data_svc.candle_query import AsyncExecutor, CandleRow, build_query, fetch_candles
-from market_data_svc.equity_sectors import repository as equity_sector_repository
-from market_data_svc.equity_short import repository as equity_repository
 from market_data_svc.squeeze import repository
-from market_data_svc.squeeze.equity_logic import (
-    ShortInterestSnapshot,
-    ShortVolumePoint,
-    compute_equity_squeeze_read,
-)
-from market_data_svc.squeeze.equity_magnitude import measured_move_payload
 from market_data_svc.squeeze.logic import (
     Direction,
     SqueezeComputationError,
@@ -38,25 +30,6 @@ LOOKBACK_HOURS = 720
 #: Realised-liquidation aggregation window.
 LIQUIDATION_WINDOW_HOURS = 24
 CANDLE_INTERVAL = "1h"
-#: Equities are scored on daily bars: the evidence underneath is semi-monthly
-#: short interest and daily short volume, so an hourly grid would add rows
-#: without adding evidence.
-EQUITY_CANDLE_INTERVAL = "1d"
-#: And on the SPLIT-adjusted series, not the raw candles the trading path keeps.
-#:
-#: Everything this read measures is a price excursion: ATR, realised vol, the
-#: distance to the 250-session high, the tape, and the conditional move size
-#: over ~900 sessions. On raw bars a 4:1 split is a -75% single-day print, which
-#: inflates ATR, fabricates events and can mark the tape "fired" on arithmetic.
-#:
-#: Split-adjusted rather than total-return, though, and the difference is not
-#: pedantry: a dividend gap is a real print — the short owes the dividend, a
-#: stop sees the drop — so adjusting it away would understate exactly the
-#: downside excursions this scan exists to measure, and would pull every
-#: high-yielder artificially close to its own 250-session high. On the current
-#: universe the two bases differ by more than 5 points of annual return on 9 of
-#: 81 names, all of them BDCs and REITs.
-EQUITY_PRICE_BASIS = "split"
 
 
 @dataclass(frozen=True)
@@ -182,125 +155,6 @@ async def score_symbol(
     )
 
 
-#: Equity horizons in SESSIONS, keyed by the same hour labels the crypto scan
-#: uses. 24h is the next session and 72h is three — the labels are kept
-#: identical so one client renders both scans, and ``HORIZONS_DOC`` on the
-#: equity side spells the mapping out rather than leaving it implied.
-EQUITY_HORIZON_BARS: dict[int, int] = {24: 1, 72: 3}
-#: Daily bars pulled for an equity read: enough for the measured conditional
-#: move (which needs a few hundred observations) plus the trailing statistics.
-#: The adjusted series must be hydrated at least this deep — see
-#: ``equity_sectors_history_days``, which is kept in step with it. Asking for
-#: more than is stored does not fail, it just quietly measures on less.
-EQUITY_LOOKBACK_DAYS = 900
-#: Reg SHO sessions read for the flow block, in calendar days.
-EQUITY_SHORT_VOLUME_DAYS = 45
-
-
-def _adjusted_row_to_candle(row: dict[str, Any]) -> CandleRow:
-    """Map an adjusted daily bar onto the shape the pure scoring core reads.
-
-    ``quote_volume`` is derived rather than stored: the adjusted series keeps
-    share volume, and the equity read only ever wants a dollar figure as a
-    liquidity proxy. ``trade_count`` has no equity analogue and is left at zero
-    rather than invented.
-    """
-    close = float(row["close"])
-    volume = float(row["volume"] or 0)
-    return CandleRow(
-        open_time=datetime.combine(row["trade_date"], time.min, tzinfo=UTC),
-        open=float(row["open"]),
-        high=float(row["high"]),
-        low=float(row["low"]),
-        close=close,
-        volume=volume,
-        quote_volume=close * volume,
-        trade_count=0,
-    )
-
-
-async def score_equity_symbol(
-    executor: AsyncExecutor,
-    *,
-    symbol: str,
-    exchange: str,
-    direction: Direction,
-    now: datetime,
-) -> ScoredSymbol:
-    """Read one US equity's price history and both FINRA feeds into a score.
-
-    Deliberately has no ``model`` parameter. The calibrated artifact was fitted
-    on crypto perpetual features — open interest, funding, liquidation fuel —
-    none of which exist here, and applying it to a different feature vector
-    would produce a confident number about nothing. Equity rows are always
-    ``calibrated: false``.
-    """
-    since, _ = repository.default_window(now, hours=24 * EQUITY_LOOKBACK_DAYS)
-    rows = await equity_sector_repository.fetch_ohlcv(
-        executor, symbol=symbol, since=since.date(), adjustment=EQUITY_PRICE_BASIS
-    )
-    candles = [_adjusted_row_to_candle(row) for row in rows]
-    if not candles:
-        # Named precisely: this is a hydration gap in the adjusted series, not a
-        # symbol without history. Falling back to the raw candles would silently
-        # mix two price bases inside one scan, which is worse than a skipped row.
-        raise SqueezeComputationError(f"no {EQUITY_PRICE_BASIS}-adjusted daily bars for {symbol} on {exchange}")
-
-    history = await equity_repository.fetch_short_interest_history(executor, symbol=symbol)
-    snapshot = None
-    if history:
-        newest = history[0]
-        previous = history[1] if len(history) > 1 else None
-        # FINRA's own ``previousShortPositionQuantity`` is preferred; the stored
-        # prior settlement is the fallback for rows that predate it.
-        previous_qty = newest.get("previous_short_qty")
-        if previous_qty is None and previous is not None:
-            previous_qty = previous.get("short_qty")
-        snapshot = ShortInterestSnapshot(
-            settlement_date=newest["settlement_date"],
-            short_qty=int(newest["short_qty"]),
-            previous_short_qty=int(previous_qty) if previous_qty is not None else None,
-            avg_daily_volume=int(newest["avg_daily_volume"]) if newest.get("avg_daily_volume") else None,
-            days_to_cover=float(newest["days_to_cover"]) if newest.get("days_to_cover") is not None else None,
-            change_pct=float(newest["change_pct"]) if newest.get("change_pct") is not None else None,
-        )
-
-    volume_rows = await equity_repository.fetch_short_volume_window(
-        executor, symbol=symbol, since=(now - timedelta(days=EQUITY_SHORT_VOLUME_DAYS)).date()
-    )
-    short_volume = [
-        ShortVolumePoint(
-            trade_date=row["trade_date"],
-            short_volume=int(row["short_volume"]),
-            short_exempt_volume=int(row["short_exempt_volume"] or 0),
-            total_volume=int(row["total_volume"]),
-        )
-        for row in volume_rows
-    ]
-
-    read = compute_equity_squeeze_read(candles, snapshot, short_volume, direction=direction, now=now)
-
-    expected_move: dict[str, Any] = {}
-    for horizon, bars in EQUITY_HORIZON_BARS.items():
-        payload = measured_move_payload(
-            candles, direction=direction, atr_pct=read.features.get("atr_pct"), horizon_bars=bars
-        )
-        if payload is not None:
-            expected_move[str(horizon)] = payload
-
-    return ScoredSymbol(
-        symbol=symbol,
-        exchange=exchange,
-        read=read,
-        probabilities={},
-        base_rates={},
-        model_version=None,
-        calibrated=False,
-        computed_at=now,
-        expected_move=expected_move,
-    )
-
-
 def tape_payload(tape: Tape) -> dict[str, Any]:
     """Serialise the measured tape once, for both the snapshot and the API.
 
@@ -350,10 +204,6 @@ def to_snapshot_row(scored: ScoredSymbol) -> dict[str, Any]:
                     "bands_pct": list(scored.read.fuel.bands_pct),
                     "notional_usd": [round(v, 2) for v in scored.read.fuel.notional_usd],
                 },
-                # Persisted only where it was MEASURED (equities). The crypto
-                # cell is a pure function of atr_pct, so storing it would create
-                # a second copy to drift out of step with the constants.
-                **({"expected_move": scored.expected_move} if scored.expected_move else {}),
                 "tape": tape_payload(scored.read.tape),
                 "notes": list(scored.read.notes),
                 "last_close": scored.read.last_close,

@@ -16,32 +16,10 @@ from fastapi.responses import JSONResponse
 from platform_security import InMemoryRateLimiter, RateLimitExceeded
 
 from api_gateway.config import ApiGatewaySettings
-from api_gateway.routes.accounts import init_accounts_routes
-from api_gateway.routes.accounts import router as accounts_router
 from api_gateway.routes.admin import init_admin_routes
 from api_gateway.routes.admin import router as admin_router
-from api_gateway.routes.bist import init_bist_routes
-from api_gateway.routes.bist import router as bist_router
-from api_gateway.routes.bot_plans import init_bot_plan_routes
-from api_gateway.routes.bot_plans import router as bot_plans_router
-from api_gateway.routes.chart_bots import init_chart_bot_routes
-from api_gateway.routes.chart_bots import router as chart_bots_router
-from api_gateway.routes.earnings_analysis import init_earnings_analysis_routes
-from api_gateway.routes.earnings_analysis import router as earnings_analysis_router
-from api_gateway.routes.equity_sector_analysis import init_equity_sector_analysis_routes
-from api_gateway.routes.equity_sector_analysis import router as equity_sector_analysis_router
-from api_gateway.routes.fund_analysis import init_fund_analysis_routes
-from api_gateway.routes.fund_analysis import router as fund_analysis_router
-from api_gateway.routes.fundamentals import init_fundamentals_routes
-from api_gateway.routes.fundamentals import router as fundamentals_router
-from api_gateway.routes.funds import init_funds_routes
-from api_gateway.routes.funds import router as funds_router
-from api_gateway.routes.macro_attribution import init_macro_attribution_routes
-from api_gateway.routes.macro_attribution import router as macro_attribution_router
 from api_gateway.routes.market_analysis import init_market_analysis_routes
 from api_gateway.routes.market_analysis import router as market_analysis_router
-from api_gateway.routes.market_regime import init_market_regime_routes
-from api_gateway.routes.market_regime import router as market_regime_router
 from api_gateway.routes.narrative_analysis import init_narrative_analysis_routes
 from api_gateway.routes.narrative_analysis import router as narrative_analysis_router
 from api_gateway.routes.news import init_news_routes
@@ -54,12 +32,6 @@ from api_gateway.routes.squeeze_analysis import init_squeeze_analysis_routes
 from api_gateway.routes.squeeze_analysis import router as squeeze_analysis_router
 from api_gateway.routes.trading import init_trading_routes
 from api_gateway.routes.trading import router as trading_router
-from api_gateway.routes.us_fundamentals import init_us_fundamentals_routes
-from api_gateway.routes.us_fundamentals import router as us_fundamentals_router
-from api_gateway.routes.value_analysis import init_value_analysis_routes
-from api_gateway.routes.value_analysis import router as value_analysis_router
-from api_gateway.routes.value_screen import init_value_screen_routes
-from api_gateway.routes.value_screen import router as value_screen_router
 from api_gateway.routes.watchlist import init_watchlist_routes
 from api_gateway.routes.watchlist import router as watchlist_router
 from api_gateway.service_urls import ServiceURLs
@@ -108,7 +80,6 @@ async def lifespan(app: FastAPI):
         async with httpx.AsyncClient() as http_client:
             # Wire up route dependencies
             init_admin_routes(urls, http_client)
-            init_accounts_routes(urls, http_client)
             init_trading_routes(urls, http_client)
             init_query_routes(urls, http_client)
             init_ops_routes(urls, http_client)
@@ -116,20 +87,7 @@ async def lifespan(app: FastAPI):
             init_narrative_analysis_routes(urls, http_client)
             init_market_analysis_routes(urls, http_client)
             init_squeeze_analysis_routes(urls, http_client)
-            init_equity_sector_analysis_routes(urls, http_client)
-            init_earnings_analysis_routes(urls, http_client)
-            init_bot_plan_routes(urls, http_client)
-            init_chart_bot_routes(urls, http_client)
             init_watchlist_routes(urls, http_client)
-            init_funds_routes(urls, http_client)
-            init_bist_routes(urls, http_client)
-            init_us_fundamentals_routes(urls, http_client)
-            init_fundamentals_routes(urls, http_client)
-            init_value_screen_routes(urls, http_client)
-            init_macro_attribution_routes(urls, http_client)
-            init_market_regime_routes(urls, http_client)
-            init_value_analysis_routes(urls, http_client)
-            init_fund_analysis_routes(urls, http_client)
 
             # Live candle fan-out: NATS market.candle.closed.> → /ws/candles
             await start_candle_stream(get_nats())
@@ -223,7 +181,6 @@ def create_app() -> FastAPI:
 
     # Include routers
     app.include_router(admin_router)
-    app.include_router(accounts_router)
     app.include_router(trading_router)
     app.include_router(query_router)
     app.include_router(ops_router)
@@ -231,23 +188,8 @@ def create_app() -> FastAPI:
     app.include_router(narrative_analysis_router)
     app.include_router(market_analysis_router)
     app.include_router(squeeze_analysis_router)
-    app.include_router(equity_sector_analysis_router)
-    app.include_router(earnings_analysis_router)
-    app.include_router(bot_plans_router)
-    app.include_router(chart_bots_router)
     app.include_router(watchlist_router)
 
-    # TEFAS funds (read-only research surface; no order path behind it)
-    app.include_router(funds_router)
-    # Borsa İstanbul shares — same shape: data only, no order path.
-    app.include_router(bist_router)
-    app.include_router(us_fundamentals_router)
-    app.include_router(fundamentals_router)
-    app.include_router(value_screen_router)
-    app.include_router(macro_attribution_router)
-    app.include_router(market_regime_router)
-    app.include_router(value_analysis_router)
-    app.include_router(fund_analysis_router)
     app.include_router(ws_candles_router)
 
     return app

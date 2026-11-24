@@ -150,8 +150,6 @@ async def add_entry(body: AddWatchlistRequest, response: Response) -> dict[str, 
                     detail=f"watchlist full ({settings.watchlist_max_entries} entries max)",
                 )
 
-            # Session-aware floor: an equity added on the weekend accepts
-            # Friday's last bar; crypto keeps the plain wall-clock window.
             not_before = freshness_floor(exchange, now, settings.watchlist_max_price_age)
             # Try the finest interval first and fall back — the scan universe's
             # only stored history is hourly, and pinning to 1m made every

@@ -1,7 +1,7 @@
 """Backend registry: every LLM backend the service can reach right now.
 
 Built once at startup from settings + environment probes (API keys present?
-CLI binaries on PATH?). The runtime control and the news analysis worker
+credentials configured?). The runtime control and the news analysis worker
 resolve (backend, model) pairs through this registry, so a dashboard switch
 never selects a backend that cannot actually serve a call.
 
@@ -9,23 +9,18 @@ Backend names (stable, dashboard-facing):
 
 * ``ollama``     — local Ollama server (free, default)
 * ``anthropic``  — Anthropic API (cloud, needs ANTHROPIC_API_KEY)
-* ``cli``        — Claude Code CLI (operator auth, no key)
-* ``codex``      — OpenAI Codex CLI (operator auth, no key)
 * ``cloudflare`` — Cloudflare Workers AI (needs account id + API token)
 """
 
 from __future__ import annotations
 
 import os
-import shutil
 from dataclasses import dataclass
 
 from llm_research_svc.config import LLMResearchSettings
 from llm_research_svc.llm.anthropic_client import AnthropicClient
 from llm_research_svc.llm.base import LLMClient
-from llm_research_svc.llm.cli_client import ClaudeCliClient
 from llm_research_svc.llm.cloudflare_client import CloudflareWorkersAiClient
-from llm_research_svc.llm.codex_cli_client import CodexCliClient
 from llm_research_svc.llm.ollama_client import OllamaClient
 from platform_observability import get_logger
 
@@ -107,22 +102,6 @@ def build_registry(settings: LLMResearchSettings) -> LLMBackendRegistry:
             client=AnthropicClient(api_key=settings.anthropic_api_key),
             default_model=settings.classify_model,
             allowed_models=_parse_models(settings.anthropic_models),
-        )
-
-    if shutil.which(settings.claude_cli_path):
-        specs["cli"] = BackendSpec(
-            name="cli",
-            client=ClaudeCliClient(cli_path=settings.claude_cli_path, timeout_s=settings.claude_cli_timeout_s),
-            default_model=settings.classify_model,
-            allowed_models=_parse_models(settings.cli_models),
-        )
-
-    if shutil.which(settings.codex_cli_path):
-        specs["codex"] = BackendSpec(
-            name="codex",
-            client=CodexCliClient(cli_path=settings.codex_cli_path, timeout_s=settings.codex_timeout_s),
-            default_model="default",
-            allowed_models=_parse_models(settings.codex_models),
         )
 
     if settings.cloudflare_account_id and settings.cloudflare_api_token:

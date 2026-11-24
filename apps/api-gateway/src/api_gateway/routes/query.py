@@ -203,34 +203,11 @@ async def market_meta() -> JSONResponse:
 
 
 @router.get(
-    "/api/v1/market/session",
-    summary="Venue trading-session state (proxied to market-data-svc)",
-    description=(
-        "Calendar-derived session facts for one venue: open/closed state, "
-        "today's session bounds, previous close / next open, structural "
-        "data-feed delay. Drives the equity session chip + delay badge."
-    ),
-)
-async def market_session(
-    exchange: str = Query(default="binance", max_length=32),
-) -> JSONResponse:
-    return await _proxy_market_data("/api/v1/candles/session", {"exchange": exchange})
-
-
-@router.get(
     "/api/v1/market/overview",
     summary="Market Pulse overview: Fear & Greed, funding, breadth, movers, BTC (proxied)",
 )
 async def market_overview() -> JSONResponse:
     return await _proxy_market_data("/api/v1/overview", {})
-
-
-@router.get(
-    "/api/v1/market/overview/equity",
-    summary="US-equity Pulse overview: VIX, session, breadth, trend, movers (proxied)",
-)
-async def market_overview_equity() -> JSONResponse:
-    return await _proxy_market_data("/api/v1/overview/equity", {})
 
 
 @router.get(
@@ -253,70 +230,6 @@ async def market_levels(
     if lookback is not None:
         params["lookback"] = lookback
     return await _proxy_market_data("/api/v1/levels", params)
-
-
-@router.get(
-    "/api/v1/equity-sectors",
-    summary="US-equity sectors and themes ranked by measured rotation (proxied to market-data-svc)",
-    description=(
-        "Observation-only. Sector and theme standing measured from SPLIT- AND DIVIDEND-ADJUSTED "
-        "ETF history against SPY, with breadth over each sector's own members. Contract is defined "
-        "by market-data-svc GET /api/v1/equity-sectors. NOT a trading signal."
-    ),
-)
-async def equity_sectors() -> JSONResponse:
-    return await _proxy_market_data("/api/v1/equity-sectors", {})
-
-
-@router.get(
-    "/api/v1/equity-sectors/{sector_key}",
-    summary="Companies inside one sector, ranked against that sector (proxied to market-data-svc)",
-    description=(
-        "Every company figure is measured against its OWN sector rather than the market — a name up "
-        "3% inside a sector up 11% is a laggard. Themes are refused (422): their membership is a "
-        "manager's selection, not a population."
-    ),
-)
-async def equity_sector_companies(sector_key: str) -> JSONResponse:
-    return await _proxy_market_data(f"/api/v1/equity-sectors/{sector_key}", {})
-
-
-@router.get(
-    "/api/v1/equity-calendar/earnings",
-    summary="Scheduled US-equity earnings in a date window (proxied to market-data-svc)",
-    description=(
-        "Agenda, not a signal. Consensus EPS is absent for roughly half the names and the "
-        "before-open/after-close hint for about 40% — both are served as null and must render as "
-        "'not stated' rather than as a number. Contract is defined by market-data-svc."
-    ),
-)
-async def equity_earnings_calendar(
-    start: str | None = Query(default=None, alias="from"),
-    end: str | None = Query(default=None, alias="to"),
-) -> JSONResponse:
-    params: dict[str, Any] = {}
-    if start is not None:
-        params["from"] = start
-    if end is not None:
-        params["to"] = end
-    return await _proxy_market_data("/api/v1/equity-calendar/earnings", params)
-
-
-@router.get(
-    "/api/v1/equity-calendar/dividends",
-    summary="US-equity ex-dividend dates in a window (proxied to market-data-svc)",
-    description="Ex, record and payment dates with the declared rate. Observation-only.",
-)
-async def equity_dividend_calendar(
-    start: str | None = Query(default=None, alias="from"),
-    end: str | None = Query(default=None, alias="to"),
-) -> JSONResponse:
-    params: dict[str, Any] = {}
-    if start is not None:
-        params["from"] = start
-    if end is not None:
-        params["to"] = end
-    return await _proxy_market_data("/api/v1/equity-calendar/dividends", params)
 
 
 @router.get(

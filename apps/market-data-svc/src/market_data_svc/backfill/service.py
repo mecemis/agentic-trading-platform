@@ -10,10 +10,9 @@ check + idempotent insert (only after the operator confirms).
 from __future__ import annotations
 
 import json
-import re
 import time
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any
 
 from market_data_svc.backfill import repository
@@ -33,21 +32,6 @@ from market_data_svc.backfill.planning import (
     resolve_range,
     resolve_stored_interval,
 )
-from platform_models import EQUITY_EXCHANGES
-
-#: Alpaca's free SIP history starts here — the earliest an equity backfill reaches.
-_EQUITY_DATA_FLOOR = datetime(2016, 1, 1, tzinfo=UTC)
-#: NATS-subject-safe ticker (the platform's equity symbol convention, D6).
-_EQUITY_SYMBOL_RE = re.compile(r"[A-Z0-9]+")
-
-
-def _validate_equity_symbol(symbol: str) -> tuple[bool, str | None]:
-    """Equity symbols aren't Binance-listed, so validate the ticker SHAPE instead
-    of hitting Binance exchangeInfo. A bad ticker that slips through fetches zero
-    bars from Alpaca and completes empty rather than corrupting anything."""
-    if _EQUITY_SYMBOL_RE.fullmatch(symbol.strip().upper()):
-        return True, None
-    return False, f"{symbol!r} is not a valid equity ticker (expected [A-Z0-9]+)"
 
 
 @dataclass(frozen=True)
@@ -121,18 +105,11 @@ class BackfillService:
         requested_by: str,
     ) -> BackfillPlan:
         stored_interval = resolve_stored_interval(requested_interval, exchange=exchange)  # raises → 422
-        # Equity venues aren't Binance-listed: validate the ticker shape and floor
-        # the earliest reach at Alpaca's SIP history start, instead of hitting
-        # Binance exchangeInfo (which would reject every equity symbol).
-        if exchange in EQUITY_EXCHANGES:
-            symbol_valid, symbol_reason = _validate_equity_symbol(symbol)
-            onboard: datetime | None = _EQUITY_DATA_FLOOR
-        else:
-            validation = await self._exchange_info.validate_symbol(
-                market_type=market_type, symbol=symbol, monotonic=self._monotonic()
-            )
-            symbol_valid, symbol_reason = validation.valid, validation.reason
-            onboard = validation.info.onboard_time if validation.info is not None else None
+        validation = await self._exchange_info.validate_symbol(
+            market_type=market_type, symbol=symbol, monotonic=self._monotonic()
+        )
+        symbol_valid, symbol_reason = validation.valid, validation.reason
+        onboard = validation.info.onboard_time if validation.info is not None else None
 
         now = self._now()
         async with self._session_factory() as session:

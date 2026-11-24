@@ -35,18 +35,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import text
-
-from platform_models import (
-    EQUITY_EXCHANGES,
-    NATIVE_DAILY_EXCHANGES,
-    MarketCalendar,
-    TradingSession,
-    get_calendar,
-    session_aware_staleness,
-)
 
 DEFAULT_LIMIT = 600
 MAX_LIMIT = 1500
@@ -93,25 +83,10 @@ SUPPORTED_INTERVALS: dict[str, IntervalSpec] = {
     "1w": IntervalSpec("1w", timedelta(days=7), "1d"),
 }
 
-#: Some venues store `1d` natively (equity session-close bars from the
-#: poller/EOD finalizer (E1), and Borsa Istanbul, whose source publishes daily
-#: closes and nothing finer). The crypto `1d` spec aggregates from 1h,
-#: which would smear RTH-only hourly bars into UTC-day buckets and
-#: diverge from the official daily bar — never serve equities that way
-#: (E2.3). Other aggregates (15m/30m/4h) stay as-is: their source
-#: intervals simply aren't ingested for equities, so they return empty
-#: pages rather than wrong data; the dashboard offers 1h/1d only.
-_NATIVE_DAILY_OVERRIDES: dict[str, IntervalSpec] = {
-    "1d": IntervalSpec("1d", timedelta(days=1), None),
-}
-
 
 def interval_spec_for(exchange: str, interval: str) -> IntervalSpec:
-    """Venue-aware serving spec for one supported interval."""
-    if exchange in NATIVE_DAILY_EXCHANGES:
-        override = _NATIVE_DAILY_OVERRIDES.get(interval)
-        if override is not None:
-            return override
+    """Serving spec for one supported interval (the same on every venue)."""
+    del exchange
     return SUPPORTED_INTERVALS[interval]
 
 
@@ -451,41 +426,13 @@ GROUP BY symbol
 """
 
 
-async def fetch_latest_open_times(executor: AsyncExecutor, *, exchange: str, interval: str) -> dict[str, datetime]:
-    """Freshest stored ``open_time`` per symbol for (exchange, interval).
-
-    Cursor hydration for pollers that resume from the candle store after a
-    restart (Alpaca equity bars). The per-symbol MAX walks the ``uq_candle``
-    index backwards, so no bounded time window is needed.
-    """
-    result = await executor.execute(
-        text(_LATEST_OPEN_TIMES_SQL),
-        {"exchange": exchange, "interval": interval},
-    )
-    return {row[0]: row[1] for row in result.all()}
-
-
 # ----------------------------------------------------------------------
-# Session-aware series freshness (equities roadmap E1.6)
+# Series freshness
 # ----------------------------------------------------------------------
 
 #: Extra pipeline lag tolerated on top of the interval before a series is
-#: called stale. Alpaca free-SIP data is delayed-by-design (16-min window
-#: edge + poll cadence); crypto REST polling needs only a small slack.
-_FRESHNESS_ALLOWANCE_DEFAULT = timedelta(minutes=2)
-_FRESHNESS_ALLOWANCE_BY_EXCHANGE: dict[str, timedelta] = {
-    "alpaca": timedelta(minutes=20),
-}
-
-#: A daily equity bar becomes expected once the session has been closed
-#: long enough for the SIP delay + EOD finalization to have run.
-_DAILY_FINALIZE_GRACE = timedelta(minutes=40)
-
-#: Sessions to walk back when locating the most recent finalized trading
-#: day (covers long weekend + holiday clusters).
-_FRESHNESS_LOOKBACK_DAYS = 10
-
-_NY_TZ = ZoneInfo("America/New_York")
+#: called stale; REST polling needs only a small slack.
+_FRESHNESS_ALLOWANCE = timedelta(minutes=2)
 
 
 @dataclass(frozen=True)
@@ -500,65 +447,21 @@ class SeriesFreshness:
 
 
 def evaluate_series_freshness(coverage: SeriesCoverage, *, now: datetime) -> SeriesFreshness:
-    """Judge one series' freshness without penalizing market closure.
+    """Judge one series' freshness.
 
-    Intraday series: the series end (``last_open_time + interval``) is
-    compared against ``previous_session_close(now)`` — a 24/7 venue is
-    judged against *now*, an equity venue stops accruing staleness the
-    moment its session closes (weekends/holidays are free). Budget =
-    2 × interval + a per-venue pipeline allowance.
-
-    Daily equity series: one bar per completed session is the contract,
-    so the verdict is "is the bar for the most recent *finalized* session
-    present?" — wall-clock budgets would false-alarm every Monday
-    (weekend gap) or miss a dead pipeline for days.
+    The series end (``last_open_time + interval``) is compared against now.
+    Budget = 2 x interval + a small pipeline allowance. An unknown interval
+    (research backfill etc.) reports its raw age but gets no verdict.
     """
     spec = SUPPORTED_INTERVALS.get(coverage.interval)
-    calendar = get_calendar(coverage.exchange)
-
-    if coverage.exchange in EQUITY_EXCHANGES and coverage.interval == "1d":
-        return _daily_equity_freshness(coverage, calendar, now)
-
     if spec is None:
-        # Unknown interval (research backfill etc.) — report raw
-        # session-aware age but refuse a verdict.
-        age = session_aware_staleness(coverage.exchange, coverage.last_open_time, now)
+        age = max(now - coverage.last_open_time, timedelta(0))
         return SeriesFreshness(staleness_seconds=age.total_seconds(), stale=None)
 
     series_end = coverage.last_open_time + spec.duration
-    reference = calendar.previous_session_close(now)
-    staleness = max(reference - series_end, timedelta(0))
-    allowance = _FRESHNESS_ALLOWANCE_BY_EXCHANGE.get(coverage.exchange, _FRESHNESS_ALLOWANCE_DEFAULT)
-    budget = 2 * spec.duration + allowance
+    staleness = max(now - series_end, timedelta(0))
+    budget = 2 * spec.duration + _FRESHNESS_ALLOWANCE
     return SeriesFreshness(
         staleness_seconds=staleness.total_seconds(),
         stale=staleness > budget,
     )
-
-
-def _daily_equity_freshness(coverage: SeriesCoverage, calendar: MarketCalendar, now: datetime) -> SeriesFreshness:
-    """Daily bars are judged per completed session, not per wall-clock day."""
-    expected = _latest_finalized_session(calendar, now)
-    if expected is None:
-        # No finalized session within the lookback (impossible on a real
-        # calendar) — no expectation, no verdict.
-        return SeriesFreshness(staleness_seconds=0.0, stale=None)
-
-    last_bar_date = coverage.last_open_time.astimezone(_NY_TZ).date()
-    if last_bar_date >= expected.trading_date:
-        return SeriesFreshness(staleness_seconds=0.0, stale=False)
-
-    last_session = calendar.session_on(last_bar_date)
-    last_close = last_session.close_at if last_session is not None else coverage.last_open_time
-    staleness = max(expected.close_at - last_close, timedelta(0))
-    return SeriesFreshness(staleness_seconds=staleness.total_seconds(), stale=True)
-
-
-def _latest_finalized_session(calendar: MarketCalendar, now: datetime) -> TradingSession | None:
-    """Most recent session whose close + finalize grace has elapsed."""
-    local_date = now.astimezone(_NY_TZ).date()
-    for days_back in range(_FRESHNESS_LOOKBACK_DAYS + 1):
-        session = calendar.session_on(local_date - timedelta(days=days_back))
-        if session is not None and session.close_at + _DAILY_FINALIZE_GRACE <= now:
-            return session
-    return None

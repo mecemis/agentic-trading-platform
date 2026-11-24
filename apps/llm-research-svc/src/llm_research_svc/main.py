@@ -19,9 +19,6 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from llm_research_svc.bot_plan import init_bot_plan_api
-from llm_research_svc.bot_plan import router as bot_plan_router
-from llm_research_svc.bot_plan.wiring import build_bot_plan
 from llm_research_svc.config import LLMResearchSettings
 from llm_research_svc.control import (
     BackendNotAllowedError,
@@ -29,12 +26,6 @@ from llm_research_svc.control import (
     ModelNotAllowedError,
     ResearchControl,
 )
-from llm_research_svc.earnings_analysis import earnings_analysis_router, init_earnings_analysis_api
-from llm_research_svc.earnings_analysis.wiring import build_earnings_analysis
-from llm_research_svc.equity_sector_analysis import equity_sector_analysis_router, init_equity_sector_analysis_api
-from llm_research_svc.equity_sector_analysis.wiring import build_equity_sector_analysis
-from llm_research_svc.fund_analysis import fund_analysis_router, init_fund_analysis_api
-from llm_research_svc.fund_analysis.wiring import build_fund_analysis
 from llm_research_svc.llm.registry import LLMBackendRegistry, build_registry
 from llm_research_svc.market_analysis import init_market_analysis_api
 from llm_research_svc.market_analysis import router as market_analysis_router
@@ -53,8 +44,6 @@ from llm_research_svc.runner import ResearchRunner
 from llm_research_svc.squeeze_analysis.api import init_squeeze_analysis_api
 from llm_research_svc.squeeze_analysis.api import router as squeeze_analysis_router
 from llm_research_svc.squeeze_analysis.wiring import build_squeeze_analysis
-from llm_research_svc.value_analysis import init_value_analysis_api, value_analysis_router
-from llm_research_svc.value_analysis.wiring import build_value_analysis
 from llm_research_svc.wiring import build_classifier, build_control, build_outcome_worker, build_runner
 from platform_config import get_clock, get_nats
 from platform_config.service import service_lifespan
@@ -213,24 +202,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         init_market_analysis_api(
             build_market_analysis(settings, session_factory=session_factory, registry=registry, control=control)
         )
-        init_earnings_analysis_api(
-            build_earnings_analysis(settings, session_factory=session_factory, registry=registry, control=control)
-        )
-        init_equity_sector_analysis_api(
-            build_equity_sector_analysis(settings, session_factory=session_factory, registry=registry, control=control)
-        )
-        init_value_analysis_api(build_value_analysis(settings, registry=registry, control=control))
-        # TEFAS funds. No session factory: the whole context comes from
-        # market-data-svc over HTTP, never a cross-service database read.
-        init_fund_analysis_api(build_fund_analysis(settings, registry=registry, control=control))
         init_squeeze_analysis_api(
             build_squeeze_analysis(settings, session_factory=session_factory, registry=registry, control=control)
         )
-
-        # Markets → chart-bot plan proposals (operator tooling; same context
-        # sources as market-analysis, fail-closed validated trade ladders —
-        # nothing executes from this service).
-        init_bot_plan_api(build_bot_plan(settings, session_factory=session_factory, registry=registry, control=control))
 
         # Always start the loop (if the LLM backend is available); on/off is now a
         # runtime control decision the loop gates on, not a boot-time flag.
@@ -380,11 +354,6 @@ def create_app(settings: LLMResearchSettings | None = None) -> FastAPI:
     app.include_router(narrative_analysis_router)
     app.include_router(market_analysis_router)
     app.include_router(squeeze_analysis_router)
-    app.include_router(equity_sector_analysis_router)
-    app.include_router(value_analysis_router)
-    app.include_router(fund_analysis_router)
-    app.include_router(earnings_analysis_router)
-    app.include_router(bot_plan_router)
 
     return app
 
