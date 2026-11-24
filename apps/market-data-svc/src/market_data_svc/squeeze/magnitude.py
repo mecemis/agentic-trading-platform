@@ -14,6 +14,20 @@ statistic over the label that was already locked and walk-forward validated:
 Measured offline over the same 7-symbol hourly panel the calibration used, so
 the labels are identical to the validated ones.
 
+**Provenance.** Only public market data went in: Binance USDT-M perpetual
+hourly candles, hourly open interest and funding events for BTC, ETH, SOL,
+BNB, DOGE, AVAX and ADA, roughly five years per symbol (about 46k candles and
+41k open-interest hours each; BTC's candle history is longer). No account,
+order or strategy data is involved. A bar is an *event* when, within the
+horizon, price moves by at least the label threshold ``max(LABEL_K_ATR x
+ATR%, LABEL_MIN_MOVE_PCT)`` in the squeeze direction while open interest falls
+by at least ``LABEL_OI_DROP_PCT`` from its in-window peak (see ``logic``). For every bar the realised
+excursion is divided by that bar's own threshold; the tables below are the
+pooled p25/p50/p75 of that ratio over event bars, the median over non-event
+bars, and the sample sizes. Re-measuring means rebuilding that panel from the
+same public sources, recomputing the ratio with the label from ``logic``, and
+bumping ``MAGNITUDE_VERSION``.
+
 **Why the unit is a multiple of the threshold, not of ATR or a raw percentage.**
 The panel covers 7 majors; the page ranks ~120 symbols including thin listings.
 A raw percentage cannot transfer between them, and neither, it turns out, can an
@@ -43,8 +57,7 @@ from market_data_svc.squeeze.logic import LABEL_K_ATR, LABEL_MIN_MOVE_PCT, Direc
 MAGNITUDE_VERSION = "v1"
 
 #: Pooled excursion as a multiple of the symbol's own label threshold, per
-#: (direction, horizon), as (p25, p50, p75). From ``magnitude.json`` -> pooled ->
-#: ``event_threshold_multiple``. Per-symbol p50 spread, for the record:
+#: (direction, horizon), as (p25, p50, p75). Per-symbol p50 spread, for the record:
 #: short/24h 1.33-1.49, long/24h 1.37-1.45, short/72h 1.47-1.80, long/72h
 #: 1.51-1.80.
 _EVENT_MULTIPLES: dict[tuple[str, int], tuple[float, float, float]] = {
