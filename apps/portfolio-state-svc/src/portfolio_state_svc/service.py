@@ -839,11 +839,9 @@ class PortfolioStateService:
         mirror tables in the ``trading`` schema
         (``trading.paper_balances``, ``trading.paper_positions``)
         in the same transaction. Pre-fix behavior left
-        ``trading.paper_*`` populated after a reset, causing the
-        observed $1.13M discrepancy between ``portfolio.balances``
-        (post-reset $100k) and ``trading.paper_balances`` (pre-reset
-        $1.23M) that triggered the audit. The two schemas are now
-        kept in sync.
+        ``trading.paper_*`` populated after a reset, so
+        ``portfolio.balances`` and ``trading.paper_balances``
+        disagreed. The two schemas are now kept in sync.
 
         Other environments have no trading-schema mirror to clear.
         """

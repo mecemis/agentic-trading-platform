@@ -24,11 +24,9 @@ from platform_models.enums import PromotionStage
 def _strong_evaluation():
     """Build an evaluation report that passes gates for every stage through APPROVED.
 
-    Promotion thresholds tighten sharply as we approach LIVE — the APPROVED
-    stage demands min_net_pnl=2500 and min_expectancy=50 (see
-    ``evaluation_svc.metrics._gate_thresholds``). This fixture produces
-    60 trades with 60% winners at +200 and 40% losers at -100, netting
-    ~4680 PnL after fees and an expectancy of ~80 — enough to clear every
+    Promotion thresholds tighten as we approach LIVE (see
+    ``evaluation_svc.metrics.GATE_TIERS``). This fixture produces 60 trades
+    with 60% winners at +200 and 40% losers at -100 — enough to clear every
     promotion gate including APPROVED.
     """
     trades = [
@@ -51,7 +49,7 @@ def _strong_evaluation():
     # closed when DSR is None (López de Prado §14.7.3 — variance of
     # trial Sharpes is undefined for empty/singleton cohorts). Tight
     # cohort variance keeps DSR > 0.9 so the strategy passes all
-    # stage thresholds, including approved (min_dsr=0.9).
+    # stage thresholds, including approved.
     return evaluate_trades(trades, sr_trials_in_cohort=[0.10, 0.105, 0.11, 0.115, 0.12])
 
 

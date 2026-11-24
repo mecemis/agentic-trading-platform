@@ -184,8 +184,6 @@ def test_opened_at_none_skips_stale_check() -> None:
 # Rule D — cumulative_loss
 # Catches "death by 1000 cuts" patterns where each individual round-trip
 # is small enough to evade Rule B but the sum bleeds material capital.
-# Surfaced 2026-05-02 by example-meanrev-v1: 437 orders in 7 days,
-# cumulative -$7,651, no other rule fired.
 # ---------------------------------------------------------------------------
 
 
@@ -241,12 +239,12 @@ def test_cumulative_loss_above_threshold_triggers() -> None:
         degraded={},
         settings=_settings_with_cum(max_cumulative_loss_usd=1000.0),
         now=_NOW,
-        cumulative_realized_pnl={"example-meanrev-v1": -7651.0},
+        cumulative_realized_pnl={"example-meanrev-v1": -5000.0},
     )
     kinds = [v.violation_kind for v in out]
     assert "cumulative_loss" in kinds
     cum_violation = next(v for v in out if v.violation_kind == "cumulative_loss")
-    assert cum_violation.detail["cumulative_realized_pnl"] == pytest.approx(-7651.0)
+    assert cum_violation.detail["cumulative_realized_pnl"] == pytest.approx(-5000.0)
     assert cum_violation.detail["threshold_usd"] == pytest.approx(-1000.0)
 
 
@@ -346,19 +344,19 @@ def test_cumulative_loss_emits_one_violation_per_open_position() -> None:
 
 @pytest.mark.unit
 def test_windowed_loss_with_anchor_does_not_fire_on_legacy_loss() -> None:
-    """The Day-8 antipattern: legacy loss past threshold + fresh activation.
+    """Legacy loss past the threshold + fresh activation must not fire.
 
-    Pre-PR-#46: cumulative=-1866 → fired Rule D every tick.
-    Post-PR-#46: anchor=-1866 (set on activation) → windowed=0 → no fire.
+    Without the anchor, cumulative=-1500 would fire Rule D every tick. With
+    anchor=-1500 (set on activation) the windowed loss is 0 → no fire.
     """
-    p = _pos(strategy_id="example-tsmom-bnb-v1")
+    p = _pos(strategy_id="example-tsmom-v1")
     out = detect_violations(
         positions=[p],
         degraded={},
         settings=_settings_with_cum(max_cumulative_loss_usd=1000.0),
         now=_NOW,
-        cumulative_realized_pnl={"example-tsmom-bnb-v1": -1866.0},
-        watchdog_pnl_anchors={"example-tsmom-bnb-v1": -1866.0},
+        cumulative_realized_pnl={"example-tsmom-v1": -1500.0},
+        watchdog_pnl_anchors={"example-tsmom-v1": -1500.0},
     )
     kinds = [v.violation_kind for v in out]
     assert "cumulative_loss" not in kinds
@@ -368,22 +366,22 @@ def test_windowed_loss_with_anchor_does_not_fire_on_legacy_loss() -> None:
 def test_windowed_loss_fires_on_post_anchor_accumulation() -> None:
     """Real losses after activation still trip the rule.
 
-    Anchor=-1866 (legacy), cumulative=-2900 → windowed=-1034 → fires.
+    Anchor=-1500 (legacy), cumulative=-2600 → windowed=-1100 → fires.
     """
-    p = _pos(strategy_id="example-tsmom-bnb-v1")
+    p = _pos(strategy_id="example-tsmom-v1")
     out = detect_violations(
         positions=[p],
         degraded={},
         settings=_settings_with_cum(max_cumulative_loss_usd=1000.0),
         now=_NOW,
-        cumulative_realized_pnl={"example-tsmom-bnb-v1": -2900.0},
-        watchdog_pnl_anchors={"example-tsmom-bnb-v1": -1866.0},
+        cumulative_realized_pnl={"example-tsmom-v1": -2600.0},
+        watchdog_pnl_anchors={"example-tsmom-v1": -1500.0},
     )
     kinds = [v.violation_kind for v in out]
     assert "cumulative_loss" in kinds
     cum = next(v for v in out if v.violation_kind == "cumulative_loss")
-    assert cum.detail["watchdog_pnl_anchor"] == pytest.approx(-1866.0)
-    assert cum.detail["windowed_loss"] == pytest.approx(-1034.0)
+    assert cum.detail["watchdog_pnl_anchor"] == pytest.approx(-1500.0)
+    assert cum.detail["windowed_loss"] == pytest.approx(-1100.0)
 
 
 @pytest.mark.unit

@@ -84,7 +84,12 @@ protective exits.
 → shadow → sh_validated → approved`
 
 A stage advances only when `evaluation-svc` reports its gates passed. Reaching
-`approved` additionally needs an operator. The seed catalog
+`approved` additionally needs an operator. Gates come in three tiers
+(`evaluation_svc.metrics.GATE_TIERS`): research stages ask for Sharpe ≥ 0.5
+and PSR ≥ 0.60, forward-test stages for Sharpe ≥ 0.75 and PSR ≥ 0.80, and
+`approved` for Sharpe ≥ 1.0, PSR ≥ 0.95 and DSR ≥ 0.90, with drawdown,
+win-rate, profit-factor and trade-count limits tightening alongside. They
+are generic starting points, not tuned values. The seed catalog
 (`strategy_registry_svc.seed`) holds four textbook examples, all at `proposed`.
 
 Strategy families the engine can run: `momentum`, `mean_reversion`,

@@ -259,10 +259,9 @@ async def test_exchange_position_attributed_to_single_owner_not_replicated(db: A
 async def test_reconcile_writes_position_checkpoint(db: AsyncSession, env: str) -> None:
     """reconcile_to_exchange writes a per-position checkpoint (exchange truth +
     as_of) so an execution-side aggregator anchors to it and replays only newer fills —
-    the fix for the full-history-replay drift (RCA 2026-06-30: SOL history short
-    5.39 vs exchange long 6.89)."""
+    which prevents a full-history replay from overwriting exchange truth."""
     sid = f"example-tsmom-sol-{uuid4().hex[:6]}"
-    await _seed_position(db, env, "SOL-USDT", "short", 5.39, sid)
+    await _seed_position(db, env, "SOL-USDT", "short", 5.0, sid)
     await _seed_balance(db, env, 5000.0)
     await db.commit()
 
@@ -271,7 +270,7 @@ async def test_reconcile_writes_position_checkpoint(db: AsyncSession, env: str) 
         env,
         total_equity=5000.0,
         available_balance=5000.0,
-        exchange_positions=[{"symbol": "SOL-USDT", "side": "long", "quantity": 6.89, "avg_entry_price": 72.69}],
+        exchange_positions=[{"symbol": "SOL-USDT", "side": "long", "quantity": 7.0, "avg_entry_price": 72.69}],
     )
 
     ckpt = (
@@ -284,7 +283,7 @@ async def test_reconcile_writes_position_checkpoint(db: AsyncSession, env: str) 
         )
     ).one()
     assert ckpt.side == "long"
-    assert float(ckpt.quantity) == 6.89
+    assert float(ckpt.quantity) == 7.0
     assert float(ckpt.avg_entry_price) == 72.69
     assert ckpt.source == "reconcile"
     assert ckpt.as_of is not None
@@ -296,7 +295,7 @@ async def test_refresh_checkpoints_writes_periodic(db: AsyncSession, env: str) -
     positions with source='periodic' — called by an exchange reconciler on clean
     cycles so the aggregator replay window stays short."""
     sid = f"example-tsmom-sol-{uuid4().hex[:6]}"
-    await _seed_position(db, env, "SOL-USDT", "long", 6.89, sid)
+    await _seed_position(db, env, "SOL-USDT", "long", 7.0, sid)
     await db.commit()
 
     svc = _make_service()
@@ -313,5 +312,5 @@ async def test_refresh_checkpoints_writes_periodic(db: AsyncSession, env: str) -
         )
     ).one()
     assert ckpt.side == "long"
-    assert float(ckpt.quantity) == 6.89
+    assert float(ckpt.quantity) == 7.0
     assert ckpt.source == "periodic"

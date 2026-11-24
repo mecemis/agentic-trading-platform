@@ -2,7 +2,7 @@
 ``realized_pnl`` on position rows is zeroed alongside the balance
 reset. Pre-fix, realized_pnl survived resets and produced surreal
 state where balance=$100k but summed realized_pnl across positions
-was -$187k (from the 2026-05-08 drift incident).
+was a large loss carried over from before the reset.
 """
 
 from __future__ import annotations

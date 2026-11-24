@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from evaluation_svc.metrics import EvaluationReport, GateResult, check_promotion_gates
+from evaluation_svc.metrics import EvaluationReport, GateResult, _gate_thresholds, check_promotion_gates
 
 
 def _baseline_report(*, dsr: float | None, psr: float | None = 0.99) -> EvaluationReport:
@@ -50,26 +50,26 @@ def _find_gate(gates: list[GateResult], name: str) -> GateResult:
 
 @pytest.mark.unit
 def test_gate_passes_when_dsr_above_threshold() -> None:
-    # backtested gate threshold for min_dsr is 0.50.
     report = _baseline_report(dsr=0.65)
     gates = check_promotion_gates(report, "backtested")
     dsr_gate = _find_gate(gates, "min_dsr")
     assert dsr_gate.passed is True
-    assert dsr_gate.criteria == {"min_dsr": 0.50}
+    assert dsr_gate.criteria == {"min_dsr": _gate_thresholds("backtested")["min_dsr"]}
     assert dsr_gate.actual == {"dsr": 0.65}
     assert dsr_gate.reason is None
 
 
 @pytest.mark.unit
 def test_gate_fails_when_dsr_below_threshold() -> None:
-    # sh_validated gate threshold for min_dsr is 0.90.
-    report = _baseline_report(dsr=0.80)
+    threshold = _gate_thresholds("sh_validated")["min_dsr"]
+    value = round(threshold - 0.1, 2)
+    report = _baseline_report(dsr=value)
     gates = check_promotion_gates(report, "sh_validated")
-    dsr_gate = _find_gate(gates, "min_dsr")
-    assert dsr_gate.passed is False
-    assert dsr_gate.criteria == {"min_dsr": 0.90}
-    assert dsr_gate.actual == {"dsr": 0.80}
-    assert dsr_gate.reason is not None and "0.9" in dsr_gate.reason
+    gate = _find_gate(gates, "min_dsr")
+    assert gate.passed is False
+    assert gate.criteria == {"min_dsr": threshold}
+    assert gate.actual == {"dsr": value}
+    assert gate.reason is not None
 
 
 @pytest.mark.unit
@@ -85,26 +85,16 @@ def test_gate_fails_closed_when_dsr_is_none() -> None:
 
 @pytest.mark.unit
 def test_gate_threshold_scales_per_stage() -> None:
-    """Thresholds tighten as stages advance toward LIVE.
-
-    backtested(0.50) < wf_validated(0.65) < sb_validated(0.80) < sh_validated(0.90).
-    """
-    report = _baseline_report(dsr=0.40)
-    expected = [
-        ("backtested", 0.50),
-        ("wf_validated", 0.65),
-        ("sb_validated", 0.80),
-        ("sh_validated", 0.90),
-        ("approved", 0.90),
-        ("live", 0.90),
-    ]
+    """Each stage reports its ladder threshold, and thresholds never loosen toward LIVE."""
+    report = _baseline_report(dsr=0.0)
     seen = []
-    for stage, threshold in expected:
-        dsr_gate = _find_gate(check_promotion_gates(report, stage), "min_dsr")
-        assert dsr_gate.criteria == {"min_dsr": threshold}, stage
-        seen.append(threshold)
-    # Monotonic non-decreasing.
+    for stage in ("backtested", "wf_validated", "sb_validated", "sh_validated", "approved", "live"):
+        gate = _find_gate(check_promotion_gates(report, stage), "min_dsr")
+        expected = _gate_thresholds(stage)["min_dsr"]
+        assert gate.criteria == {"min_dsr": expected}, stage
+        seen.append(expected)
     assert seen == sorted(seen)
+    assert seen[0] < seen[-1]
 
 
 @pytest.mark.unit
@@ -128,7 +118,6 @@ def test_gate_handles_dsr_field_correctly_with_psr_present() -> None:
     gates = check_promotion_gates(report, "wf_validated")
     psr_gate = _find_gate(gates, "min_psr")
     dsr_gate = _find_gate(gates, "min_dsr")
-    # wf_validated thresholds: min_psr=0.75 (psr=0.85 passes), min_dsr=0.65 (dsr=0.85 passes).
     assert psr_gate.passed is True
     assert dsr_gate.passed is True
     # Ensure the gate gate_names are distinct and don't conflate values.
@@ -139,6 +128,6 @@ def test_gate_handles_dsr_field_correctly_with_psr_present() -> None:
 @pytest.mark.unit
 def test_gate_passes_at_exact_threshold_boundary() -> None:
     """Boundary: dsr == threshold should pass (>=, not >)."""
-    report = _baseline_report(dsr=0.90)
+    report = _baseline_report(dsr=_gate_thresholds("sh_validated")["min_dsr"])
     dsr_gate = _find_gate(check_promotion_gates(report, "sh_validated"), "min_dsr")
     assert dsr_gate.passed is True

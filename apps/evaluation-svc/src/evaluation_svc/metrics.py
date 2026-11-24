@@ -1061,101 +1061,66 @@ def check_live_evidence_gate(
     )
 
 
+#: Promotion gates by lifecycle tier. Generic, textbook-level starting points
+#: (Sharpe 0.5 → 1.0, PSR/DSR per Bailey & López de Prado), not tuned values.
+#: Profit gates only require a non-negative result: dollar targets depend on
+#: account size and belong in an operator's own configuration.
+_RESEARCH_GATES: dict[str, Any] = {
+    "min_trades": 30,
+    "min_sharpe": 0.5,
+    "max_drawdown_pct": 25.0,
+    "min_win_rate": 0.30,
+    "min_profit_factor": 1.0,
+    "min_net_pnl": 0.0,
+    "min_expectancy": 0.0,
+    "min_psr": 0.60,
+    # DSR is stricter than PSR by construction — its benchmark is the expected
+    # MAX Sharpe under H0: SR=0 across N trials, not zero — so its thresholds
+    # sit slightly below PSR's.
+    "min_dsr": 0.50,
+}
+_FORWARD_GATES: dict[str, Any] = {
+    **_RESEARCH_GATES,
+    "min_sharpe": 0.75,
+    "max_drawdown_pct": 20.0,
+    "min_win_rate": 0.35,
+    "min_profit_factor": 1.1,
+    "min_psr": 0.80,
+    "min_dsr": 0.70,
+}
+_PRODUCTION_GATES: dict[str, Any] = {
+    **_FORWARD_GATES,
+    "min_trades": 50,
+    "min_sharpe": 1.0,
+    "max_drawdown_pct": 15.0,
+    "min_win_rate": 0.40,
+    "min_profit_factor": 1.2,
+    "min_psr": 0.95,
+    "min_dsr": 0.90,
+}
+#: Lifecycle stage → gate tier. Unknown stages use the research tier.
+GATE_TIERS: dict[str, dict[str, Any]] = {
+    "backtested": _RESEARCH_GATES,
+    "walk_forward": _RESEARCH_GATES,
+    "wf_validated": _RESEARCH_GATES,
+    "sandbox": _FORWARD_GATES,
+    "sb_validated": _FORWARD_GATES,
+    "shadow": _FORWARD_GATES,
+    "sh_validated": _FORWARD_GATES,
+    "approved": _PRODUCTION_GATES,
+    "live": _PRODUCTION_GATES,
+}
+
+
 def _gate_thresholds(stage: str) -> dict[str, Any]:
-    """Gate thresholds that tighten as stage advances toward live.
+    """Gate thresholds for ``stage``; they tighten as the stage advances.
 
     Profit gates (``min_net_pnl``, ``min_expectancy``, ``min_profit_factor``)
     encode the primary objective — the strategy must actually be profitable.
     Risk gates (``min_sharpe``, ``max_drawdown_pct``, ``min_win_rate``,
-    ``min_trades``) are binding constraints. Both classes of gates tighten
-    as stages advance toward LIVE.
+    ``min_trades``, ``min_psr``, ``min_dsr``) are binding constraints.
     """
-    defaults = {
-        "min_trades": 30,
-        "min_sharpe": 0.5,
-        "max_drawdown_pct": 20.0,
-        "min_win_rate": 0.35,
-        "min_profit_factor": 1.1,
-        "min_net_pnl": 0.0,
-        "min_expectancy": 0.0,
-        "min_psr": 0.95,
-        # DSR is stricter than PSR by construction — its benchmark is
-        # the expected MAX Sharpe under H0: SR=0 across N trials, not
-        # zero. Stage thresholds are slightly looser than PSR for that
-        # reason, but still tighten as stages advance.
-        "min_dsr": 0.90,
-    }
-
-    overrides: dict[str, dict[str, Any]] = {
-        "backtested": {
-            "min_trades": 30,
-            "min_sharpe": 0.5,
-            "max_drawdown_pct": 25.0,
-            "min_win_rate": 0.30,
-            "min_profit_factor": 1.0,
-            "min_net_pnl": 0.0,
-            "min_expectancy": 0.0,
-            "min_psr": 0.60,
-            "min_dsr": 0.50,
-        },
-        "wf_validated": {
-            "min_trades": 50,
-            "min_sharpe": 0.7,
-            "max_drawdown_pct": 20.0,
-            "min_win_rate": 0.35,
-            "min_profit_factor": 1.1,
-            "min_net_pnl": 500.0,
-            "min_expectancy": 10.0,
-            "min_psr": 0.75,
-            "min_dsr": 0.65,
-        },
-        "sb_validated": {
-            "min_trades": 30,
-            "min_sharpe": 0.8,
-            "max_drawdown_pct": 15.0,
-            "min_win_rate": 0.38,
-            "min_profit_factor": 1.2,
-            "min_net_pnl": 1_000.0,
-            "min_expectancy": 25.0,
-            "min_psr": 0.85,
-            "min_dsr": 0.80,
-        },
-        "sh_validated": {
-            "min_trades": 20,
-            "min_sharpe": 0.8,
-            "max_drawdown_pct": 12.0,
-            "min_win_rate": 0.40,
-            "min_profit_factor": 1.2,
-            "min_net_pnl": 1_500.0,
-            "min_expectancy": 50.0,
-            "min_psr": 0.95,
-            "min_dsr": 0.90,
-        },
-        "approved": {
-            "min_trades": 50,
-            "min_sharpe": 1.0,
-            "max_drawdown_pct": 10.0,
-            "min_win_rate": 0.42,
-            "min_profit_factor": 1.3,
-            "min_net_pnl": 2_500.0,
-            "min_expectancy": 50.0,
-            "min_psr": 0.95,
-            "min_dsr": 0.90,
-        },
-        "live": {
-            "min_trades": 50,
-            "min_sharpe": 1.0,
-            "max_drawdown_pct": 10.0,
-            "min_win_rate": 0.42,
-            "min_profit_factor": 1.3,
-            "min_net_pnl": 2_500.0,
-            "min_expectancy": 50.0,
-            "min_psr": 0.95,
-            "min_dsr": 0.90,
-        },
-    }
-
-    return {**defaults, **overrides.get(stage, {})}
+    return dict(GATE_TIERS.get(stage, _RESEARCH_GATES))
 
 
 # ---------------------------------------------------------------------------

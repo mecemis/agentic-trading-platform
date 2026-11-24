@@ -29,10 +29,10 @@ Contract pinned by these tests:
    different position, and the row is merely reused because it is keyed
    per (env, venue, symbol, strategy).
 
-   The cost of the old reading, observed 2026-08-23: an operator placed
-   a manual buy with no protection, the server correctly sent none, and
-   the position came back carrying SL 72219.29 / TP 83622.33 / a 250 bps
-   trailing stop from their previous trade on that pair — with the trail
+   The cost of the old reading: an operator places a manual buy with no
+   protection, the server correctly sends none, and the position comes
+   back carrying the SL / TP / trailing stop from the previous trade on
+   that pair — with the trail
    live and tracking the new position's high-water mark. Silently
    inheriting exits nobody set is worse than the hypothetical wipe.
 """

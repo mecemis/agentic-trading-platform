@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from evaluation_svc.metrics import EvaluationReport, GateResult, check_promotion_gates
+from evaluation_svc.metrics import EvaluationReport, GateResult, _gate_thresholds, check_promotion_gates
 
 
 def _baseline_report(*, psr: float | None) -> EvaluationReport:
@@ -49,26 +49,26 @@ def _find_gate(gates: list[GateResult], name: str) -> GateResult:
 
 @pytest.mark.unit
 def test_min_psr_gate_passes_when_psr_meets_threshold() -> None:
-    # backtested gate threshold for min_psr is 0.60.
     report = _baseline_report(psr=0.65)
     gates = check_promotion_gates(report, "backtested")
     psr_gate = _find_gate(gates, "min_psr")
     assert psr_gate.passed is True
-    assert psr_gate.criteria == {"min_psr": 0.60}
+    assert psr_gate.criteria == {"min_psr": _gate_thresholds("backtested")["min_psr"]}
     assert psr_gate.actual == {"psr": 0.65}
     assert psr_gate.reason is None
 
 
 @pytest.mark.unit
 def test_min_psr_gate_fails_when_psr_below_threshold() -> None:
-    # sh_validated gate threshold for min_psr is 0.95.
-    report = _baseline_report(psr=0.80)
+    threshold = _gate_thresholds("sh_validated")["min_psr"]
+    value = round(threshold - 0.1, 2)
+    report = _baseline_report(psr=value)
     gates = check_promotion_gates(report, "sh_validated")
-    psr_gate = _find_gate(gates, "min_psr")
-    assert psr_gate.passed is False
-    assert psr_gate.criteria == {"min_psr": 0.95}
-    assert psr_gate.actual == {"psr": 0.80}
-    assert psr_gate.reason is not None and "0.95" in psr_gate.reason
+    gate = _find_gate(gates, "min_psr")
+    assert gate.passed is False
+    assert gate.criteria == {"min_psr": threshold}
+    assert gate.actual == {"psr": value}
+    assert gate.reason is not None
 
 
 @pytest.mark.unit
@@ -84,31 +84,21 @@ def test_min_psr_gate_fails_when_psr_is_none() -> None:
 
 @pytest.mark.unit
 def test_min_psr_thresholds_increase_across_stages() -> None:
-    """Thresholds tighten as stages advance toward LIVE.
-
-    backtested(0.60) < wf_validated(0.75) < sb_validated(0.85) < sh_validated(0.95).
-    """
-    report = _baseline_report(psr=0.50)
-    expected = [
-        ("backtested", 0.60),
-        ("wf_validated", 0.75),
-        ("sb_validated", 0.85),
-        ("sh_validated", 0.95),
-        ("approved", 0.95),
-        ("live", 0.95),
-    ]
+    """Each stage reports its ladder threshold, and thresholds never loosen toward LIVE."""
+    report = _baseline_report(psr=0.0)
     seen = []
-    for stage, threshold in expected:
-        psr_gate = _find_gate(check_promotion_gates(report, stage), "min_psr")
-        assert psr_gate.criteria == {"min_psr": threshold}, stage
-        seen.append(threshold)
-    # Monotonic non-decreasing.
+    for stage in ("backtested", "wf_validated", "sb_validated", "sh_validated", "approved", "live"):
+        gate = _find_gate(check_promotion_gates(report, stage), "min_psr")
+        expected = _gate_thresholds(stage)["min_psr"]
+        assert gate.criteria == {"min_psr": expected}, stage
+        seen.append(expected)
     assert seen == sorted(seen)
+    assert seen[0] < seen[-1]
 
 
 @pytest.mark.unit
 def test_min_psr_gate_passes_at_exact_threshold_boundary() -> None:
     """Boundary check: psr == threshold should pass (>=, not >)."""
-    report = _baseline_report(psr=0.95)
+    report = _baseline_report(psr=_gate_thresholds("sh_validated")["min_psr"])
     psr_gate = _find_gate(check_promotion_gates(report, "sh_validated"), "min_psr")
     assert psr_gate.passed is True
