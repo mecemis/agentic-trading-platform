@@ -50,7 +50,7 @@ def _rejected_event(created_at: datetime) -> SimpleNamespace:
             "symbol": "BTC-USDT",
             "direction": "long",
             "intent_id": "intent-r1",
-            "strategy_id": "funding-arb-btc-v1",
+            "strategy_id": "example-momentum-v1",
             "rejected_at": "2026-07-01T11:00:00Z",
             "rejection_reason": "Risk engine rejected: max_exposure",
             "risk_checks_failed": ["max_exposure"],
@@ -121,7 +121,7 @@ def test_intents_contract_and_ascending_order(client: TestClient) -> None:
     assert first["verdict"] == "rejected"
     assert datetime.fromisoformat(first["created_at"].replace("Z", "+00:00")) == T0 - timedelta(hours=1)
     assert first["direction"] == "long"
-    assert first["strategy_id"] == "funding-arb-btc-v1"
+    assert first["strategy_id"] == "example-momentum-v1"
     assert first["reason"] == "Risk engine rejected: max_exposure"
     assert first["quantity"] is None
     assert first["intent_id"] == "intent-r1"

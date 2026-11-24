@@ -15,6 +15,15 @@ from strategy_registry_svc.service import (
     StrategyRegistryService,
 )
 
+from platform_risk.buckets import FAMILY_TO_BUCKET
+
+
+@pytest.fixture(autouse=True)
+def _dynamic_family(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No shipped family is high-turnover, so register one for the dynamic-bucket tests."""
+    monkeypatch.setitem(FAMILY_TO_BUCKET, "scalping", "dynamic")
+
+
 # ---------------------------------------------------------------------------
 # Helpers — reuse the _FakeStrategy pattern from test_bucket_cap_enforcement
 # ---------------------------------------------------------------------------
@@ -56,7 +65,7 @@ async def test_bucket_utilisation_active_only() -> None:
     svc = _make_service_with_strategies(
         [
             _FakeStrategy("a", "tsmom", 30.0, True),
-            _FakeStrategy("b", "funding_arb", 20.0, True),
+            _FakeStrategy("b", "momentum", 20.0, True),
             _FakeStrategy("c", "tsmom", 50.0, False),  # inactive — should not count
         ]
     )
@@ -71,7 +80,7 @@ async def test_bucket_utilisation_dynamic_bucket() -> None:
     svc = _make_service_with_strategies(
         [
             _FakeStrategy("a", "tsmom", 40.0, True),
-            _FakeStrategy("b", "order_imbalance", 25.0, True),
+            _FakeStrategy("b", "scalping", 25.0, True),
         ]
     )
     util = await svc.bucket_utilisation()
@@ -99,7 +108,7 @@ async def test_update_bucket_gauge_sets_prometheus_values() -> None:
     svc = _make_service_with_strategies(
         [
             _FakeStrategy("a", "tsmom", 45.0, True),
-            _FakeStrategy("b", "order_imbalance", 20.0, True),
+            _FakeStrategy("b", "scalping", 20.0, True),
         ]
     )
 

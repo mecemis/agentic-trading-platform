@@ -4,8 +4,7 @@ Aggregates the strategy registry into a picker the dashboard can group by
 lifecycle status, WITHOUT hiding dead strategies: killed/retired ones stay
 selectable and carry a "why" so the operator knows what they're re-running.
 
-``backtestable`` reflects whether the engine can actually run the family with
-candles (``order_imbalance`` needs L2 LOB, so it's excluded).
+``backtestable`` reflects whether the engine can actually run the family.
 
 The label/why helpers are pure and unit-tested; ``fetch_catalog`` pages the
 registry over HTTP and maps each row.
@@ -17,16 +16,7 @@ from typing import Any
 
 import httpx
 
-from backtest_engine_svc.runner import (
-    FUNDING_ARB_FAMILY,
-    LIQUIDATION_CASCADE_FAMILY,
-    ORDER_IMBALANCE_FAMILY,
-    PAIRS_TRADING_FAMILY,
-    PERP_SPOT_BASIS_FAMILY,
-    TSMOM_FAMILY,
-    VOL_EXPANSION_BREAKOUT_FAMILY,
-    VOLUME_SPIKE_CONTINUATION_FAMILY,
-)
+from backtest_engine_svc.runner import PAIRS_TRADING_FAMILY, TSMOM_FAMILY
 
 try:  # the generic per-bar families the engine can dispatch
     from platform_strategies.evaluators import EVALUATOR_REGISTRY
@@ -35,21 +25,10 @@ try:  # the generic per-bar families the engine can dispatch
 except Exception:  # pragma: no cover - defensive; registry import is normally fine
     _GENERIC_FAMILIES = frozenset()
 
-_DEDICATED_FAMILIES: frozenset[str] = frozenset(
-    {
-        PAIRS_TRADING_FAMILY,
-        TSMOM_FAMILY,
-        FUNDING_ARB_FAMILY,
-        LIQUIDATION_CASCADE_FAMILY,
-        PERP_SPOT_BASIS_FAMILY,
-        VOL_EXPANSION_BREAKOUT_FAMILY,
-        VOLUME_SPIKE_CONTINUATION_FAMILY,
-    }
-)
+_DEDICATED_FAMILIES: frozenset[str] = frozenset({PAIRS_TRADING_FAMILY, TSMOM_FAMILY})
 
-#: Families the engine can backtest from OHLCV candles. order_imbalance needs
-#: L2 LOB snapshots, not candles, so it is intentionally excluded.
-BACKTESTABLE_FAMILIES: frozenset[str] = (_DEDICATED_FAMILIES | _GENERIC_FAMILIES) - {ORDER_IMBALANCE_FAMILY}
+#: Families the engine can backtest from OHLCV candles.
+BACKTESTABLE_FAMILIES: frozenset[str] = _DEDICATED_FAMILIES | _GENERIC_FAMILIES
 
 _PAPER_STAGES = frozenset({"backtested", "walk_forward", "wf_validated", "sandbox", "sb_validated"})
 _SHADOW_STAGES = frozenset({"shadow", "sh_validated"})

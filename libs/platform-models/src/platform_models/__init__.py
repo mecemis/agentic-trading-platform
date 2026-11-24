@@ -26,16 +26,6 @@ from platform_models.exchange import (
     OrderResult,
     Position,
 )
-from platform_models.funding_gap import (  # noqa: E402,F401
-    BASE_APY_2026Q2,
-    GAP_SIGMA_2026Q2,
-    USDT_APY_2026Q2,
-    GapStats,
-    compute_gap,
-    compute_gap_stats,
-    fair_funding_carry,
-    r_per_8h,
-)
 from platform_models.market_calendar import (
     EQUITY_EXCHANGES,
     NATIVE_DAILY_EXCHANGES,

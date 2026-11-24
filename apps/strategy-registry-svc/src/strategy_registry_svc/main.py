@@ -22,9 +22,8 @@ async def _audit_bucket_caps_on_startup() -> None:
     """Startup-time bucket-cap audit.
 
     Sums active strategies per bucket and emits a structured WARNING for any
-    bucket that already exceeds its cap. This catches the class of drift that
-    produced the funding_arb 602% → 140% cap miss documented in
-    docs/runbooks/2026-05-19-b11-promotion-playbook.md.
+    bucket that already exceeds its cap, for example after allocations were
+    edited directly in the database.
 
     Does NOT crash the service — the existing drift pre-dates enforcement and
     operators need the service running to apply the fix. The warning is loud

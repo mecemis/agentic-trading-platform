@@ -1,7 +1,6 @@
-"""Tests for the /walk-forward endpoint, focused on the funding_rates
-and partner_candles pass-through added so that funding_arb and
-pairs_trading families can be walk-forward-validated through the same
-HTTP surface as candle-only families.
+"""Tests for the /walk-forward endpoint, focused on the partner_candles
+pass-through that lets pairs_trading be walk-forward-validated through the
+same HTTP surface as candle-only families.
 
 Why this exists separately from ``test_runner.py``: the runner-level
 tests cover ``run_walk_forward`` directly. These tests cover the HTTP
@@ -52,25 +51,6 @@ def _ramp_candles(n: int, *, start_price: float = 100.0) -> list[dict[str, objec
 
 
 @pytest.mark.unit
-def test_walk_forward_funding_arb_rejects_missing_funding_rates(client: TestClient) -> None:
-    """The endpoint must surface a 400 when a funding_arb request omits
-    funding_rates — symmetrical to the /run endpoint's validation."""
-    payload: dict[str, object] = {
-        "strategy_family": "funding_arb",
-        "symbol": "BTC-USDT",
-        "candles": _ramp_candles(200),
-        # NB: no funding_rates
-    }
-    resp = client.post(
-        "/api/v1/backtest/walk-forward",
-        json=payload,
-        headers=bearer(subject="analyst", roles=[Role.ANALYST]),
-    )
-    assert resp.status_code == 400, resp.text
-    assert "funding_rates" in resp.json()["detail"]
-
-
-@pytest.mark.unit
 def test_walk_forward_pairs_trading_rejects_missing_partner_candles(client: TestClient) -> None:
     payload: dict[str, object] = {
         "strategy_family": "pairs_trading",
@@ -104,35 +84,6 @@ def test_walk_forward_pairs_trading_requires_partner_symbol_param(client: TestCl
     )
     assert resp.status_code == 400, resp.text
     assert "partner_symbol" in resp.json()["detail"]
-
-
-@pytest.mark.unit
-def test_walk_forward_funding_arb_runs_with_filtered_rates(client: TestClient) -> None:
-    """End-to-end: a funding_arb request with funding_rates produces a
-    valid summary response. Funding events are filtered per window by
-    the runner."""
-    candles = _ramp_candles(300)
-    funding_rates = [
-        {"funding_time": candles[i]["timestamp"], "funding_rate": 0.0002 if i % 16 == 0 else -0.0002}
-        for i in range(0, 300, 8)
-    ]
-    payload: dict[str, object] = {
-        "strategy_family": "funding_arb",
-        "symbol": "BTC-USDT",
-        "candles": candles,
-        "funding_rates": funding_rates,
-        "strategy_params": {"rate_threshold_bps": 0.5, "hold_hours": 8},
-        "n_windows": 3,
-    }
-    resp = client.post(
-        "/api/v1/backtest/walk-forward",
-        json=payload,
-        headers=bearer(subject="analyst", roles=[Role.ANALYST]),
-    )
-    assert resp.status_code == 200, resp.text
-    body = resp.json()
-    assert body["n_windows"] == 3
-    assert 0.0 <= body["consistency_score"] <= 1.0
 
 
 @pytest.mark.unit

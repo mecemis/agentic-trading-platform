@@ -46,10 +46,9 @@ class MarketDataSettings(PlatformSettings):
 
     # --- Funding rate ingestion ---
     # Continuous polling of Binance ``/fapi/v1/fundingRate`` for the
-    # latest event per tracked symbol. The funding-arb strategy family
-    # needs ``market_data.funding_rates`` to stay current with live
-    # events (every 8h on Binance USDT-M). 5min default keeps DB lag
-    # well below the 8h decision cadence.
+    # latest event per tracked symbol, so ``market_data.funding_rates``
+    # (used by paper funding settlement and the analysis pages) stays
+    # current. The 5 min default keeps lag well below the 8h cadence.
     funding_rate_ingestion_enabled: bool = True
     funding_rate_poll_interval_s: float = 300.0
     funding_rate_symbols: list[str] = [

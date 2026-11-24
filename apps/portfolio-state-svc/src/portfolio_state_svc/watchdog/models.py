@@ -38,10 +38,9 @@ class OpenPositionView:
     #
     # The ``barrier_breach`` rule reads this; NULL rows are skipped.
     barrier_state: dict[str, Any] | None = None
-    # Trailing-stop state captured at position open (Phase 2 of order-management
-    # architecture, migration 0022). NULL for positions opened by strategies
-    # whose ``exit_method`` doesn't use trailing (e.g. funding_arb, mean_rev) and
-    # for legacy positions opened before the column existed.
+    # Trailing-stop state captured at position open. NULL for positions opened
+    # by strategies whose ``exit_method`` doesn't use trailing (e.g. mean
+    # reversion).
     #
     # Schema: {high_water_mark: str, trail_atr_mult: float, current_trail_price: str,
     #          activated_at_iso: str}

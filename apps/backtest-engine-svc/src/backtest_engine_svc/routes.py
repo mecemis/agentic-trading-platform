@@ -46,24 +46,11 @@ class BacktestRequest(BaseModel):
     partner_candles: list[dict[str, Any]] | None = Field(
         default=None,
         description=(
-            "Second-leg candles for dual-symbol strategies. For "
-            "'pairs_trading' this is the x series; for 'perp_spot_basis' "
-            "this is the SPOT leg candles. Required iff strategy_family "
-            "in {'pairs_trading', 'perp_spot_basis'}; ignored for "
-            "single-symbol families."
+            "Second-leg candles for 'pairs_trading' (the x series). Required "
+            "for that family; ignored for single-symbol families."
         ),
     )
-    funding_rates: list[dict[str, Any]] | None = Field(
-        default=None,
-        description=(
-            "Funding rate events for funding-rate-aware families "
-            "(funding_arb, liquidation_cascade). Each dict must carry "
-            "'funding_time' (ISO 8601) and 'funding_rate' (numeric). "
-            "Required iff strategy_family in {'funding_arb', "
-            "'liquidation_cascade'}; ignored for other families."
-        ),
-    )
-    # Tier 1 regime gating (PR #53). Same shape as the matching fields
+    # Regime gating. Same shape as the matching fields
     # on WalkForwardRequest. When both fields are set, the runner only
     # evaluates strategy signals on bars whose regime is in the filter
     # set. ``regime_history`` must be index-parallel to ``candles``
@@ -88,17 +75,11 @@ class WalkForwardRequest(BaseModel):
     fee_rate_bps: float = Field(default=10.0, ge=0)
     n_windows: int = Field(default=5, ge=2, le=20)
     train_pct: float = Field(default=0.70, gt=0.5, lt=0.95)
-    # Same shape as ``BacktestRequest.partner_candles`` /
-    # ``BacktestRequest.funding_rates``. Required iff the strategy family
-    # is ``pairs_trading`` (partner_candles) or in
-    # {``funding_arb``, ``liquidation_cascade``} (funding_rates); ignored
-    # otherwise. The runner slices these per-window:
-    # partner_candles by index (parallel-aligned to ``candles``),
-    # funding_rates by ``funding_time`` falling in the window's candle
-    # timestamp range.
+    # Same shape as ``BacktestRequest.partner_candles``; required for
+    # ``pairs_trading`` and sliced per window by index (parallel-aligned
+    # to ``candles``).
     partner_candles: list[dict[str, Any]] | None = Field(default=None)
-    funding_rates: list[dict[str, Any]] | None = Field(default=None)
-    # Tier 1 regime gating (PR #51). When both fields are set, the
+    # Regime gating. When both fields are set, the
     # simulator only evaluates signals on bars whose regime is in the
     # filter set. ``regime_history`` must be index-parallel to ``candles``
     # (length-equal). The runner slices it per window like
@@ -233,23 +214,6 @@ def build_router(*, jwt_settings: JWTSettings, auth_required: bool = True) -> AP
                 )
             partner = _parse_candles(request.partner_candles)
 
-        if request.strategy_family == "perp_spot_basis":
-            if request.partner_candles is None:
-                raise HTTPException(
-                    status_code=400,
-                    detail="perp_spot_basis requires partner_candles (the spot leg)",
-                )
-            partner = _parse_candles(request.partner_candles)
-
-        funding: list[dict[str, Any]] | None = None
-        if request.strategy_family in ("funding_arb", "liquidation_cascade"):
-            if request.funding_rates is None:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"{request.strategy_family} requires funding_rates",
-                )
-            funding = request.funding_rates
-
         # Tier 1 regime gating: same travel-together + length validation
         # as the walk-forward endpoint. The 400-class check runs here so
         # the operator gets a clean error message rather than a 500
@@ -275,7 +239,6 @@ def build_router(*, jwt_settings: JWTSettings, auth_required: bool = True) -> AP
                 candles,
                 config,
                 partner_candles=partner,
-                funding_rates=funding,
                 regime_history=request.regime_history,
                 regime_filter=regime_filter_set,
             )
@@ -348,23 +311,6 @@ def build_router(*, jwt_settings: JWTSettings, auth_required: bool = True) -> AP
                 )
             partner = _parse_candles(request.partner_candles)
 
-        if request.strategy_family == "perp_spot_basis":
-            if request.partner_candles is None:
-                raise HTTPException(
-                    status_code=400,
-                    detail="perp_spot_basis walk-forward requires partner_candles (the spot leg)",
-                )
-            partner = _parse_candles(request.partner_candles)
-
-        funding: list[dict[str, Any]] | None = None
-        if request.strategy_family in ("funding_arb", "liquidation_cascade"):
-            if request.funding_rates is None:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"{request.strategy_family} walk-forward requires funding_rates",
-                )
-            funding = request.funding_rates
-
         # Tier 1 regime gating: the two fields must travel together,
         # and ``regime_history`` length must match ``candles`` length.
         # The 400-class validation runs here so the operator gets a
@@ -392,7 +338,6 @@ def build_router(*, jwt_settings: JWTSettings, auth_required: bool = True) -> AP
                 n_windows=request.n_windows,
                 train_pct=request.train_pct,
                 partner_candles=partner,
-                funding_rates=funding,
                 regime_history=request.regime_history,
                 regime_filter=regime_filter_set,
             )

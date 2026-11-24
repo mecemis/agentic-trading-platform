@@ -5,6 +5,8 @@ Pins the family → bucket mapping + utilization math + cap-check semantics.
 
 from __future__ import annotations
 
+import pytest
+
 from platform_risk.buckets import (
     DEFAULT_BUCKET_CAPS,
     FAMILY_TO_BUCKET,
@@ -16,19 +18,26 @@ from platform_risk.buckets import (
 )
 
 
+@pytest.fixture(autouse=True)
+def _dynamic_family(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No shipped family is high-turnover, so register one for the dynamic-bucket tests."""
+    monkeypatch.setitem(FAMILY_TO_BUCKET, "scalping", "dynamic")
+
+
 class TestFamilyMapping:
     def test_tsmom_is_conservative(self) -> None:
         assert get_bucket("tsmom") == "conservative"
         assert is_conservative("tsmom") is True
         assert is_dynamic("tsmom") is False
 
-    def test_funding_arb_is_conservative(self) -> None:
-        assert get_bucket("funding_arb") == "conservative"
+    def test_every_shipped_family_is_conservative(self) -> None:
+        for family in ("momentum", "mean_reversion", "breakout", "trend_following", "pairs_trading"):
+            assert get_bucket(family) == "conservative"
 
-    def test_order_imbalance_is_dynamic(self) -> None:
-        assert get_bucket("order_imbalance") == "dynamic"
-        assert is_dynamic("order_imbalance") is True
-        assert is_conservative("order_imbalance") is False
+    def test_registered_high_turnover_family_is_dynamic(self) -> None:
+        assert get_bucket("scalping") == "dynamic"
+        assert is_dynamic("scalping") is True
+        assert is_conservative("scalping") is False
 
     def test_unmapped_family_defaults_to_conservative(self) -> None:
         # Safer to under-utilise dynamic than mis-classify a new family
@@ -59,7 +68,7 @@ class TestComputeBucketUtilization:
     def test_inactive_strategies_excluded(self) -> None:
         strategies = [
             {"family": "tsmom", "max_allocation_pct": 10.0, "is_active": False},
-            {"family": "funding_arb", "max_allocation_pct": 15.0, "is_active": True},
+            {"family": "momentum", "max_allocation_pct": 15.0, "is_active": True},
         ]
         util = compute_bucket_utilization(strategies)
         assert util["conservative"]["utilization_pct"] == 15.0
@@ -67,8 +76,8 @@ class TestComputeBucketUtilization:
     def test_mixed_buckets(self) -> None:
         strategies = [
             {"family": "tsmom", "max_allocation_pct": 10.0, "is_active": True},
-            {"family": "funding_arb", "max_allocation_pct": 20.0, "is_active": True},
-            {"family": "order_imbalance", "max_allocation_pct": 5.0, "is_active": True},
+            {"family": "momentum", "max_allocation_pct": 20.0, "is_active": True},
+            {"family": "scalping", "max_allocation_pct": 5.0, "is_active": True},
         ]
         util = compute_bucket_utilization(strategies)
         assert util["conservative"]["utilization_pct"] == 30.0
@@ -81,7 +90,7 @@ class TestComputeBucketUtilization:
     def test_over_cap_flagged(self) -> None:
         strategies = [
             {"family": "tsmom", "max_allocation_pct": 50.0, "is_active": True},
-            {"family": "funding_arb", "max_allocation_pct": 30.0, "is_active": True},
+            {"family": "momentum", "max_allocation_pct": 30.0, "is_active": True},
             # 80% > 70% conservative cap
         ]
         util = compute_bucket_utilization(strategies)
@@ -110,7 +119,7 @@ class TestCheckBucketCapForNewAllocation:
         ]
         # Adding 10% conservative → 40% total, well under 70% cap
         allowed, reason = check_bucket_cap_for_new_allocation(
-            family="funding_arb",
+            family="momentum",
             proposed_allocation_pct=10.0,
             current_strategies=current,
         )
@@ -123,7 +132,7 @@ class TestCheckBucketCapForNewAllocation:
         ]
         # Adding 10% conservative → 75% total, over 70% cap
         allowed, reason = check_bucket_cap_for_new_allocation(
-            family="funding_arb",
+            family="momentum",
             proposed_allocation_pct=10.0,
             current_strategies=current,
         )
@@ -139,7 +148,7 @@ class TestCheckBucketCapForNewAllocation:
             # Conservative is exactly at cap; dynamic still has full 30%
         ]
         allowed, reason = check_bucket_cap_for_new_allocation(
-            family="order_imbalance",
+            family="scalping",
             proposed_allocation_pct=25.0,
             current_strategies=current,
         )
@@ -147,10 +156,10 @@ class TestCheckBucketCapForNewAllocation:
 
     def test_dynamic_over_its_own_cap(self) -> None:
         current = [
-            {"family": "order_imbalance", "max_allocation_pct": 20.0, "is_active": True},
+            {"family": "scalping", "max_allocation_pct": 20.0, "is_active": True},
         ]
         allowed, reason = check_bucket_cap_for_new_allocation(
-            family="order_imbalance",
+            family="scalping",
             proposed_allocation_pct=15.0,
             current_strategies=current,
         )
@@ -165,7 +174,7 @@ class TestCheckBucketCapForNewAllocation:
             # 60% inactive, so bucket is at 0%
         ]
         allowed, _ = check_bucket_cap_for_new_allocation(
-            family="funding_arb",
+            family="momentum",
             proposed_allocation_pct=50.0,
             current_strategies=current,
         )

@@ -1,5 +1,4 @@
-"""Unit tests for the Phase 4 bucket-cap enforcement on strategy
-create/update (2026-05-15).
+"""Unit tests for the bucket-cap enforcement on strategy create/update.
 
 Pins the contract:
 * create_strategy raises BucketCapExceededError if the new strategy's
@@ -24,6 +23,15 @@ from strategy_registry_svc.service import (
     BucketCapExceededError,
     StrategyRegistryService,
 )
+
+from platform_risk.buckets import FAMILY_TO_BUCKET
+
+
+@pytest.fixture(autouse=True)
+def _dynamic_family(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No shipped family is high-turnover, so register one for the dynamic-bucket tests."""
+    monkeypatch.setitem(FAMILY_TO_BUCKET, "scalping", "dynamic")
+
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -74,7 +82,7 @@ async def test_check_bucket_cap_passes_under_limit() -> None:
         ]
     )
     # 10% more conservative — under 70% cap
-    await svc._check_bucket_cap(family="funding_arb", proposed_allocation_pct=10.0)
+    await svc._check_bucket_cap(family="momentum", proposed_allocation_pct=10.0)
     # No exception → pass
 
 
@@ -87,7 +95,7 @@ async def test_check_bucket_cap_rejects_over_limit() -> None:
         ]
     )
     with pytest.raises(BucketCapExceededError) as exc_info:
-        await svc._check_bucket_cap(family="funding_arb", proposed_allocation_pct=50.0)
+        await svc._check_bucket_cap(family="momentum", proposed_allocation_pct=50.0)
     e = exc_info.value
     assert e.bucket == "conservative"
     assert e.cap_pct == 70.0
@@ -103,7 +111,7 @@ async def test_check_bucket_cap_dynamic_bucket_independent() -> None:
         ]
     )
     # 25% dynamic — under 30% cap; should pass
-    await svc._check_bucket_cap(family="order_imbalance", proposed_allocation_pct=25.0)
+    await svc._check_bucket_cap(family="scalping", proposed_allocation_pct=25.0)
 
 
 @pytest.mark.asyncio
@@ -129,7 +137,7 @@ async def test_check_bucket_cap_inactive_strategies_dont_count() -> None:
     svc = _make_service_with_strategies(
         [
             _FakeStrategy("a", "tsmom", 60.0, True),
-            _FakeStrategy("b", "funding_arb", 30.0, False),  # inactive
+            _FakeStrategy("b", "momentum", 30.0, False),  # inactive
         ]
     )
     # The MagicMock filter only returns active=true rows in real query,
@@ -144,10 +152,10 @@ async def test_check_bucket_cap_default_caps() -> None:
     """Default caps are 70/30 (matching DEFAULT_BUCKET_CAPS)."""
     svc = _make_service_with_strategies([])
     # 30% dynamic = exactly at cap → still allowed (only strictly > is rejected)
-    await svc._check_bucket_cap(family="order_imbalance", proposed_allocation_pct=30.0)
+    await svc._check_bucket_cap(family="scalping", proposed_allocation_pct=30.0)
     # 30.001% dynamic > 30% cap → rejected
     with pytest.raises(BucketCapExceededError):
-        await svc._check_bucket_cap(family="order_imbalance", proposed_allocation_pct=30.001)
+        await svc._check_bucket_cap(family="scalping", proposed_allocation_pct=30.001)
 
 
 @pytest.mark.asyncio
@@ -173,7 +181,7 @@ async def test_bucket_cap_exceeded_error_carries_full_context() -> None:
         ]
     )
     with pytest.raises(BucketCapExceededError) as exc_info:
-        await svc._check_bucket_cap(family="funding_arb", proposed_allocation_pct=10.0)
+        await svc._check_bucket_cap(family="momentum", proposed_allocation_pct=10.0)
     e = exc_info.value
     # Bucket name accessible
     assert e.bucket == "conservative"
@@ -197,9 +205,8 @@ async def test_bucket_cap_exceeded_error_carries_full_context() -> None:
 #   effective_after  = new_alloc  if will be active    else 0
 #   cap check runs ONLY if effective_after > effective_before
 #
-# This is the fix for the 2026-05-19 funding_arb drift incident where
-# strategies registered pre-cap-era at 200% needed to be reduced to 30%
-# but the UPDATE-time cap check blocked the reduction.
+# So a strategy that is already over its bucket's cap can always be
+# reduced; only changes that add to utilization are checked.
 
 
 class _FakeSession:
@@ -277,7 +284,7 @@ async def test_update_increasing_active_allocation_enforces_cap() -> None:
     # Bucket at 65 (one other strategy). Raising 'a' from 0 (well, 'a' isn't in others)
     # to 10 would add 10 → 75 > 70 cap.
     other = _FakeStrategy("other", "tsmom", 65.0, True)
-    strategy = _FakeStrategy("a", "funding_arb", 5.0, True)
+    strategy = _FakeStrategy("a", "momentum", 5.0, True)
     svc = _make_update_svc(strategy, [other, strategy])
 
     from strategy_registry_svc.schemas import StrategyUpdate
@@ -314,7 +321,7 @@ async def test_update_reactivation_at_same_value_skips_cap_check() -> None:
     the cap check RUNS — but it should PASS if the bucket has room.
     """
     # Bucket is empty (no other active strategies). Re-activate at 30% — fits under 70% cap.
-    strategy = _FakeStrategy("a", "funding_arb", 30.0, False)
+    strategy = _FakeStrategy("a", "momentum", 30.0, False)
     svc = _make_update_svc(strategy, [strategy])
 
     from strategy_registry_svc.schemas import StrategyUpdate
@@ -332,7 +339,7 @@ async def test_update_reactivation_blocked_when_bucket_full() -> None:
     already (from other active strategies) would produce 65+10=75 > 70 cap.
     """
     other = _FakeStrategy("other", "tsmom", 65.0, True)
-    strategy = _FakeStrategy("a", "funding_arb", 10.0, False)  # inactive
+    strategy = _FakeStrategy("a", "momentum", 10.0, False)  # inactive
     svc = _make_update_svc(strategy, [other, strategy])
 
     from strategy_registry_svc.schemas import StrategyUpdate

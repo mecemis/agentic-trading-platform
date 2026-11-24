@@ -361,7 +361,7 @@ def test_params_defaults_match_moskowitz_pedersen() -> None:
 
 
 # ---------------------------------------------------------------------------
-# regime_filter (Tier 1 chunk 2, PR #50) — same shape as PR #49 for funding_arb
+# regime_filter
 # ---------------------------------------------------------------------------
 
 

@@ -800,9 +800,7 @@ strategy_daily_drawdown_breach_total = Counter(
 #
 # The startup-time bucket audit (strategy_registry_svc.main) also uses this
 # gauge — it sets the initial value during lifespan startup and logs a WARNING
-# for any bucket that is already over its cap at service start. This catches
-# the class of drift that produced the funding_arb 602% → 140% cap miss
-# documented in docs/runbooks/2026-05-19-b11-promotion-playbook.md.
+# for any bucket that is already over its cap at service start.
 #
 # Alerting recipe:
 #   alert: BucketCapExceeded

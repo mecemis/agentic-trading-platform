@@ -1,4 +1,4 @@
-"""Fetch OHLCV candles + funding events from market_data.* for backtest input.
+"""Fetch OHLCV candles from market_data.* for backtest input.
 
 Canonical DB→engine loader (lifted from learning-agent so there is one copy).
 The autonomous loop and the operator backtest worker both use this, preserving
@@ -271,74 +271,6 @@ async def fetch_candles_range_with_fallback(
     if len(aggregated) > len(native):
         return aggregated, source
     return native, None
-
-
-_FUNDING_RATES_SQL = text(
-    """
-    SELECT funding_time, funding_rate, mark_price
-    FROM market_data.funding_rates
-    WHERE symbol = :symbol
-      AND funding_time >= :period_start
-      AND funding_time <= :period_end
-    ORDER BY funding_time ASC
-    """
-)
-
-
-async def fetch_funding_rates(
-    db: AsyncSession,
-    *,
-    symbol: str,
-    lookback_days: int,
-    now: datetime,
-) -> list[dict[str, Any]]:
-    """Return funding-rate events shaped for ``BacktestRequest.funding_rates``.
-
-    Output keys per dict:
-
-    * ``funding_time`` — ISO 8601 string (UTC).
-    * ``funding_rate`` — float, the rate paid for the 8h period
-      beginning at ``funding_time``.
-    * ``mark_price`` — float or ``None`` (Binance backfill leaves
-      ``index_price`` and sometimes ``mark_price`` NULL).
-    """
-    period_start = now - timedelta(days=lookback_days)
-    return await _run_funding_query(db, symbol=symbol, period_start=period_start, period_end=now)
-
-
-async def fetch_funding_rates_range(
-    db: AsyncSession,
-    *,
-    symbol: str,
-    start: datetime,
-    end: datetime,
-) -> list[dict[str, Any]]:
-    """Explicit-range funding fetch for operator backtests."""
-    return await _run_funding_query(db, symbol=symbol, period_start=start, period_end=end)
-
-
-async def _run_funding_query(
-    db: AsyncSession,
-    *,
-    symbol: str,
-    period_start: datetime,
-    period_end: datetime,
-) -> list[dict[str, Any]]:
-    rows = await db.execute(
-        _FUNDING_RATES_SQL,
-        {"symbol": symbol, "period_start": period_start, "period_end": period_end},
-    )
-    out: list[dict[str, Any]] = []
-    for r in rows:
-        out.append(
-            {
-                "funding_time": r.funding_time.isoformat(),
-                "funding_rate": float(r.funding_rate),
-                "mark_price": float(r.mark_price) if r.mark_price is not None else None,
-            }
-        )
-    out.sort(key=lambda e: e["funding_time"])
-    return out
 
 
 def session_lookback_start(exchange: str, *, sessions: int, now: datetime) -> datetime:

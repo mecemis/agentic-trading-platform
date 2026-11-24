@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from platform_security import JWTSettings
 
 from backtest_engine_svc.config import BacktestEngineSettings
-from backtest_engine_svc.data.loader import fetch_candles_range_with_fallback, fetch_funding_rates_range
+from backtest_engine_svc.data.loader import fetch_candles_range_with_fallback
 from backtest_engine_svc.jobs.ops_routes import init_backtest_ops_routes
 from backtest_engine_svc.jobs.ops_routes import router as backtest_ops_router
 from backtest_engine_svc.jobs.service import BacktestCaps, BacktestService, resolve_git_sha
@@ -50,10 +50,6 @@ async def lifespan(app: FastAPI):
                     db, symbol=symbol, interval=interval, start=start, end=end, exchange=exchange
                 )
 
-        async def load_funding(*, symbol, start, end):
-            async with get_session() as db:
-                return await fetch_funding_rates_range(db, symbol=symbol, start=start, end=end)
-
         service = BacktestService(
             session_factory=get_session,
             http_client=http_client,
@@ -71,7 +67,6 @@ async def lifespan(app: FastAPI):
             session_factory=get_session,
             clock=get_clock(),
             load_candles=load_candles,
-            load_funding=load_funding,
             max_concurrent_jobs=cfg.ops_max_concurrent_backtests,
             poll_interval_s=cfg.ops_backtest_poll_interval_s,
             lease_seconds=cfg.ops_backtest_lease_seconds,

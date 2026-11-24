@@ -115,7 +115,7 @@ class SignalIntentCreatedPayload(BaseModel):
     # when SL hits, TP hits, or max-holding bars are exceeded.
     #
     # ``None`` for strategies without triple-barrier exits (most
-    # funding_arb, mean_rev, tsmom, etc.) — backward compatible: the
+    # mean reversion, tsmom, etc.) — backward compatible: the
     # Day-4 watchdog rule explicitly skips ``None`` payloads.
     #
     # Schema:

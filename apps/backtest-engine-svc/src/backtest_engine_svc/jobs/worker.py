@@ -2,7 +2,7 @@
 
 ``execute_backtest`` is the testable core: it builds the engine config from the
 job's reproducibility envelope (baseline config + optional research overrides),
-loads candles/funding via injected loaders, runs the in-process engine, and
+loads candles via an injected loader, runs the in-process engine, and
 derives the persisted result shape. All I/O is injected so it unit-tests with
 fakes and the real evaluator — no DB, no network.
 
@@ -31,10 +31,7 @@ from backtest_engine_svc.jobs.metrics import (
 )
 from backtest_engine_svc.jobs.models import BacktestJob, BacktestJobStatus
 from backtest_engine_svc.runner import (
-    FUNDING_ARB_FAMILY,
-    LIQUIDATION_CASCADE_FAMILY,
     PAIRS_TRADING_FAMILY,
-    PERP_SPOT_BASIS_FAMILY,
     BacktestConfig,
     BacktestResult,
     Candle,
@@ -58,7 +55,6 @@ INTERVAL_SECONDS: dict[str, int] = {
 # shape (timestamp/open/high/low/close/volume) plus the finer interval the
 # bars were aggregated from — None when native rows served the window.
 LoadCandles = Callable[..., Awaitable[tuple[list[dict[str, Any]], str | None]]]
-LoadFunding = Callable[..., Awaitable[list[dict[str, Any]]]]
 RunEngine = Callable[..., BacktestResult]
 
 
@@ -98,7 +94,6 @@ async def execute_backtest(
     job: BacktestJob,
     *,
     load_candles: LoadCandles,
-    load_funding: LoadFunding,
     run_engine: RunEngine = run_backtest,
     status_label: str = "",
 ) -> ExecOutcome:
@@ -132,11 +127,8 @@ async def execute_backtest(
         )
 
     partner: list[Candle] | None = None
-    funding: list[dict[str, Any]] | None = None
     try:
-        if job.strategy_family in (FUNDING_ARB_FAMILY, LIQUIDATION_CASCADE_FAMILY):
-            funding = await load_funding(symbol=job.symbol, start=job.start_ts, end=job.end_ts)
-        elif job.strategy_family == PAIRS_TRADING_FAMILY:
+        if job.strategy_family == PAIRS_TRADING_FAMILY:
             partner_symbol = str(params.get("partner_symbol", ""))
             if not partner_symbol:
                 return ExecOutcome("failed", "pairs_trading requires partner_symbol in config", None, None)
@@ -146,18 +138,11 @@ async def execute_backtest(
             partner = _dicts_to_candles(partner_raw)
             if partner_fallback is not None:
                 fallback_notes.append(f"partner {partner_symbol} bars aggregated from {partner_fallback}")
-        elif job.strategy_family == PERP_SPOT_BASIS_FAMILY:
-            spot_raw, spot_fallback = await load_candles(
-                symbol=job.symbol, interval=job.interval, start=job.start_ts, end=job.end_ts, exchange="binance_spot"
-            )
-            partner = _dicts_to_candles(spot_raw)
-            if spot_fallback is not None:
-                fallback_notes.append(f"spot leg bars aggregated from {spot_fallback}")
     except Exception as exc:  # data-load failure is a job failure, not a crash
         return ExecOutcome("failed", f"data load failed: {exc!s}"[:500], None, None)
 
     try:
-        result = run_engine(candles, config, partner_candles=partner, funding_rates=funding)
+        result = run_engine(candles, config, partner_candles=partner)
     except ValueError as exc:
         return ExecOutcome("failed", str(exc)[:500], None, None)
 
@@ -244,7 +229,6 @@ class BacktestWorker:
         session_factory,
         clock,
         load_candles: LoadCandles,
-        load_funding: LoadFunding,
         max_concurrent_jobs: int = 2,
         poll_interval_s: float = 2.0,
         lease_seconds: float = 300.0,
@@ -252,7 +236,6 @@ class BacktestWorker:
         self._session_factory = session_factory
         self._clock = clock
         self._load_candles = load_candles
-        self._load_funding = load_funding
         self._poll_interval_s = poll_interval_s
         self._lease_seconds = lease_seconds
         self._job_slots = asyncio.Semaphore(max_concurrent_jobs)
@@ -311,7 +294,6 @@ class BacktestWorker:
             outcome = await execute_backtest(
                 job,
                 load_candles=self._load_candles,
-                load_funding=self._load_funding,
                 status_label=str(job.model_dependencies.get("status_label", "")),
             )
             async with self._session_factory() as session:

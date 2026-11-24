@@ -8,44 +8,16 @@ from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
+#: Families the platform can backtest and paper-trade (see
+#: ``platform_strategies.evaluators`` and ``backtest_engine_svc.runner``).
 VALID_FAMILIES = frozenset(
     {
         "momentum",
         "mean_reversion",
         "breakout",
         "trend_following",
-        "statistical_arbitrage",
-        # Single-symbol strategies registered via seed.py historically;
-        # add to the API-level allowlist so operator-driven registration
-        # can also create them.
         "tsmom",
-        "funding_arb",
         "pairs_trading",
-        # Carver Systematic Trading (2015) Ch. 7 — vol-scaled EWMAC
-        # forecast trend-following. Added 2026-05-08 with PR #119
-        # registering the live evaluator.
-        "carver_ewmac",
-        # Liu/Tsyvinski/Wu (2019/2022) cross-sectional momentum: rank
-        # universe by past return, long top decile, short bottom.
-        # Added 2026-05-08.
-        "cmom",
-        # Easley/O'Hara/Yang/Zhang (2024) microstructure-flavored
-        # mean-reversion: fade significant moves on wide-spread bars.
-        # Added 2026-05-08.
-        "microstructure_mr",
-        # Cartea/Jaimungal/Penalva (2015) Ch. 12 order-imbalance signal.
-        # Trades on threshold crosses of (bid_vol - ask_vol)/(bid_vol +
-        # ask_vol) computed from L2 order-book snapshots. Phase 4 dynamic-
-        # bucket scalping candidate; needs L2 LOB ingestion. Added 2026-05-15.
-        "order_imbalance",
-        # Phase 3 / Phase 4 families implemented in backtest_engine_svc but
-        # not previously exposed for runtime registration. Most are dormant
-        # (killed at H2/H3/H4); volume_spike_continuation passed multi-
-        # symbol revalidation 2026-05-15. Added 2026-05-15.
-        "volume_spike_continuation",
-        "vol_expansion_breakout",
-        "liquidation_cascade",
-        "perp_spot_basis",
     }
 )
 

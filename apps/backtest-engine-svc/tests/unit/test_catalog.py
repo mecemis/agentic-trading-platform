@@ -49,23 +49,22 @@ def test_why_text_none_for_live() -> None:
     assert why_text(current_stage="live", is_active=True, deactivation_reason=None) is None
 
 
-def test_backtestable_families_include_tsmom_exclude_order_imbalance() -> None:
-    assert "tsmom" in BACKTESTABLE_FAMILIES
-    assert "funding_arb" in BACKTESTABLE_FAMILIES
-    assert "order_imbalance" not in BACKTESTABLE_FAMILIES
+def test_backtestable_families_cover_dedicated_and_generic() -> None:
+    assert {"tsmom", "pairs_trading", "momentum", "mean_reversion", "breakout"} <= BACKTESTABLE_FAMILIES
+    assert "unknown_family" not in BACKTESTABLE_FAMILIES
 
 
 def test_catalog_item_maps_killed_strategy() -> None:
     item = catalog_item(
         {
-            "strategy_id": "liquidation-cascade-btc-v1",
-            "name": "Liq Cascade BTC",
-            "family": "liquidation_cascade",
+            "strategy_id": "example-breakout-v1",
+            "name": "Example Breakout",
+            "family": "breakout",
             "version_major": 1,
             "version_minor": 0,
             "version_patch": 0,
             "symbols": ["BTC-USDT"],
-            "intervals": ["5m"],
+            "intervals": ["1h"],
             "current_stage": "retired",
             "is_active": False,
             "deactivation_reason": "mainnet_validation_failed",
@@ -78,9 +77,9 @@ def test_catalog_item_maps_killed_strategy() -> None:
     assert "mainnet" in item["why"]
 
 
-def test_catalog_item_order_imbalance_not_backtestable() -> None:
+def test_catalog_item_unknown_family_not_backtestable() -> None:
     item = catalog_item(
-        {"strategy_id": "oi-1", "family": "order_imbalance", "current_stage": "proposed", "is_active": True}
+        {"strategy_id": "x-1", "family": "unknown_family", "current_stage": "proposed", "is_active": True}
     )
     assert item["backtestable"] is False
     assert item["status_label"] == "EXPERIMENTAL"

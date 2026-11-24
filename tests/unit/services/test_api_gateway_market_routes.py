@@ -32,7 +32,7 @@ _REJECTED_INTENT = {
     "intent_id": "intent-r1",
     "symbol": "BTC-USDT",
     "direction": "long",
-    "strategy_id": "funding-arb-btc-v1",
+    "strategy_id": "example-momentum-v1",
     "quantity": None,
     "reason": "Risk engine rejected: max_exposure",
 }
@@ -56,7 +56,7 @@ _OPEN_POSITION = {
 _FLAT_POSITION = {
     **_OPEN_POSITION,
     "id": "pos-2",
-    "strategy_id": "funding-arb-btc-v1",
+    "strategy_id": "example-momentum-v1",
     "side": "flat",
     "quantity": 0.0,
     "unrealized_pnl": 0.0,
@@ -73,7 +73,7 @@ _LIVE_ORDER = {
     "filled_quantity": "0.5",
     "avg_fill_price": "60000.5",
     "status": "filled",
-    "strategy_id": "funding-arb-btc-v1",
+    "strategy_id": "example-momentum-v1",
     "submitted_at": "2026-07-01T12:00:00+00:00",
     "last_updated_at": "2026-07-01T12:00:01+00:00",
 }
@@ -265,7 +265,7 @@ def test_market_signals_live_normalized(client: TestClient, downstream: _Downstr
         "status": "filled",
         "price": 60000.5,
         "quantity": 0.5,
-        "strategy_id": "funding-arb-btc-v1",
+        "strategy_id": "example-momentum-v1",
         "order_id": "live-intent-1",
     }
     assert downstream.last_request is not None
@@ -371,7 +371,7 @@ def test_market_intents_normalized(client: TestClient, downstream: _Downstream) 
         "t": 1782903600,  # 2026-07-01T11:00:00Z
         "verdict": "rejected",
         "direction": "long",
-        "strategy_id": "funding-arb-btc-v1",
+        "strategy_id": "example-momentum-v1",
         "quantity": None,
         "reason": "Risk engine rejected: max_exposure",
         "intent_id": "intent-r1",

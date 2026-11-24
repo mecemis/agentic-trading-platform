@@ -139,15 +139,15 @@ beforeEach(() => {
     strategies: [
       strat({}),
       strat({
-        strategy_id: 'liq-btc-v1',
-        family: 'liquidation_cascade',
+        strategy_id: 'example-breakout-v1',
+        family: 'breakout',
         status_label: 'KILLED',
         current_stage: 'retired',
         is_active: false,
         deactivation_reason: 'mainnet_validation_failed',
         why: 'Killed: failed mainnet validation',
       }),
-      strat({ strategy_id: 'oi-1', family: 'order_imbalance', backtestable: false, status_label: 'EXPERIMENTAL' }),
+      strat({ strategy_id: 'x-1', family: 'unknown_family', backtestable: false, status_label: 'EXPERIMENTAL' }),
     ],
   });
 });
@@ -155,10 +155,10 @@ beforeEach(() => {
 describe('BacktestPage', () => {
   test('lists strategies including killed, which stays selectable', async () => {
     render(<BacktestPage />, { wrapper });
-    await waitFor(() => expect(screen.getByText('liq-btc-v1')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('example-breakout-v1')).toBeInTheDocument());
     expect(screen.getByText('tsmom-btc-v1')).toBeInTheDocument();
     // killed strategy row is present and its checkbox is enabled
-    const killedRow = screen.getByText('liq-btc-v1').closest('label') as HTMLElement;
+    const killedRow = screen.getByText('example-breakout-v1').closest('label') as HTMLElement;
     expect(within(killedRow).getByRole('checkbox')).toBeEnabled();
   });
 

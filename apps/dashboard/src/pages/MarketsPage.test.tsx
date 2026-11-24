@@ -120,7 +120,7 @@ function signalsResponse(count: number): SignalsResponse {
       status: 'filled',
       price: 60000,
       quantity: 0.5,
-      strategy_id: 'funding-arb-btc-v1',
+      strategy_id: 'example-momentum-v1',
       order_id: `o-${i}`,
     })),
   };
@@ -152,7 +152,7 @@ function intentsResponse(count: number): IntentsResponse {
       t: 1_750_000_000 + i * 300,
       verdict: 'rejected' as const,
       direction: 'long',
-      strategy_id: 'funding-arb-btc-v1',
+      strategy_id: 'example-momentum-v1',
       quantity: null,
       reason: 'max_exposure',
       intent_id: `i-${i}`,

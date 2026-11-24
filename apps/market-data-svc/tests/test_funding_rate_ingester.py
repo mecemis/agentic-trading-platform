@@ -1,6 +1,6 @@
 """Unit tests for FundingRateIngester.
 
-Pins the contract the funding-arb strategy family depends on:
+Pins the ingestion contract:
 
 * Each Binance funding row maps cleanly into the INSERT params (Decimal
   precision preserved, mark_price absence handled, ms timestamp

@@ -193,7 +193,7 @@ class TestWalkForward:
             assert w.train_evaluation is not None
             assert w.test_evaluation is not None
 
-    # --- pairs_trading and funding_arb pass-through --------------------
+    # --- pairs_trading pass-through --------------------
 
     def test_pairs_trading_requires_partner_candles(self) -> None:
         candles = _trending_candles(300)
@@ -239,45 +239,6 @@ class TestWalkForward:
         )
         assert isinstance(result, WalkForwardResult)
         # All 3 windows should produce a result (no skip on insufficient data)
-        assert len(result.windows) == 3
-
-    def test_funding_arb_requires_funding_rates(self) -> None:
-        candles = _trending_candles(300)
-        config = _base_config(
-            strategy_family="funding_arb",
-            strategy_params={},
-        )
-        with pytest.raises(ValueError, match="requires funding_rates"):
-            run_walk_forward(candles, config, n_windows=3)
-
-    def test_funding_arb_runs_per_window_with_filtered_rates(self) -> None:
-        candles = _trending_candles(300)
-        # Generate one funding event per 8 hours of candles. Each candle
-        # in `_trending_candles` is 1h wide, so events at index 0, 8, 16…
-        funding_rates = [
-            {
-                "funding_time": candles[i].timestamp,
-                "funding_rate": 0.0001 if i % 16 == 0 else -0.0001,
-            }
-            for i in range(0, 300, 8)
-        ]
-        config = _base_config(
-            strategy_family="funding_arb",
-            strategy_params={
-                "rate_threshold_bps": 0.5,
-                "hold_hours": 8,
-            },
-        )
-        result = run_walk_forward(
-            candles,
-            config,
-            n_windows=3,
-            funding_rates=funding_rates,
-        )
-        assert isinstance(result, WalkForwardResult)
-        # Each window's funding events are sliced by the window's first
-        # and last candle timestamps — windows can produce 0+ trades
-        # depending on which side of the threshold the rates land on.
         assert len(result.windows) == 3
 
 

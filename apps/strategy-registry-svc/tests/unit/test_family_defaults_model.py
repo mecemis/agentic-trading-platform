@@ -28,7 +28,7 @@ def test_family_defaults_instantiation():
 def test_family_defaults_optional_trail():
     """Some families don't use trailing — trail_atr_mult is nullable."""
     defaults = StrategyFamilyDefaults(
-        family="funding_arb",
+        family="momentum",
         exit_method="signal_flip_with_safety",
         trail_atr_mult=None,
         leverage_class_mod=Decimal("1.5"),

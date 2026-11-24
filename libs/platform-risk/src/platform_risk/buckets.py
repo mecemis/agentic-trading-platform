@@ -1,18 +1,13 @@
 """Two-bucket portfolio allocation: conservative vs dynamic.
 
-Phase 4 (2026-05-15) architectural addition: split the live book into a
-**conservative** bucket (slow-cadence, well-validated alpha) and a
-**dynamic** bucket (high-turnover scalping / microstructure). The operator's
-target split is 70% conservative / 30% dynamic, configurable.
+The book is split into a **conservative** bucket (slow-cadence strategies)
+and a **dynamic** bucket (high-turnover strategies such as scalping), each
+with its own allocation cap (default 70% / 30%, configurable).
 
-The mapping family → bucket is **static** at the platform level:
-* New families are added to ``FAMILY_TO_BUCKET`` here, not per-strategy
-* Bucket-level caps are configurable via env vars
-
-This module is platform-shared (used by risk-engine for enforcement and
-capital-allocation-agent for status). No state — pure mapping + helpers.
-
-See docs/runbooks/2026-05-15-two-bucket-l2-lob-roadmap.md.
+The family -> bucket mapping is static: a new family is added to
+``FAMILY_TO_BUCKET`` here, not per strategy. Unmapped families default to
+the conservative bucket. Pure mapping and helpers, no state; shared by the
+risk engine (enforcement) and the strategy registry (cap checks).
 """
 
 from __future__ import annotations
@@ -28,31 +23,15 @@ BucketName = Literal["conservative", "dynamic"]
 # unmapped is "conservative" — safer to under-utilise the dynamic bucket
 # than to misclassify a new low-cadence family.
 FAMILY_TO_BUCKET: Final[dict[str, BucketName]] = {
-    # ── CONSERVATIVE BUCKET ────────────────────────────────────────────
-    # Slow-cadence, well-validated alpha. Trade frequencies range from
-    # ~10/year (tsmom) to ~50/year (funding-arb).
-    "tsmom": "conservative",
-    "funding_arb": "conservative",
-    "cmom": "conservative",  # cross-sectional momentum
-    "carver_ewmac": "conservative",
-    "microstructure_mr": "conservative",  # Easley-style MR, low cadence
-    "mean_reversion": "conservative",
+    # Every shipped family trades at a slow cadence (a handful to a few
+    # dozen trades per symbol per year), so all of them are conservative.
+    # High-turnover families (scalping, market making) belong in "dynamic".
     "momentum": "conservative",
+    "mean_reversion": "conservative",
     "breakout": "conservative",
     "trend_following": "conservative",
+    "tsmom": "conservative",
     "pairs_trading": "conservative",
-    "statistical_arbitrage": "conservative",
-    # Wyckoff effort-vs-result continuation. ~25 trades/symbol/year on 1h.
-    # Slow-cadence; conservative bucket per actual turnover (not "dynamic"
-    # in the LOB-scalping sense). Multi-symbol revalidation 2026-05-15.
-    "volume_spike_continuation": "conservative",
-    "vol_expansion_breakout": "conservative",
-    "liquidation_cascade": "conservative",
-    "perp_spot_basis": "conservative",
-    # ── DYNAMIC BUCKET ─────────────────────────────────────────────────
-    # High-turnover scalping / microstructure. Trade frequencies measured
-    # in hundreds–thousands per day.
-    "order_imbalance": "dynamic",
 }
 
 

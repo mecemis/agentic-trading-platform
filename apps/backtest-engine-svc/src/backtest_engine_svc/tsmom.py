@@ -202,7 +202,7 @@ def simulate_tsmom(
     timestamps from its candle list. This matches the
     :func:`simulate_pairs_trading` contract.
 
-    Regime gating (Tier 1, PR #50 — same shape as funding_arb's PR #49)
+    Regime gating
     -------------------------------------------------------------------
     When ``regime_filter`` is provided (with ``regime_history`` matching
     ``closes`` length), signal evaluation is skipped on bars whose

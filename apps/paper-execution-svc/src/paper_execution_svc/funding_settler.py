@@ -1,12 +1,8 @@
 """Periodic funding-payment settler for paper-trading perp positions.
 
-Why this module exists: ``paper-execution-svc`` simulates fills + price
-moves but did NOT model the 8-hourly funding payments that perpetual
-futures positions pay/receive. For ``funding_arb`` strategies — whose
-*entire* edge is collecting funding income — paper trading produced
-realized PnL that reflected only fees and slippage, never the strategy
-signal itself. We documented this gap on day-2 (2026-05-02) when BTC
-funding-arb's realized PnL after 24h matched fees almost exactly.
+Perpetual futures pay or receive funding every 8 hours. Without it, paper
+PnL on a perp position would reflect only price moves, fees and slippage,
+and would drift from what the same position earns on an exchange.
 
 Design: a single asyncio task per service lifecycle runs every
 ``poll_interval_s`` (default 60s, well below the 8h funding cadence).

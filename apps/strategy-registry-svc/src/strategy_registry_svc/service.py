@@ -330,10 +330,8 @@ class StrategyRegistryService:
         # This allows:
         #  * Reducing an active strategy's max_allocation_pct (bucket shrinks — always safe).
         #  * Re-activating a strategy at a value ≤ its old allocation (also safe: same or
-        #    smaller contribution than before deactivation). This unblocks the 2026-05-19
-        #    funding_arb drift fix where strategies were deactivated, patched to 30%, and
-        #    need re-activation even though the overall bucket is over cap from other
-        #    pre-cap-era strategies.
+        #    smaller contribution than before deactivation), even while the bucket
+        #    as a whole is over cap.
         #
         # Still enforces cap for:
         #  * Re-activating a strategy at a HIGHER value than before (adds net allocation).

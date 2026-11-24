@@ -267,8 +267,8 @@ def detect_violations(
         # barrier (max_holding_bars × bar_interval_seconds) has elapsed.
         #
         # Skip:
-        # * NULL barrier_state (most strategies — funding_arb, mean_rev,
-        #   tsmom, etc. — and all positions opened before migration 0016)
+        # * NULL barrier_state (strategies without triple-barrier exits,
+        #   such as mean reversion and tsmom)
         # * barrier_enforcement_enabled=False (operator-disable for debug)
         #
         # When fires: closer.py's existing auto-close path issues the

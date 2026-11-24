@@ -62,7 +62,7 @@ def _candle_dicts(n: int) -> list[dict[str, Any]]:
 
 
 def _fake_engine_with_trades(trades: list[TradeRecord]) -> Any:
-    def run_engine(candles: list[Candle], config: BacktestConfig, *, partner_candles=None, funding_rates=None):
+    def run_engine(candles: list[Candle], config: BacktestConfig, *, partner_candles=None):
         return BacktestResult(
             run_id=str(uuid.uuid4()),
             config=config,
@@ -80,10 +80,6 @@ def _loader(rows: list[dict[str, Any]], fallback_source: str | None = None):
         return rows, fallback_source
 
     return load_candles
-
-
-async def _no_funding(**_: Any) -> list[dict[str, Any]]:
-    return []
 
 
 def _trade(direction: str, pnl: float) -> TradeRecord:
@@ -108,7 +104,6 @@ async def test_execute_completes_and_derives_result() -> None:
     outcome = await execute_backtest(
         _job(),
         load_candles=_loader(_candle_dicts(30)),
-        load_funding=_no_funding,
         run_engine=_fake_engine_with_trades(trades),
         status_label="LIVE",
     )
@@ -128,7 +123,6 @@ async def test_aggregation_fallback_lands_as_a_result_warning() -> None:
     outcome = await execute_backtest(
         _job(),
         load_candles=_loader(_candle_dicts(30), fallback_source="1m"),
-        load_funding=_no_funding,
         run_engine=_fake_engine_with_trades(trades),
         status_label="LIVE",
     )
@@ -142,7 +136,6 @@ async def test_execute_insufficient_candles_fails() -> None:
     outcome = await execute_backtest(
         _job(),
         load_candles=_loader(_candle_dicts(5)),
-        load_funding=_no_funding,
         run_engine=_fake_engine_with_trades([]),
     )
     assert outcome.status == BacktestJobStatus.FAILED
@@ -157,7 +150,6 @@ async def test_execute_engine_value_error_fails() -> None:
     outcome = await execute_backtest(
         _job(family="bogus"),
         load_candles=_loader(_candle_dicts(30)),
-        load_funding=_no_funding,
         run_engine=boom,
     )
     assert outcome.status == BacktestJobStatus.FAILED
@@ -165,28 +157,10 @@ async def test_execute_engine_value_error_fails() -> None:
 
 
 @pytest.mark.asyncio
-async def test_execute_funding_family_loads_funding() -> None:
-    called = {"funding": False}
-
-    async def load_funding(**_: Any) -> list[dict[str, Any]]:
-        called["funding"] = True
-        return [{"funding_time": "2026-01-02T00:00:00+00:00", "funding_rate": 0.0001, "mark_price": None}]
-
-    await execute_backtest(
-        _job(family="funding_arb"),
-        load_candles=_loader(_candle_dicts(30)),
-        load_funding=load_funding,
-        run_engine=_fake_engine_with_trades([_trade("long", 10.0)]),
-    )
-    assert called["funding"] is True
-
-
-@pytest.mark.asyncio
 async def test_execute_pairs_without_partner_fails() -> None:
     outcome = await execute_backtest(
         _job(family="pairs_trading", params={}),
         load_candles=_loader(_candle_dicts(30)),
-        load_funding=_no_funding,
         run_engine=_fake_engine_with_trades([]),
     )
     assert outcome.status == BacktestJobStatus.FAILED

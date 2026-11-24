@@ -1,9 +1,7 @@
 """Continuous funding-rate ingestion for perpetual futures.
 
-Why this module exists: ``scripts/backfill_funding_rates.py`` is a
-one-shot operator tool. The autonomous-loop's funding-arb path needs
-``market_data.funding_rates`` to keep pace with live events (every 8h
-on Binance USDT-M perps, ~3 events/day per symbol).
+Keeps ``market_data.funding_rates`` in step with live events (every 8h on
+Binance USDT-M perps, about 3 events a day per symbol).
 
 Design:
     - Single asyncio task per ``MarketDataService`` lifecycle.

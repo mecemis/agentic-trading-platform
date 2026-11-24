@@ -10,8 +10,6 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from datetime import UTC
-from datetime import datetime as _dt
 from decimal import Decimal
 from typing import Any
 
@@ -34,21 +32,9 @@ from platform_strategies.indicators import (
     compute_volume_sma,
 )
 
-from backtest_engine_svc.funding_arb import (
-    FundingArbParams,
-    simulate_funding_arb,
-)
-from backtest_engine_svc.liquidation_cascade import (
-    LiquidationCascadeParams,
-    simulate_liquidation_cascade,
-)
 from backtest_engine_svc.pairs_trading import (
     PairsTradingParams,
     simulate_pairs_trading,
-)
-from backtest_engine_svc.perp_spot_basis import (
-    PerpSpotBasisParams,
-    simulate_perp_spot_basis,
 )
 from backtest_engine_svc.triple_barrier import (
     TripleBarrierConfig,
@@ -61,14 +47,6 @@ from backtest_engine_svc.tsmom import (
     TsmomParams,
     simulate_tsmom,
 )
-from backtest_engine_svc.vol_expansion_breakout import (
-    VolExpansionBreakoutParams,
-    simulate_vol_expansion_breakout,
-)
-from backtest_engine_svc.volume_spike_continuation import (
-    VolumeSpikeContinuationParams,
-    simulate_volume_spike_continuation,
-)
 
 # Strategy family key for pairs trading — handled by a dedicated
 # dual-symbol code path rather than the per-bar EVALUATOR_REGISTRY.
@@ -80,62 +58,6 @@ PAIRS_TRADING_FAMILY = "pairs_trading"
 # simulator. See ``backtest_engine_svc.tsmom``.
 TSMOM_FAMILY = "tsmom"
 
-# Strategy family key for funding-rate arbitrage. Single-symbol perp
-# strategy that consumes funding-rate events alongside candles. Like
-# tsmom and pairs_trading it bypasses the per-bar EVALUATOR_REGISTRY
-# and dispatches to a dedicated simulator. See
-# ``backtest_engine_svc.funding_arb``.
-FUNDING_ARB_FAMILY = "funding_arb"
-
-# Strategy family key for liquidation-cascade fade. Single-symbol perp
-# strategy that fades extreme volume + return cascades on 5m bars,
-# exiting via triple-barrier (TP/SL/time stop). Consumes candle OHLCV
-# AND funding events; dispatches to a dedicated simulator. See
-# ``backtest_engine_svc.liquidation_cascade`` and the research brief
-# ``docs/research/2026-05-11-liquidation-cascade-research.md``.
-LIQUIDATION_CASCADE_FAMILY = "liquidation_cascade"
-
-# Strategy family key for perp-vs-spot basis (Phase 3 Family 2). Dual-leg
-# delta-zero market-neutral strategy: LONG Binance SPOT + SHORT Binance
-# PERP when the basis z-score exceeds +2.0σ over a 168-bar (1 week)
-# rolling window. Consumes BOTH perp candles (primary) and spot candles
-# (partner). Dispatches to a dedicated simulator. See
-# ``backtest_engine_svc.perp_spot_basis`` and the research brief
-# ``docs/research/2026-05-11-perp-spot-basis-research.md``.
-PERP_SPOT_BASIS_FAMILY = "perp_spot_basis"
-
-# Strategy family key for volume-expansion breakout (Phase 3 R3-approved
-# family, 2026-05-11). Single-direction LONG perp strategy on ETH-USDT
-# 1h. Enters when the prior bar's volume percentile (rolling 720h
-# exclusive) is < 0.30 AND the current bar's vol pct is > 0.90 AND the
-# current close breaks above the trailing 20-bar high. Exits on time-stop
-# (72 bars) or per-leg 5% adverse move. See
-# ``backtest_engine_svc.vol_expansion_breakout`` and the design brief
-# ``docs/research/2026-05-11-vol-expansion-breakout-research.md``. The
-# broad-scan that justified this family is documented in
-# ``docs/research/2026-05-11-book-grounded-alpha-exploration-h0-h1.md``.
-VOL_EXPANSION_BREAKOUT_FAMILY = "vol_expansion_breakout"
-
-# Strategy family key for volume-spike continuation (Phase 3 R3 #2,
-# operator-approved 2026-05-12). Single-direction LONG perp strategy on
-# ETH-USDT 1h. Enters when the current bar's volume percentile (rolling
-# 720h exclusive) is >= 0.99 AND the current bar's log-return is
-# > 0.005. Exits on time-stop (12 bars / 12h) or per-leg 5% adverse move.
-# See ``backtest_engine_svc.volume_spike_continuation`` and the design
-# brief ``docs/research/2026-05-12-volume-spike-continuation-research.md``.
-# The methodology-fixed rescan that surfaced this candidate is
-# ``docs/research/2026-05-12-book-grounded-alpha-rescan-h0-h1.md``.
-VOLUME_SPIKE_CONTINUATION_FAMILY = "volume_spike_continuation"
-
-# Cartea/Jaimungal/Penalva (2015) Ch. 12 order-imbalance scalping. Trades on
-# top-N depth imbalance from L2 LOB snapshots — NOT on OHLCV candles. The
-# runner's standard candle-based dispatcher path doesn't apply; this family
-# needs a separate BT entry point that takes ``snapshots`` instead of
-# ``candles``. The strategy module lives in ``order_imbalance.py``; the
-# dispatcher is wired here so the family is recognized, but the BT itself
-# routes via a dedicated script (``scripts/phase4_order_imbalance_bt.py``,
-# pending L2 LOB data accumulation). Added 2026-05-15.
-ORDER_IMBALANCE_FAMILY = "order_imbalance"
 
 # ---------------------------------------------------------------------------
 # Data structures
@@ -272,7 +194,6 @@ def run_backtest(
     config: BacktestConfig,
     *,
     partner_candles: list[Candle] | None = None,
-    funding_rates: list[dict[str, Any]] | None = None,
     regime_history: list[str] | None = None,
     regime_filter: frozenset[str] | None = None,
 ) -> BacktestResult:
@@ -283,8 +204,7 @@ def run_backtest(
     emits long/short/close signals. For ``pairs_trading``, ``candles``
     is the y leg and ``partner_candles`` is the x leg — they are
     aligned by timestamp and dispatched to the dedicated dual-symbol
-    simulator. For ``funding_arb`` the additional ``funding_rates``
-    series feeds the funding-arbitrage simulator.
+    simulator. ``tsmom`` runs through its own bar-aggregated simulator.
 
     For each candle (per-symbol path):
 
@@ -317,79 +237,10 @@ def run_backtest(
             regime_filter=regime_filter,
         )
 
-    if config.strategy_family == FUNDING_ARB_FAMILY:
-        if funding_rates is None:
-            raise ValueError(
-                "funding_arb requires funding_rates (perp funding events)",
-            )
-        return _run_funding_arb_backtest(
-            candles=candles,
-            funding_rates=funding_rates,
-            config=config,
-            regime_history=regime_history,
-            regime_filter=regime_filter,
-        )
-
-    if config.strategy_family == LIQUIDATION_CASCADE_FAMILY:
-        if funding_rates is None:
-            raise ValueError(
-                "liquidation_cascade requires funding_rates (perp funding events)",
-            )
-        return _run_liquidation_cascade_backtest(
-            candles=candles,
-            funding_rates=funding_rates,
-            config=config,
-            regime_history=regime_history,
-            regime_filter=regime_filter,
-        )
-
-    if config.strategy_family == PERP_SPOT_BASIS_FAMILY:
-        if partner_candles is None:
-            raise ValueError(
-                "perp_spot_basis requires partner_candles (the spot leg)",
-            )
-        return _run_perp_spot_basis_backtest(
-            perp_candles=candles,
-            spot_candles=partner_candles,
-            config=config,
-            regime_history=regime_history,
-            regime_filter=regime_filter,
-        )
-
-    if config.strategy_family == VOL_EXPANSION_BREAKOUT_FAMILY:
-        return _run_vol_expansion_breakout_backtest(
-            candles=candles,
-            config=config,
-            regime_history=regime_history,
-            regime_filter=regime_filter,
-        )
-
-    if config.strategy_family == VOLUME_SPIKE_CONTINUATION_FAMILY:
-        return _run_volume_spike_continuation_backtest(
-            candles=candles,
-            config=config,
-            regime_history=regime_history,
-            regime_filter=regime_filter,
-        )
-
-    if config.strategy_family == ORDER_IMBALANCE_FAMILY:
-        # Phase 4 Candidate 7 — Cartea Ch. 12 order-imbalance scalping.
-        # Operates on L2 LOB snapshots (top-N depth imbalance), NOT OHLCV
-        # candles. The runner's candle-based BT path doesn't fit; the
-        # dedicated BT lives in ``scripts/phase4_order_imbalance_bt.py``
-        # (pending L2 LOB data accumulation, earliest 2026-05-22). When
-        # ready: extend the BacktestRequest schema with ``lob_snapshots``
-        # and route to ``order_imbalance.backtest_order_imbalance()``.
-        raise ValueError(
-            "order_imbalance family requires L2 LOB snapshots, not OHLCV "
-            "candles. Use scripts/phase4_order_imbalance_bt.py once "
-            "market_data.lob_snapshots has ≥7 days of accumulation."
-        )
-
     if config.strategy_family not in EVALUATOR_REGISTRY:
         raise ValueError(f"Unknown strategy family: {config.strategy_family}")
 
-    # Tier 1 regime gating (PR #53) for the generic-evaluator dispatch
+    # Regime gating for the generic-evaluator dispatch
     # families: breakout, momentum, mean_reversion, trend_following.
     # Same travel-together + length validation as the dedicated
     # simulators (PRs #49, #50, #52). The gate suppresses signal-driven
@@ -704,24 +555,6 @@ def run_backtest(
 # ---------------------------------------------------------------------------
 
 
-def _slice_funding_rates_for_window(
-    funding_rates: list[dict[str, Any]],
-    window_start_iso: str,
-    window_end_iso: str,
-) -> list[dict[str, Any]]:
-    """Filter ``funding_rates`` to events whose ``funding_time`` falls in
-    the half-open interval ``[window_start_iso, window_end_iso]``.
-
-    Funding events have their own cadence (typically every 8h on Binance
-    perps) that does not align with the candle index, so window slicing
-    has to be timestamp-based rather than positional. The interval is
-    inclusive of both endpoints because funding settlements that hit
-    exactly at the window's first or last candle are part of that window's
-    economics.
-    """
-    return [fr for fr in funding_rates if window_start_iso <= str(fr.get("funding_time", "")) <= window_end_iso]
-
-
 def _compute_warmup_bars_for_family(config: BacktestConfig) -> int:
     """Derive the indicator-warmup bar count for ``config.strategy_family``.
 
@@ -738,36 +571,17 @@ def _compute_warmup_bars_for_family(config: BacktestConfig) -> int:
     (their windows are exclusive of the current bar by design), and
     trades from the warmup region are not part of the test result.
 
-    Returns 0 for families with no meaningful warmup (e.g. funding_arb
-    which keys off per-funding-event signals, not rolling stats).
-
-    Origin: ``docs/runbooks/2026-05-12-volume-spike-continuation-h4-kill.md``
-    Finding B — `run_walk_forward` was producing 0 trades per test
-    window for long-warmup strategies because test_candles had no
-    warmup history. This helper closes that gap.
+    Without this, a long-warmup strategy on a short test window produces
+    no trades at all, because its indicators never become valid.
     """
     params = config.strategy_params or {}
     family = config.strategy_family
 
-    if family == VOL_EXPANSION_BREAKOUT_FAMILY:
-        return max(
-            int(params.get("vol_pct_lookback_bars", 720)) + 1,
-            int(params.get("breakout_lookback_bars", 20)),
-        )
-    if family == VOLUME_SPIKE_CONTINUATION_FAMILY:
-        return max(int(params.get("vol_pct_lookback_bars", 720)), 1)
-    if family == LIQUIDATION_CASCADE_FAMILY:
-        return int(params.get("rolling_window_bars", 1440)) + 1
-    if family == PERP_SPOT_BASIS_FAMILY:
-        return int(params.get("rolling_window_bars", 168))
     if family == PAIRS_TRADING_FAMILY:
         # Pairs needs ~2× the cointegration test window for clean stats.
         return int(params.get("lookback_bars", 60)) * 2
     if family == TSMOM_FAMILY:
         return int(params.get("lookback_bars", 30))
-    if family == FUNDING_ARB_FAMILY:
-        # Funding-arb keys off per-funding-event signals; no rolling-stat warmup.
-        return 0
     # Generic-evaluator families (breakout/momentum/etc.) — conservative 200-bar default.
     return 200
 
@@ -866,7 +680,6 @@ def run_walk_forward(
     *,
     warmup_bars: int | None = None,
     partner_candles: list[Candle] | None = None,
-    funding_rates: list[dict[str, Any]] | None = None,
     regime_history: list[str] | None = None,
     regime_filter: frozenset[str] | None = None,
 ) -> WalkForwardResult:
@@ -881,11 +694,6 @@ def run_walk_forward(
     sliced by the same indices as ``candles`` (caller must pre-align them
     by timestamp).
 
-    For ``funding_arb`` ``funding_rates`` is the perp funding-event series.
-    It is filtered per window by funding_time falling in the window's
-    candle timestamp range — funding events have their own cadence and
-    can't be index-sliced alongside candles.
-
     Returns consistency score (fraction of profitable test windows).
     """
     run_id = str(uuid.uuid4())
@@ -899,27 +707,6 @@ def run_walk_forward(
         if partner_candles is None:
             raise ValueError(
                 "pairs_trading walk-forward requires partner_candles (the x leg)",
-            )
-        if len(partner_candles) != total:
-            raise ValueError(
-                f"partner_candles length ({len(partner_candles)}) must match "
-                f"candles length ({total}); align by timestamp before calling",
-            )
-
-    if config.strategy_family == FUNDING_ARB_FAMILY and funding_rates is None:
-        raise ValueError(
-            "funding_arb walk-forward requires funding_rates (perp funding events)",
-        )
-
-    if config.strategy_family == LIQUIDATION_CASCADE_FAMILY and funding_rates is None:
-        raise ValueError(
-            "liquidation_cascade walk-forward requires funding_rates (perp funding events)",
-        )
-
-    if config.strategy_family == PERP_SPOT_BASIS_FAMILY:
-        if partner_candles is None:
-            raise ValueError(
-                "perp_spot_basis walk-forward requires partner_candles (the spot leg)",
             )
         if len(partner_candles) != total:
             raise ValueError(
@@ -988,20 +775,6 @@ def run_walk_forward(
             train_partner = partner_candles[start:split]
             ext_test_partner = partner_candles[ext_test_start_in_global:end]
 
-        train_funding: list[dict[str, Any]] | None = None
-        ext_test_funding: list[dict[str, Any]] | None = None
-        if funding_rates is not None:
-            train_funding = _slice_funding_rates_for_window(
-                funding_rates,
-                train_candles[0].timestamp,
-                train_candles[-1].timestamp,
-            )
-            ext_test_funding = _slice_funding_rates_for_window(
-                funding_rates,
-                ext_test_candles[0].timestamp,
-                ext_test_candles[-1].timestamp,
-            )
-
         # Slice regime_history index-parallel to candles. Filter is
         # window-invariant — the same set governs every window.
         train_regime: list[str] | None = None
@@ -1014,7 +787,6 @@ def run_walk_forward(
             train_candles,
             config,
             partner_candles=train_partner,
-            funding_rates=train_funding,
             regime_history=train_regime,
             regime_filter=regime_filter,
         )
@@ -1022,7 +794,6 @@ def run_walk_forward(
             ext_test_candles,
             config,
             partner_candles=ext_test_partner,
-            funding_rates=ext_test_funding,
             regime_history=ext_test_regime,
             regime_filter=regime_filter,
         )
@@ -1280,7 +1051,7 @@ def _run_pairs_trading_backtest(
     a separate trade row (single trade per round-trip is what the
     evaluator and the promotion gate expect).
 
-    Tier 1 regime gating (PR #54): when both ``regime_history`` and
+    Regime gating: when both ``regime_history`` and
     ``regime_filter`` are provided, ``regime_history`` is aligned to
     ``aligned_y`` (the timestamp-intersection of y and x) and passed
     to ``simulate_pairs_trading``. Travel-together + length-match
@@ -1531,667 +1302,4 @@ def _tsmom_params_from_strategy_dict(params_dict: dict[str, Any]) -> TsmomParams
         target_annual_vol=float(params_dict.get("target_annual_vol", 0.15)),
         bars_per_year=int(params_dict.get("bars_per_year", 24 * 365)),
         rebalance_every_bars=int(params_dict.get("rebalance_every_bars", 24)),
-    )
-
-
-# ---------------------------------------------------------------------------
-# Funding-rate arbitrage (single-symbol perp + funding events) dispatch
-# ---------------------------------------------------------------------------
-
-
-def _run_funding_arb_backtest(
-    *,
-    candles: list[Candle],
-    funding_rates: list[dict[str, Any]],
-    config: BacktestConfig,
-    regime_history: list[str] | None = None,
-    regime_filter: frozenset[str] | None = None,
-) -> BacktestResult:
-    """Funding arbitrage backtest path.
-
-    1. Extract close prices and epoch-ms close times from ``candles``.
-    2. Parse ``funding_rates`` into aligned ``rates`` + ``times_ms`` lists.
-    3. Build :class:`FundingArbParams` from ``config.strategy_params``.
-    4. Run :func:`simulate_funding_arb` to get the trade list and
-       equity curve.
-    5. Convert each :class:`FundingArbTrade` into one ``TradeRecord``
-       so the standard evaluator can compute Sharpe / drawdown / etc.
-
-    Each funding-arb dict is expected to have keys ``funding_time``
-    (ISO 8601 string) and ``funding_rate`` (numeric). Unknown extra
-    keys (e.g. ``mark_price``) are silently ignored.
-    """
-    candle_close_times_ms = [_iso_to_epoch_ms(c.timestamp) for c in candles]
-    closes = [c.close for c in candles]
-
-    rates, times_ms = _parse_funding_events(funding_rates)
-    params = _funding_arb_params_from_strategy_dict(config.strategy_params)
-
-    trades, final_equity, equity_curve = simulate_funding_arb(
-        closes=closes,
-        candle_close_times_ms=candle_close_times_ms,
-        funding_rates=rates,
-        funding_times_ms=times_ms,
-        params=params,
-        initial_capital=config.initial_capital,
-        slippage_bps=config.slippage_bps,
-        fee_rate_bps=config.fee_rate_bps,
-        regime_history=regime_history,
-        regime_filter=regime_filter,
-    )
-
-    cost_rate = (config.slippage_bps + config.fee_rate_bps) / 10_000.0
-    trade_records: list[TradeRecord] = []
-    for t in trades:
-        # Notional = open + close legs; same convention as the tsmom
-        # and pairs paths so the evaluator's net = pnl - fee identity
-        # holds across families.
-        notional = abs(t.entry_price * t.quantity) + abs(t.exit_price * t.quantity)
-        fee = notional * cost_rate
-        # ``simulate_funding_arb`` returns net-of-cost ``total_pnl``;
-        # re-add the modelled fee so the TradeRecord is gross-of-fee
-        # (the evaluator subtracts ``fee`` from ``pnl``).
-        gross = t.total_pnl + fee
-
-        trade_records.append(
-            TradeRecord(
-                symbol=config.symbol,
-                direction=t.side,
-                entry_price=t.entry_price,
-                exit_price=t.exit_price,
-                quantity=t.quantity,
-                pnl=gross,
-                fee=fee,
-                slippage_bps=config.slippage_bps,
-                entry_at=candles[t.entry_idx].timestamp,
-                exit_at=candles[t.exit_idx].timestamp,
-                exit_reason="signal",
-            )
-        )
-
-    evaluation = evaluate_trades(
-        trades=trade_records,
-        initial_capital=config.initial_capital,
-        risk_free_rate=config.risk_free_rate,
-    )
-
-    eq_curve_dated: list[tuple[str, float]] = [(candles[i].timestamp, equity_curve[i]) for i in range(len(candles))]
-
-    return BacktestResult(
-        run_id=str(uuid.uuid4()),
-        config=config,
-        trades=trade_records,
-        evaluation=evaluation,
-        equity_curve=eq_curve_dated,
-        final_equity=final_equity,
-    )
-
-
-def _funding_arb_params_from_strategy_dict(params_dict: dict[str, Any]) -> FundingArbParams:
-    """Build a :class:`FundingArbParams` from a free-form params dict.
-
-    Unknown / extra keys are silently ignored so the registry's full
-    strategy_params blob can be passed through unchanged.
-    """
-    raw_stop = params_dict.get("stop_loss_pct")
-    stop_loss_pct: float | None = float(raw_stop) if raw_stop is not None else None
-    return FundingArbParams(
-        lookback_events=int(params_dict.get("lookback_events", 21)),
-        entry_threshold=float(params_dict.get("entry_threshold", 0.00005)),
-        exit_threshold=float(params_dict.get("exit_threshold", 0.00002)),
-        rebalance_every_bars=int(params_dict.get("rebalance_every_bars", 8)),
-        stop_loss_pct=stop_loss_pct,
-    )
-
-
-def _parse_funding_events(
-    raw: list[dict[str, Any]],
-) -> tuple[list[float], list[int]]:
-    """Parse a list of funding-rate dicts into aligned (rates, times_ms).
-
-    Each dict must carry ``funding_time`` (ISO 8601 string or epoch
-    int/float) and ``funding_rate`` (numeric). The output is sorted
-    ascending by ``times_ms`` so the simulator's binary-search-friendly
-    ordering invariant holds even when the caller ships unsorted data.
-    """
-    pairs: list[tuple[int, float]] = []
-    for row in raw:
-        ts = row.get("funding_time")
-        rate = row.get("funding_rate")
-        if ts is None or rate is None:
-            raise ValueError("funding event missing funding_time or funding_rate")
-        if isinstance(ts, str):
-            ts_ms = _iso_to_epoch_ms(ts)
-        elif isinstance(ts, (int, float)):
-            ts_ms = int(ts)
-        else:
-            raise ValueError(f"unsupported funding_time type: {type(ts).__name__}")
-        pairs.append((ts_ms, float(rate)))
-
-    pairs.sort(key=lambda p: p[0])
-    if pairs:
-        times_ms = [p[0] for p in pairs]
-        rates = [p[1] for p in pairs]
-    else:
-        times_ms = []
-        rates = []
-    return rates, times_ms
-
-
-def _iso_to_epoch_ms(ts: str) -> int:
-    """Parse an ISO 8601 timestamp string to epoch milliseconds.
-
-    Accepts UTC ``Z`` suffix and offset-aware values. Naive strings
-    are treated as UTC. Numeric strings (already epoch ms or seconds)
-    are not handled here — callers should pass ISO strings only.
-    """
-    s = ts.replace("Z", "+00:00")
-    parsed = _dt.fromisoformat(s)
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=UTC)
-    return int(parsed.timestamp() * 1000)
-
-
-# ---------------------------------------------------------------------------
-# Liquidation-cascade fade (single-symbol perp + funding events) dispatch
-# ---------------------------------------------------------------------------
-
-
-def _run_liquidation_cascade_backtest(
-    *,
-    candles: list[Candle],
-    funding_rates: list[dict[str, Any]],
-    config: BacktestConfig,
-    regime_history: list[str] | None = None,
-    regime_filter: frozenset[str] | None = None,
-) -> BacktestResult:
-    """Liquidation-cascade fade backtest path.
-
-    1. Extract OHLCV + epoch-ms close times from ``candles``.
-    2. Parse ``funding_rates`` into aligned ``rates`` + ``times_ms`` lists.
-    3. Build :class:`LiquidationCascadeParams` from ``config.strategy_params``.
-    4. Run :func:`simulate_liquidation_cascade` to get trades + equity curve.
-    5. Convert each :class:`LiquidationCascadeTrade` into one ``TradeRecord``
-       so the standard evaluator can compute Sharpe / drawdown / etc.
-
-    The trade record is gross-of-fee (the evaluator subtracts ``fee``
-    from ``pnl``) — same convention used by the tsmom / pairs / funding-arb
-    paths.
-
-    See research brief
-    ``docs/research/2026-05-11-liquidation-cascade-research.md`` for the
-    locked signal math, exit semantics, and parameter ranges.
-    """
-    candle_close_times_ms = [_iso_to_epoch_ms(c.timestamp) for c in candles]
-    opens = [c.open for c in candles]
-    highs = [c.high for c in candles]
-    lows = [c.low for c in candles]
-    closes = [c.close for c in candles]
-    volumes = [c.volume for c in candles]
-
-    rates, times_ms = _parse_funding_events(funding_rates)
-    params = _liquidation_cascade_params_from_strategy_dict(config.strategy_params)
-
-    trades, final_equity, equity_curve = simulate_liquidation_cascade(
-        opens=opens,
-        highs=highs,
-        lows=lows,
-        closes=closes,
-        volumes=volumes,
-        candle_close_times_ms=candle_close_times_ms,
-        funding_rates=rates,
-        funding_times_ms=times_ms,
-        params=params,
-        initial_capital=config.initial_capital,
-        slippage_bps=config.slippage_bps,
-        fee_rate_bps=config.fee_rate_bps,
-        regime_history=regime_history,
-        regime_filter=regime_filter,
-    )
-
-    cost_rate = (config.slippage_bps + config.fee_rate_bps) / 10_000.0
-    trade_records: list[TradeRecord] = []
-    for t in trades:
-        # Notional = open + close legs. Matches the cost model inside
-        # simulate_liquidation_cascade so the evaluator's
-        # ``net = pnl - fee`` identity holds.
-        notional = abs(t.entry_price * t.quantity) + abs(t.exit_price * t.quantity)
-        fee = notional * cost_rate
-        # The simulator returned net-of-cost ``total_pnl``; re-add the
-        # modelled fee so the TradeRecord is gross-of-fee.
-        gross = t.total_pnl + fee
-
-        trade_records.append(
-            TradeRecord(
-                symbol=config.symbol,
-                direction=t.side,
-                entry_price=t.entry_price,
-                exit_price=t.exit_price,
-                quantity=t.quantity,
-                pnl=gross,
-                fee=fee,
-                slippage_bps=config.slippage_bps,
-                entry_at=candles[t.entry_idx].timestamp,
-                exit_at=candles[t.exit_idx].timestamp,
-                exit_reason=t.exit_reason,
-            )
-        )
-
-    evaluation = evaluate_trades(
-        trades=trade_records,
-        initial_capital=config.initial_capital,
-        risk_free_rate=config.risk_free_rate,
-    )
-
-    eq_curve_dated: list[tuple[str, float]] = [(candles[i].timestamp, equity_curve[i]) for i in range(len(candles))]
-
-    return BacktestResult(
-        run_id=str(uuid.uuid4()),
-        config=config,
-        trades=trade_records,
-        evaluation=evaluation,
-        equity_curve=eq_curve_dated,
-        final_equity=final_equity,
-    )
-
-
-def _liquidation_cascade_params_from_strategy_dict(
-    params_dict: dict[str, Any],
-) -> LiquidationCascadeParams:
-    """Build a :class:`LiquidationCascadeParams` from a free-form params dict.
-
-    Unknown / extra keys are silently ignored so the registry's full
-    strategy_params blob can be passed through unchanged. Defaults
-    match the v1 lock in the research brief §8.
-    """
-    return LiquidationCascadeParams(
-        volume_zscore_threshold=float(params_dict.get("volume_zscore_threshold", 3.0)),
-        return_sigma_threshold=float(params_dict.get("return_sigma_threshold", 2.0)),
-        funding_filter_threshold=float(params_dict.get("funding_filter_threshold", 0.0001)),
-        rolling_window_bars=int(params_dict.get("rolling_window_bars", 1440)),
-        atr_period=int(params_dict.get("atr_period", 14)),
-        take_profit_atr_multiple=float(params_dict.get("take_profit_atr_multiple", 1.5)),
-        stop_loss_atr_multiple=float(params_dict.get("stop_loss_atr_multiple", 1.0)),
-        time_stop_bars=int(params_dict.get("time_stop_bars", 288)),
-    )
-
-
-# ---------------------------------------------------------------------------
-# Perp-vs-spot basis (Phase 3 Family 2) dispatch
-# ---------------------------------------------------------------------------
-
-
-def _run_perp_spot_basis_backtest(
-    *,
-    perp_candles: list[Candle],
-    spot_candles: list[Candle],
-    config: BacktestConfig,
-    regime_history: list[str] | None = None,
-    regime_filter: frozenset[str] | None = None,
-) -> BacktestResult:
-    """Perp-vs-spot basis backtest path.
-
-    1. Align ``perp_candles`` and ``spot_candles`` by timestamp
-       (intersection).
-    2. Build :class:`PerpSpotBasisParams` from ``config.strategy_params``.
-    3. Run :func:`simulate_perp_spot_basis` to get cross-leg trades.
-    4. Convert each :class:`PerpSpotBasisTrade` into one ``TradeRecord``
-       so the standard evaluator can compute Sharpe / drawdown / etc.
-
-    The trade record uses the spot leg as the "primary" trade — direction
-    is always ``long`` in v1 (long_spot_short_perp is treated as long
-    convergence). The perp leg's P&L is folded into the net trade P&L
-    but not recorded as a separate row, matching the pairs_trading
-    convention.
-
-    Tier 1 regime gating: when both ``regime_history`` and
-    ``regime_filter`` are provided, ``regime_history`` is aligned to
-    the perp+spot intersection and passed to the simulator. Travel-
-    together + length-match validation runs against the original
-    ``perp_candles`` length so callers see consistent error messages.
-
-    See research brief
-    ``docs/research/2026-05-11-perp-spot-basis-research.md`` for the
-    locked signal math, exit semantics, and v1 scope.
-    """
-    use_regime_filter = regime_filter is not None and regime_history is not None
-    if (regime_filter is None) != (regime_history is None):
-        raise ValueError(
-            "regime_filter and regime_history must both be provided or both omitted",
-        )
-    if use_regime_filter and regime_history is not None and len(regime_history) != len(perp_candles):
-        raise ValueError(
-            f"regime_history length ({len(regime_history)}) must match perp_candles length ({len(perp_candles)})",
-        )
-
-    aligned_perp, aligned_spot, aligned_regime = _align_candles_with_regime(
-        y_candles=perp_candles,
-        x_candles=spot_candles,
-        regime_history=regime_history,
-    )
-
-    perp_closes = [c.close for c in aligned_perp]
-    spot_closes = [c.close for c in aligned_spot]
-    candle_close_times_ms = [_iso_to_epoch_ms(c.timestamp) for c in aligned_perp]
-
-    params = _perp_spot_basis_params_from_strategy_dict(config.strategy_params)
-
-    trades, final_equity, equity_curve = simulate_perp_spot_basis(
-        perp_closes=perp_closes,
-        spot_closes=spot_closes,
-        candle_close_times_ms=candle_close_times_ms,
-        params=params,
-        initial_capital=config.initial_capital,
-        slippage_bps=config.slippage_bps,
-        fee_rate_bps=config.fee_rate_bps,
-        regime_history=aligned_regime,
-        regime_filter=regime_filter,
-    )
-
-    cost_rate = (config.slippage_bps + config.fee_rate_bps) / 10_000.0
-    trade_records: list[TradeRecord] = []
-    for t in trades:
-        # 4-leg notional sum: matches the cost model inside
-        # ``simulate_perp_spot_basis`` so the evaluator's
-        # ``net = pnl - fee`` identity holds across families.
-        notional = (
-            abs(t.entry_spot_price * t.spot_qty)
-            + abs(t.exit_spot_price * t.spot_qty)
-            + abs(t.entry_perp_price * t.perp_qty)
-            + abs(t.exit_perp_price * t.perp_qty)
-        )
-        fee = notional * cost_rate
-        # Simulator returned net-of-cost ``total_pnl``; re-add modelled
-        # fee so the TradeRecord is gross-of-fee.
-        gross = t.total_pnl + fee
-
-        trade_records.append(
-            TradeRecord(
-                symbol=config.symbol,
-                direction="long",  # v1 has only long-spot+short-perp
-                entry_price=t.entry_spot_price,
-                exit_price=t.exit_spot_price,
-                quantity=t.spot_qty,
-                pnl=gross,
-                fee=fee,
-                slippage_bps=config.slippage_bps,
-                entry_at=aligned_perp[t.entry_idx].timestamp,
-                exit_at=aligned_perp[t.exit_idx].timestamp,
-                exit_reason=t.exit_reason,
-            )
-        )
-
-    evaluation = evaluate_trades(
-        trades=trade_records,
-        initial_capital=config.initial_capital,
-        risk_free_rate=config.risk_free_rate,
-    )
-
-    eq_curve_dated: list[tuple[str, float]] = [
-        (aligned_perp[i].timestamp, equity_curve[i]) for i in range(len(aligned_perp))
-    ]
-
-    return BacktestResult(
-        run_id=str(uuid.uuid4()),
-        config=config,
-        trades=trade_records,
-        evaluation=evaluation,
-        equity_curve=eq_curve_dated,
-        final_equity=final_equity,
-    )
-
-
-def _perp_spot_basis_params_from_strategy_dict(
-    params_dict: dict[str, Any],
-) -> PerpSpotBasisParams:
-    """Build a :class:`PerpSpotBasisParams` from a free-form params dict.
-
-    Unknown / extra keys are silently ignored so the registry's full
-    strategy_params blob can be passed through unchanged. Defaults
-    match the v1 lock in the research brief §3.
-    """
-    return PerpSpotBasisParams(
-        rolling_window_bars=int(params_dict.get("rolling_window_bars", 168)),
-        entry_z=float(params_dict.get("entry_z", 2.0)),
-        exit_z=float(params_dict.get("exit_z", 0.5)),
-        time_stop_bars=int(params_dict.get("time_stop_bars", 168)),
-        per_leg_stop_pct=float(params_dict.get("per_leg_stop_pct", 0.03)),
-        position_pct=float(params_dict.get("position_pct", 0.05)),
-        cooldown_bars=int(params_dict.get("cooldown_bars", 24)),
-    )
-
-
-# ---------------------------------------------------------------------------
-# Volume-expansion breakout (Phase 3 R3-approved family) dispatch
-# ---------------------------------------------------------------------------
-
-
-def _run_vol_expansion_breakout_backtest(
-    *,
-    candles: list[Candle],
-    config: BacktestConfig,
-    regime_history: list[str] | None = None,
-    regime_filter: frozenset[str] | None = None,
-) -> BacktestResult:
-    """Volume-expansion breakout backtest path.
-
-    1. Extract OHLCV + epoch-ms close times from ``candles``.
-    2. Build :class:`VolExpansionBreakoutParams` from ``config.strategy_params``.
-    3. Run :func:`simulate_vol_expansion_breakout` to get trades + equity curve.
-    4. Convert each :class:`VolExpansionBreakoutTrade` into one ``TradeRecord``
-       so the standard evaluator can compute Sharpe / drawdown / etc.
-
-    The trade record is gross-of-fee (the evaluator subtracts ``fee`` from
-    ``pnl``) — same convention used by the tsmom / pairs / funding_arb /
-    liquidation_cascade / perp_spot_basis paths.
-
-    See research brief
-    ``docs/research/2026-05-11-vol-expansion-breakout-research.md`` for the
-    locked signal math, exit semantics, and v1 scope.
-    """
-    candle_close_times_ms = [_iso_to_epoch_ms(c.timestamp) for c in candles]
-    opens = [c.open for c in candles]
-    highs = [c.high for c in candles]
-    lows = [c.low for c in candles]
-    closes = [c.close for c in candles]
-    volumes = [c.volume for c in candles]
-
-    params = _vol_expansion_breakout_params_from_strategy_dict(config.strategy_params)
-
-    trades, final_equity, equity_curve = simulate_vol_expansion_breakout(
-        opens=opens,
-        highs=highs,
-        lows=lows,
-        closes=closes,
-        volumes=volumes,
-        candle_close_times_ms=candle_close_times_ms,
-        params=params,
-        initial_capital=config.initial_capital,
-        slippage_bps=config.slippage_bps,
-        fee_rate_bps=config.fee_rate_bps,
-        regime_history=regime_history,
-        regime_filter=regime_filter,
-    )
-
-    cost_rate = (config.slippage_bps + config.fee_rate_bps) / 10_000.0
-    trade_records: list[TradeRecord] = []
-    for t in trades:
-        # Notional = open + close legs. Single-direction perp: 2 legs.
-        notional = abs(t.entry_price * t.quantity) + abs(t.exit_price * t.quantity)
-        fee = notional * cost_rate
-        # simulate_vol_expansion_breakout returns net-of-cost ``total_pnl``;
-        # re-add the modelled fee so the TradeRecord is gross-of-fee.
-        gross = t.total_pnl + fee
-
-        trade_records.append(
-            TradeRecord(
-                symbol=config.symbol,
-                direction=t.side,  # always "long" in v1
-                entry_price=t.entry_price,
-                exit_price=t.exit_price,
-                quantity=t.quantity,
-                pnl=gross,
-                fee=fee,
-                slippage_bps=config.slippage_bps,
-                entry_at=candles[t.entry_idx].timestamp,
-                exit_at=candles[t.exit_idx].timestamp,
-                exit_reason=t.exit_reason,
-            )
-        )
-
-    evaluation = evaluate_trades(
-        trades=trade_records,
-        initial_capital=config.initial_capital,
-        risk_free_rate=config.risk_free_rate,
-    )
-
-    eq_curve_dated: list[tuple[str, float]] = [(candles[i].timestamp, equity_curve[i]) for i in range(len(candles))]
-
-    return BacktestResult(
-        run_id=str(uuid.uuid4()),
-        config=config,
-        trades=trade_records,
-        evaluation=evaluation,
-        equity_curve=eq_curve_dated,
-        final_equity=final_equity,
-    )
-
-
-def _vol_expansion_breakout_params_from_strategy_dict(
-    params_dict: dict[str, Any],
-) -> VolExpansionBreakoutParams:
-    """Build a :class:`VolExpansionBreakoutParams` from a free-form dict.
-
-    Unknown / extra keys are silently ignored. Defaults match the v1 lock
-    in ``docs/research/2026-05-11-vol-expansion-breakout-research.md`` §3.
-    """
-    return VolExpansionBreakoutParams(
-        vol_pct_lookback_bars=int(params_dict.get("vol_pct_lookback_bars", 720)),
-        compression_pct_threshold=float(params_dict.get("compression_pct_threshold", 0.30)),
-        expansion_pct_threshold=float(params_dict.get("expansion_pct_threshold", 0.90)),
-        breakout_lookback_bars=int(params_dict.get("breakout_lookback_bars", 20)),
-        time_stop_bars=int(params_dict.get("time_stop_bars", 72)),
-        per_leg_stop_pct=float(params_dict.get("per_leg_stop_pct", 0.05)),
-        position_pct=float(params_dict.get("position_pct", 0.05)),
-        cooldown_bars=int(params_dict.get("cooldown_bars", 24)),
-    )
-
-
-# ---------------------------------------------------------------------------
-# Volume-spike continuation (Phase 3 R3 #2 operator-approved family) dispatch
-# ---------------------------------------------------------------------------
-
-
-def _run_volume_spike_continuation_backtest(
-    *,
-    candles: list[Candle],
-    config: BacktestConfig,
-    regime_history: list[str] | None = None,
-    regime_filter: frozenset[str] | None = None,
-) -> BacktestResult:
-    """Volume-spike continuation backtest path.
-
-    1. Extract OHLCV + epoch-ms close times from ``candles``.
-    2. Build :class:`VolumeSpikeContinuationParams` from
-       ``config.strategy_params``.
-    3. Run :func:`simulate_volume_spike_continuation` to get trades +
-       equity curve.
-    4. Convert each :class:`VolumeSpikeContinuationTrade` into one
-       ``TradeRecord`` so the standard evaluator can compute Sharpe /
-       drawdown / etc.
-
-    The trade record is gross-of-fee (the evaluator subtracts ``fee``
-    from ``pnl``) — same convention used by the tsmom / pairs /
-    funding_arb / liquidation_cascade / perp_spot_basis /
-    vol_expansion_breakout paths.
-
-    See research brief
-    ``docs/research/2026-05-12-volume-spike-continuation-research.md``
-    for the locked signal math, exit semantics, and v1 scope.
-    """
-    candle_close_times_ms = [_iso_to_epoch_ms(c.timestamp) for c in candles]
-    opens = [c.open for c in candles]
-    highs = [c.high for c in candles]
-    lows = [c.low for c in candles]
-    closes = [c.close for c in candles]
-    volumes = [c.volume for c in candles]
-
-    params = _volume_spike_continuation_params_from_strategy_dict(config.strategy_params)
-
-    trades, final_equity, equity_curve = simulate_volume_spike_continuation(
-        opens=opens,
-        highs=highs,
-        lows=lows,
-        closes=closes,
-        volumes=volumes,
-        candle_close_times_ms=candle_close_times_ms,
-        params=params,
-        initial_capital=config.initial_capital,
-        slippage_bps=config.slippage_bps,
-        fee_rate_bps=config.fee_rate_bps,
-        regime_history=regime_history,
-        regime_filter=regime_filter,
-    )
-
-    cost_rate = (config.slippage_bps + config.fee_rate_bps) / 10_000.0
-    trade_records: list[TradeRecord] = []
-    for t in trades:
-        # Notional = open + close legs. Single-direction perp: 2 legs.
-        notional = abs(t.entry_price * t.quantity) + abs(t.exit_price * t.quantity)
-        fee = notional * cost_rate
-        # simulate_volume_spike_continuation returns net-of-cost
-        # ``total_pnl``; re-add the modelled fee so the TradeRecord is
-        # gross-of-fee.
-        gross = t.total_pnl + fee
-
-        trade_records.append(
-            TradeRecord(
-                symbol=config.symbol,
-                direction=t.side,  # always "long" in v1
-                entry_price=t.entry_price,
-                exit_price=t.exit_price,
-                quantity=t.quantity,
-                pnl=gross,
-                fee=fee,
-                slippage_bps=config.slippage_bps,
-                entry_at=candles[t.entry_idx].timestamp,
-                exit_at=candles[t.exit_idx].timestamp,
-                exit_reason=t.exit_reason,
-            )
-        )
-
-    evaluation = evaluate_trades(
-        trades=trade_records,
-        initial_capital=config.initial_capital,
-        risk_free_rate=config.risk_free_rate,
-    )
-
-    eq_curve_dated: list[tuple[str, float]] = [(candles[i].timestamp, equity_curve[i]) for i in range(len(candles))]
-
-    return BacktestResult(
-        run_id=str(uuid.uuid4()),
-        config=config,
-        trades=trade_records,
-        evaluation=evaluation,
-        equity_curve=eq_curve_dated,
-        final_equity=final_equity,
-    )
-
-
-def _volume_spike_continuation_params_from_strategy_dict(
-    params_dict: dict[str, Any],
-) -> VolumeSpikeContinuationParams:
-    """Build a :class:`VolumeSpikeContinuationParams` from a free-form dict.
-
-    Unknown / extra keys are silently ignored. Defaults match the v1 lock
-    in ``docs/research/2026-05-12-volume-spike-continuation-research.md`` §3.
-    """
-    return VolumeSpikeContinuationParams(
-        vol_pct_lookback_bars=int(params_dict.get("vol_pct_lookback_bars", 720)),
-        vol_pct_min_threshold=float(params_dict.get("vol_pct_min_threshold", 0.99)),
-        log_return_min_threshold=float(params_dict.get("log_return_min_threshold", 0.005)),
-        time_stop_bars=int(params_dict.get("time_stop_bars", 12)),
-        per_leg_stop_pct=float(params_dict.get("per_leg_stop_pct", 0.05)),
-        position_pct=float(params_dict.get("position_pct", 0.05)),
-        cooldown_bars=int(params_dict.get("cooldown_bars", 24)),
     )

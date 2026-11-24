@@ -4,7 +4,7 @@
 These tests cover the per-bar dispatch path in ``run_backtest`` that
 serves families registered in ``EVALUATOR_REGISTRY`` (breakout,
 momentum, mean_reversion, trend_following). The dedicated simulators
-(funding_arb, tsmom, pairs_trading) are tested in their own files.
+(tsmom, pairs_trading) are tested in their own files.
 
 The semantic under test: regime gating suppresses signal-driven
 entries / closes on non-matching bars but does NOT gate risk-driven

@@ -54,7 +54,7 @@ class _FakeService:
             {"strategy_id": "tsmom-btc-v1", "family": "tsmom", "status_label": "LIVE", "backtestable": True},
             {
                 "strategy_id": "liq-btc-v1",
-                "family": "liquidation_cascade",
+                "family": "breakout",
                 "status_label": "KILLED",
                 "backtestable": True,
                 "why": "Killed: failed mainnet validation",
