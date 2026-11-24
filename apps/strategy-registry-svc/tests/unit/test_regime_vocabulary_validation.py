@@ -35,7 +35,7 @@ class TestRegimeVocabularyValidation:
         assert set(s.regime_compatibility) == CLASSIFIER_REGIME_VOCABULARY
 
     def test_create_rejects_vol_regime_label_normal(self) -> None:
-        # The exact bug that made funding-arb-sol-v2-noarb unreachable.
+        # A volatility-regime label is not a market-regime label.
         with pytest.raises(ValidationError, match="normal"):
             StrategyCreate(**_create_kwargs(regime_compatibility=["normal"]))
 
