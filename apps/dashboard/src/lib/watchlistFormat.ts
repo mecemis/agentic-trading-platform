@@ -1,34 +1,25 @@
 // Pure formatting/sorting helpers for the watchlist page.
 
 import { fmtDateShort } from '@/lib/format';
-import { isBistVenue, isEquityVenue } from '@/lib/venues';
 import type { PctTone, WatchlistEntry, WatchlistSort } from '@/types/watchlist';
 
 /** Changes inside ±NEUTRAL_PCT render as neutral instead of green/red. */
 export const NEUTRAL_PCT = 0.05;
 
-export type WatchlistMarket = 'crypto' | 'equity' | 'bist';
+export type WatchlistMarket = 'crypto';
 
-/**
- * Which tab an entry belongs to.
- *
- * BIST is its own tab rather than a row inside "equity": the two trade on
- * different clocks, in different currencies, and on different bars — a Turkish
- * share updates once a session while a US one updates hourly. Mixed into one
- * list, the lira figures would sit next to dollar ones with nothing saying so.
- */
+/** Which tab an entry belongs to (every venue is a crypto venue). */
 export function marketOf(entry: { readonly exchange: string }): WatchlistMarket {
-  if (isBistVenue(entry.exchange)) return 'bist';
-  return isEquityVenue(entry.exchange) ? 'equity' : 'crypto';
+  void entry;
+  return 'crypto';
 }
 
 /**
  * The bar a row is actually tracked on, recovered from `entry_price_source`
  * (stored as `candle_<interval>`).
  *
- * Worth surfacing rather than hiding: only the configured mega-caps have hourly
- * equity bars, so most equity rows track daily. A row that updates once a
- * session should say so instead of looking stale.
+ * Worth surfacing rather than hiding: a row tracked on hourly bars should say
+ * so instead of looking stale.
  */
 export function trackingIntervalOf(entry: { readonly entry_price_source: string }): string | null {
   const prefix = 'candle_';

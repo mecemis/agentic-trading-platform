@@ -52,23 +52,6 @@ export function useMarketMeta() {
   });
 }
 
-/**
- * Venue session state for the chip + delay badge. Only session-gapped
- * venues (equities) need it — pass enabled=false for 24/7 venues so
- * crypto charts issue no extra request. Refetches once a minute so the
- * chip flips at the open/close without a reload.
- */
-export function useMarketSession(exchange: string, enabled: boolean) {
-  return useQuery({
-    queryKey: ['market-session', exchange],
-    queryFn: () => marketApi.getSession(exchange),
-    staleTime: 30 * 1000,
-    refetchInterval: 60 * 1000,
-    refetchOnWindowFocus: false,
-    enabled,
-  });
-}
-
 // ~13 months of daily candles for 7D/30D/1Y, ~26 hourly candles for rolling 24h.
 const PRICE_STATS_DAYS = 400;
 const PRICE_STATS_HOURS = 26;

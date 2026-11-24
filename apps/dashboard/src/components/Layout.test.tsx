@@ -26,7 +26,7 @@ describe("Layout locale switching (P0 acceptance)", () => {
   test("renders the English nav under the EN-pinned test locale", () => {
     renderLayout();
     expect(screen.getByText("Markets")).toBeInTheDocument();
-    expect(screen.getByText("Wallet")).toBeInTheDocument();
+    expect(screen.getByText("Registry & Lab")).toBeInTheDocument();
     expect(screen.getByText("Executive Overview")).toBeInTheDocument();
   });
 
@@ -45,7 +45,7 @@ describe("Layout locale switching (P0 acceptance)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "TR" }));
     expect(await screen.findByText("Piyasalar")).toBeInTheDocument();
-    expect(screen.getByText("Cüzdan")).toBeInTheDocument();
+    expect(screen.getByText("Kayıt & Lab")).toBeInTheDocument();
     expect(screen.getByText("Yönetici Özeti")).toBeInTheDocument();
     // Glossary-pinned terms stay identical in both locales.
     expect(screen.getByText("Kill Switch")).toBeInTheDocument();
@@ -61,8 +61,8 @@ describe("Layout locale switching (P0 acceptance)", () => {
   });
 
   test("a detail route resolves to its section label", () => {
-    renderLayout("/bots/abc-123");
-    expect(screen.getByText("AI Bots", { selector: ".topbar__breadcrumb" })).toBeInTheDocument();
+    renderLayout("/strategies/abc-123");
+    expect(screen.getByText("Registry & Lab", { selector: ".topbar__breadcrumb" })).toBeInTheDocument();
   });
 
   test("a route outside the nav falls back instead of leaking the slug", () => {

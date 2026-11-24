@@ -12,14 +12,11 @@ import {
   type SignalsMode,
 } from '@/components/chart/ChartToolbar';
 import { AddToWatchlistButton } from '@/components/markets/AddToWatchlistButton';
-import { BotPanel } from '@/components/bots/BotPanel';
-import { TradePanel } from '@/components/trading/TradePanel';
 import { MarketAnalysisModal, PAIR_ANALYSIS_QUERY_ROOT } from '@/components/markets/MarketAnalysisModal';
 import { OutlookFuseModal, OUTLOOK_FUSE_QUERY_ROOT } from '@/components/markets/OutlookFuseModal';
 import { MarketDataBackfillPanel } from '@/components/markets/MarketDataBackfillPanel';
 import { readLatestAnalysisCache } from '@/components/narrative/analysis/analysisCache';
 import { NewsSynthesisModal, NEWS_SYNTHESIS_QUERY_ROOT } from '@/components/news/NewsSynthesisModal';
-import { MarketSessionBadge } from '@/components/markets/MarketSessionBadge';
 import { PositionBadge } from '@/components/markets/PositionBadge';
 import { PriceStatsBar } from '@/components/markets/PriceStatsBar';
 import { RelevantNewsPanel } from '@/components/news/RelevantNewsPanel';
@@ -31,7 +28,6 @@ import { useMarketAnalysisControls } from '@/hooks/useMarketAnalysis';
 import { useNewsArticles } from '@/hooks/useNews';
 import { useOutlookPrefs } from '@/hooks/useOutlookPrefs';
 import { useBackfillJobs } from '@/hooks/useOps';
-import { usePersistedFlag } from '@/hooks/usePersistedFlag';
 import {
   CHART_INTERVALS,
   MAX_RANGE_BARS,
@@ -52,11 +48,9 @@ import {
 import { LineStyle } from 'lightweight-charts';
 import { atrChannel, bollinger, ema, rsiSeries, sma, vwapDaily } from '@/lib/indicators';
 import { aiLevelsToLines, aiZonesToSpecs, biasBadge, levelsToLines, pivotsToLines, zonesToSpecs } from '@/lib/levels';
-import { botPlanToLines, botPlanToZones } from '@/lib/botPlan';
 import { fmtDateTime, fmtQty } from '@/lib/format';
 import { directionLabel, horizonLabel, newsToMarkers } from '@/lib/newsFormat';
 import { buildProjection, DIRECTION_SCORES, fuseOutlook, type OutlookHorizon } from '@/lib/outlook';
-import type { BotTradePlan } from '@/types/chartBots';
 import type { ChartInterval, LevelLineSpec, ZoneSpec } from '@/types/market';
 import type { FuseOutlookResponse, PairAnalysisResponse } from '@/types/marketAnalysis';
 import type { AnalysisDirection } from '@/types/news';
@@ -253,20 +247,13 @@ export function MarketsPage() {
     [toggles.ai, aiAnalysisForPair],
   );
 
-  // Chart-bot plan overlay: the ladder of whichever proposal/active bot is
-  // focused in the BotPanel below, drawn in orange so the operator sees where
-  // a bot would (or does) buy and sell.
-  const [botFocusPlan, setBotFocusPlan] = useState<BotTradePlan | null>(null);
-  const botLines = useMemo<LevelLineSpec[]>(() => (botFocusPlan !== null ? botPlanToLines(botFocusPlan) : []), [botFocusPlan]);
-  const botZones = useMemo<ZoneSpec[]>(() => (botFocusPlan !== null ? botPlanToZones(botFocusPlan) : []), [botFocusPlan]);
 
-  const allLevelLines = useMemo(() => [...levelLines, ...aiLines, ...botLines], [levelLines, aiLines, botLines]);
-  const allZones = useMemo(() => [...zones, ...aiZones, ...botZones], [zones, aiZones, botZones]);
+  const allLevelLines = useMemo(() => [...levelLines, ...aiLines], [levelLines, aiLines]);
+  const allZones = useMemo(() => [...zones, ...aiZones], [zones, aiZones]);
 
   // Order entry docks beside the chart. Collapsed state is remembered because
   // it is a working-layout choice: an operator reading the chart wants the
   // panel there, an operator studying history wants the full width.
-  const [tradeDockOpen, setTradeDockOpen] = usePersistedFlag('markets-trade-dock-open', true);
 
   // Fused direction outlook: technical AI + news synthesis + indicator bias
   // → teal projection cone from the last candle. Fusion is deterministic by
@@ -523,8 +510,6 @@ export function MarketsPage() {
         onToggle={handleToggle}
       />
 
-      <MarketSessionBadge exchange={exchange} />
-
       <div className="chart-actions-row">
         <PriceStatsBar symbol={symbol} exchange={exchange} />
         {positionsMode !== 'off' && (
@@ -560,7 +545,6 @@ export function MarketsPage() {
 
       <MarketDataBackfillPanel symbol={symbol} exchange={exchange} interval={interval} />
 
-      <div className={`chart-dock ${tradeDockOpen ? '' : 'chart-dock--collapsed'}`}>
       <div className="chart-panel">
         {candlesQuery.isLoading && (
           <div className="chart-panel__overlay" data-testid="chart-loading">
@@ -612,27 +596,6 @@ export function MarketsPage() {
         )}
       </div>
 
-        {/* Order entry docked beside the chart: placing an order means reading
-            the chart, and the panel used to sit below three other sections. */}
-        <aside className="chart-dock__side">
-          <button
-            type="button"
-            className="chart-dock__toggle"
-            aria-expanded={tradeDockOpen}
-            aria-controls="chart-trade-dock"
-            onClick={() => setTradeDockOpen(!tradeDockOpen)}
-            title={tradeDockOpen ? t('chart.tradeDockCollapse') : t('chart.tradeDockExpand')}
-          >
-            <span aria-hidden="true">{tradeDockOpen ? '›' : '‹'}</span>
-            <span className="chart-dock__toggle-label">{t('chart.tradeDockLabel')}</span>
-          </button>
-          {tradeDockOpen && (
-            <div className="chart-dock__body" id="chart-trade-dock">
-              <TradePanel symbol={symbol} exchange={exchange} lastPrice={lastCandle?.c ?? null} />
-            </div>
-          )}
-        </aside>
-      </div>
 
       <div className="chart-status" data-testid="chart-status">
         {streamStatus !== 'off' && (
@@ -769,16 +732,6 @@ export function MarketsPage() {
         synthesisAvailable={aiAvailable}
       />
 
-      <BotPanel
-        symbol={symbol}
-        exchange={exchange}
-        interval={interval}
-        lastClose={lastCandle?.c ?? null}
-        technical={aiAnalysisForPair?.analysis ?? null}
-        news={synthesisForAsset?.analysis ?? null}
-        fused={llmFuseForPair?.analysis ?? null}
-        onFocusPlan={setBotFocusPlan}
-      />
 
       {aiModalOpen && (
         <MarketAnalysisModal

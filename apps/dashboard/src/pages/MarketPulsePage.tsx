@@ -1,16 +1,11 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fmtDateTime, fmtQty } from '@/lib/format';
-import { useSearchParams } from 'react-router-dom';
-import { useEquityOverview, useMarketOverview } from '@/hooks/useMarketOverview';
+import { useMarketOverview } from '@/hooks/useMarketOverview';
 import type {
-  EquityOverview,
-  EquitySessionState,
   FearGreed,
   FundingGauge,
   Movers,
-  TrendSlice,
-  VixGauge,
 } from '@/types/marketOverview';
 
 // Fear & Greed → a warm-to-cool colour ramp (red fear → green greed).
@@ -38,30 +33,11 @@ function toneClass(value: number): string {
   return value > 0 ? 'text-green' : value < 0 ? 'text-red' : '';
 }
 
-type PulseMarket = 'crypto' | 'equity';
-
 export function MarketPulsePage() {
   const { t } = useTranslation('markets');
-  const [searchParams, setSearchParams] = useSearchParams();
-  const market: PulseMarket = searchParams.get('market') === 'equity' ? 'equity' : 'crypto';
   const crypto = useMarketOverview();
-  const equity = useEquityOverview(market === 'equity');
-
-  const setMarket = (next: PulseMarket) => {
-    setSearchParams(
-      (params) => {
-        const copy = new URLSearchParams(params);
-        if (next === 'equity') copy.set('market', 'equity');
-        else copy.delete('market');
-        return copy;
-      },
-      { replace: true },
-    );
-  };
-
-  const active = market === 'equity' ? equity : crypto;
-  const asOf = active.data?.as_of;
-  const universe = active.data?.universe_size;
+  const asOf = crypto.data?.as_of;
+  const universe = crypto.data?.universe_size;
 
   return (
     <section className="pulse">
@@ -69,36 +45,14 @@ export function MarketPulsePage() {
         <div>
           <h1 className="pulse__title">{t('pulse.title')}</h1>
           <p className="pulse__sub">
-            {market === 'equity' ? t('pulse.subEquity') : t('pulse.subCrypto')}
-            {universe !== undefined
-              ? ` ${market === 'equity' ? t('pulse.acrossTickers', { n: universe }) : t('pulse.acrossPairs', { n: universe })}`
-              : ''}
+            {t('pulse.subCrypto')}
+            {universe !== undefined ? ` ${t('pulse.acrossPairs', { n: universe })}` : ''}
             {asOf !== undefined ? ` · ${fmtDateTime(asOf)}` : ''}
           </p>
         </div>
-        <div className="pulse__tabs" role="tablist" aria-label={t('pulse.ariaSegment')}>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={market === 'crypto'}
-            className={`pulse__tab ${market === 'crypto' ? 'pulse__tab--active' : ''}`}
-            onClick={() => setMarket('crypto')}
-          >
-            {t('pulse.tabCrypto')}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={market === 'equity'}
-            className={`pulse__tab ${market === 'equity' ? 'pulse__tab--active' : ''}`}
-            onClick={() => setMarket('equity')}
-          >
-            {t('pulse.tabEquity')}
-          </button>
-        </div>
       </header>
 
-      {market === 'equity' ? <EquityPulse query={equity} /> : <CryptoPulse query={crypto} />}
+      <CryptoPulse query={crypto} />
     </section>
   );
 }
@@ -129,117 +83,6 @@ function CryptoPulse({ query }: { query: ReturnType<typeof useMarketOverview> })
   );
 }
 
-function EquityPulse({ query }: { query: ReturnType<typeof useEquityOverview> }) {
-  const { t } = useTranslation('markets');
-  const { data, isLoading, isError, error } = query;
-  if (isLoading) return <div className="pulse-empty">{t('pulse.loadingEquity')}</div>;
-  if (isError || data === undefined) {
-    return (
-      <div className="pulse-empty">
-        {t('pulse.failedEquity', { error: (error as Error)?.message ?? t('pulse.unknownError') })}
-      </div>
-    );
-  }
-  return (
-    <>
-      <div className="pulse__grid">
-        <VixCard vix={data.vix} />
-        <SessionCard session={data.session} />
-        <BreadthCard breadth={data.breadth} label={t('pulse.breadth24Equity')} unit={t('pulse.unitTickers')} />
-        <TrendCard trend={data.trend} />
-        <MoversCard movers={data.movers} />
-      </div>
-      <p className="pulse__foot">{t('pulse.footEquity')}</p>
-    </>
-  );
-}
-
-const VIX_TONE: Record<VixGauge['classification'], string> = {
-  calm: '#22c55e',
-  normal: '#84cc16',
-  elevated: '#f97316',
-  stressed: '#ef4444',
-};
-
-function VixCard({ vix }: { vix: VixGauge | null }) {
-  const { t } = useTranslation('markets');
-  if (vix === null) {
-    return (
-      <article className="pulse-card pulse-card--hero">
-        <h2 className="pulse-card__label">{t('pulse.vix')}</h2>
-        <p className="pulse-card__muted">{t('pulse.indexUnavailable')}</p>
-      </article>
-    );
-  }
-  const color = VIX_TONE[vix.classification];
-  return (
-    <article className="pulse-card pulse-card--hero" style={{ ['--accent' as string]: color }}>
-      <h2 className="pulse-card__label">{t('pulse.vixDaily')}</h2>
-      <div className="pulse-fng">
-        <span className="pulse-fng__value" style={{ color }}>
-          {vix.last.toFixed(1)}
-        </span>
-        <span className="pulse-fng__class" style={{ color }}>
-          {vix.classification}
-        </span>
-      </div>
-      <Sparkline points={vix.history} color={color} />
-      <p className="pulse-card__muted">
-        {t('pulse.vsPrior', { chg: signed(vix.change_1d_pct), time: vix.updated_at })}
-      </p>
-    </article>
-  );
-}
-
-function SessionCard({ session }: { session: EquitySessionState }) {
-  const { t } = useTranslation('markets');
-  const open = session.state === 'open';
-  const tone = open ? '#22c55e' : '#94a3b8';
-  const timeOf = (iso: string) =>
-    new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' });
-  return (
-    <article className="pulse-card">
-      <h2 className="pulse-card__label">{t('pulse.nyseSession')}</h2>
-      <div className="pulse-card__big" style={{ color: tone }}>
-        {open ? t('pulse.sessionOpen') : t('pulse.sessionClosed')}
-      </div>
-      <p className="pulse-card__muted">
-        {open && session.session !== null
-          ? `${t('pulse.closesUtc', { time: timeOf(session.session.close_at) })}${session.session.is_early_close ? t('pulse.earlyClose') : ''}`
-          : t('pulse.opensUtc', { time: timeOf(session.next_session_open) })}
-      </p>
-      <span className="pulse-chip" style={{ color: '#fbbf24', borderColor: '#fbbf24' }}>
-        {t('session.delayed', { n: Math.round(session.data_delay_minutes) })}
-      </span>
-    </article>
-  );
-}
-
-function TrendCard({ trend }: { trend: EquityOverview['trend'] }) {
-  const { t } = useTranslation('markets');
-  return (
-    <article className="pulse-card">
-      <h2 className="pulse-card__label">{t('pulse.trendBreadth')}</h2>
-      <TrendRow slice={trend.sma20} />
-      <TrendRow slice={trend.sma50} />
-    </article>
-  );
-}
-
-function TrendRow({ slice }: { slice: TrendSlice }) {
-  const tone = slice.pct >= 55 ? '#22c55e' : slice.pct <= 45 ? '#ef4444' : '#eab308';
-  return (
-    <div className="pulse-trend">
-      <span className="pulse-trend__label">&gt; SMA{slice.period}</span>
-      <span className="pulse-breadth" aria-hidden>
-        <span className="pulse-breadth__fill" style={{ width: `${slice.pct}%`, background: tone }} />
-      </span>
-      <span className="pulse-trend__val" style={{ color: tone }}>
-        {slice.pct.toFixed(0)}%
-      </span>
-    </div>
-  );
-}
 
 function FearGreedCard({ fng }: { fng: FearGreed | null }) {
   const { t } = useTranslation('markets');

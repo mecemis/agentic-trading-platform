@@ -40,30 +40,3 @@ describe('symbolSearchKey', () => {
   });
 });
 
-describe('normalizeSymbol on equity venues', () => {
-  test('a bare ticker stays a bare ticker', () => {
-    // The crypto path appends a quote asset to anything without one, which
-    // turned every US ticker into an unlistable "TICKER-USDT".
-    expect(normalizeSymbol('imvt', 'alpaca')).toBe('IMVT');
-    expect(normalizeSymbol(' nvda ', 'alpaca')).toBe('NVDA');
-  });
-
-  test('dotted class shares are refused, matching what the ingester carries', () => {
-    // A dot breaks NATS candle-subject tokenization, so the equity ingester
-    // drops those symbols; offering one here would mint a symbol the platform
-    // immediately refuses.
-    expect(normalizeSymbol('brk.b', 'alpaca')).toBeNull();
-  });
-
-  test('input no US ticker could be is refused, not coerced', () => {
-    expect(normalizeSymbol('BTC-USDT', 'alpaca')).toBeNull();
-    expect(normalizeSymbol('WAYTOOLONG', 'alpaca')).toBeNull();
-    expect(normalizeSymbol('  ', 'alpaca')).toBeNull();
-  });
-
-  test('crypto venues and the venue-less call are unchanged', () => {
-    expect(normalizeSymbol('ldo', 'binance')).toBe('LDO-USDT');
-    expect(normalizeSymbol('BTCUSDT', 'binance_spot')).toBe('BTC-USDT');
-    expect(normalizeSymbol('ldo')).toBe('LDO-USDT');
-  });
-});

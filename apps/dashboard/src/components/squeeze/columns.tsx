@@ -166,29 +166,8 @@ const CRYPTO: SqueezeColumn[] = [
   VOLATILITY,
 ];
 
-const EQUITY: SqueezeColumn[] = [
-  ...COMMON,
-  DAYS_TO_COVER,
-  // Notional rather than % of float: float is not ingested, and inventing a
-  // denominator would turn a published number into an estimate.
-  featureColumn('shortNotional', 'table.shortNotional', 'short_notional_usd', compactUsd),
-  featureColumn('shortInterestChg', 'table.shortInterestChg', 'short_interest_chg_pct', (v) =>
-    v === undefined ? '—' : `${v > 0 ? '+' : ''}${num(v, 1)}%`,
-  ),
-  featureColumn('shortVolume', 'table.shortVolumeRatio', 'short_volume_ratio', (v) =>
-    v === undefined ? '—' : `${num(v * 100, 0)}%`,
-  ),
-  featureColumn('adv', 'table.adv', 'adv_usd', compactUsd),
-  // Short interest is semi-monthly and up to two weeks old. The age is a
-  // column, not a footnote: it is the single biggest caveat on the tab, and a
-  // reader comparing it against a live price has to see it on the same row.
-  featureColumn('shortInterestAge', 'table.shortInterestAge', 'short_interest_age_days', (v, ctx) =>
-    v === undefined ? '—' : ctx.t('table.daysSuffix', { days: num(v, 0) }),
-  ),
-  DISTANCE,
-  VOLATILITY,
-];
 
 export function columnsFor(market: SqueezeMarket): SqueezeColumn[] {
-  return market === 'equity' ? EQUITY : CRYPTO;
+  void market;
+  return CRYPTO;
 }

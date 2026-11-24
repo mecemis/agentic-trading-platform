@@ -7,7 +7,6 @@ import type {
   IntentsResponse,
   LevelsResponse,
   MarketMeta,
-  MarketSessionState,
   PositionsResponse,
   SignalEnvironment,
   SignalsResponse,
@@ -64,8 +63,6 @@ export const marketApi = {
     return get<CandlesResponse>(`/candles?${qs.toString()}`);
   },
   getMeta: () => get<MarketMeta>('/meta'),
-  getSession: (exchange: string) =>
-    get<MarketSessionState>(`/session?exchange=${encodeURIComponent(exchange)}`),
   getLevels: (params: {
     symbol: string;
     exchange: string;

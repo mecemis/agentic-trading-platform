@@ -22,26 +22,18 @@ import enNarrative from "@/locales/en/narrative.json";
 import enNews from "@/locales/en/news.json";
 import enOps from "@/locales/en/ops.json";
 import enSettings from "@/locales/en/settings.json";
-import enEquity from "@/locales/en/equity.json";
-import enBist from "@/locales/en/bist.json";
-import enFunds from "@/locales/en/funds.json";
 import enSqueeze from "@/locales/en/squeeze.json";
 import enStrategy from "@/locales/en/strategy.json";
 import enTrading from "@/locales/en/trading.json";
-import enValue from "@/locales/en/value.json";
 import trCommon from "@/locales/tr/common.json";
 import trMarkets from "@/locales/tr/markets.json";
 import trNarrative from "@/locales/tr/narrative.json";
 import trNews from "@/locales/tr/news.json";
 import trOps from "@/locales/tr/ops.json";
 import trSettings from "@/locales/tr/settings.json";
-import trEquity from "@/locales/tr/equity.json";
-import trBist from "@/locales/tr/bist.json";
-import trFunds from "@/locales/tr/funds.json";
 import trSqueeze from "@/locales/tr/squeeze.json";
 import trStrategy from "@/locales/tr/strategy.json";
 import trTrading from "@/locales/tr/trading.json";
-import trValue from "@/locales/tr/value.json";
 
 export type Locale = "en" | "tr";
 
@@ -65,10 +57,6 @@ export const resources = {
     strategy: enStrategy,
     narrative: enNarrative,
     squeeze: enSqueeze,
-    equity: enEquity,
-    bist: enBist,
-    funds: enFunds,
-    value: enValue,
   },
   tr: {
     common: trCommon,
@@ -80,10 +68,6 @@ export const resources = {
     strategy: trStrategy,
     narrative: trNarrative,
     squeeze: trSqueeze,
-    equity: trEquity,
-    bist: trBist,
-    funds: trFunds,
-    value: trValue,
   },
 } as const;
 

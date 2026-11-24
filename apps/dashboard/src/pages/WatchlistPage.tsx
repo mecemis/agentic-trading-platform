@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   ConfirmDialog,
   DataTable,
@@ -36,13 +36,9 @@ const SORT_OPTIONS = [
   { value: 'symbol', label: 'watchlist.sortSymbol' },
 ] as const;
 
-// Venues offered per tab. The add form must not let a US ticker be sent to a
-// crypto venue: the API rejects it as a malformed pair, which is how equities
-// watched from the Squeeze Radar silently never appeared.
+// Venues offered by the add form.
 const VENUES: Record<WatchlistMarket, readonly string[]> = {
   crypto: ['binance', 'binance_spot'],
-  equity: ['alpaca'],
-  bist: ['bist'],
 };
 
 //: The tab shown when the URL says nothing. Named so the writer and the reader
@@ -51,8 +47,6 @@ const DEFAULT_MARKET: WatchlistMarket = 'crypto';
 
 const PLACEHOLDER: Record<WatchlistMarket, string> = {
   crypto: 'BTC-USDT',
-  equity: 'NVDA',
-  bist: 'THYAO',
 };
 
 function PctCell({ pct }: { readonly pct: number }) {
@@ -65,10 +59,7 @@ function parseSort(raw: string): WatchlistSort {
 
 export function WatchlistPage() {
   const { t } = useTranslation('markets');
-  const [searchParams, setSearchParams] = useSearchParams();
-  const requestedMarket = searchParams.get('market');
-  const market: WatchlistMarket =
-    requestedMarket === 'equity' || requestedMarket === 'bist' ? requestedMarket : DEFAULT_MARKET;
+  const market: WatchlistMarket = DEFAULT_MARKET;
   const [symbolInput, setSymbolInput] = useState('');
   const [exchange, setExchange] = useState<string>(VENUES.crypto[0]);
   const [search, setSearch] = useState('');
@@ -84,46 +75,17 @@ export function WatchlistPage() {
   const removeEntry = useRemoveWatchlistEntry();
   const refreshEntry = useRefreshWatchlistEntry();
 
-  // Crypto and equities are separated rather than mixed: they trade on
-  // different clocks and different bars, so a single sorted list puts a row
-  // that updated 30 seconds ago next to one that updates once a session.
   const byMarket = useMemo(
     () => (watchlist.data?.entries ?? []).filter((entry) => marketOf(entry) === market),
     [watchlist.data, market],
   );
 
-  const counts = useMemo(() => {
-    const all = watchlist.data?.entries ?? [];
-    return {
-      crypto: all.filter((entry) => marketOf(entry) === 'crypto').length,
-      equity: all.filter((entry) => marketOf(entry) === 'equity').length,
-      bist: all.filter((entry) => marketOf(entry) === 'bist').length,
-    };
-  }, [watchlist.data]);
 
   const entries = useMemo(
     () => sortEntries(filterEntries(byMarket, search), sort),
     [byMarket, search, sort],
   );
 
-  const selectMarket = (next: WatchlistMarket) => {
-    setExchange(VENUES[next][0]);
-    setSymbolInput('');
-    setSelected(new Set());
-    setSearchParams(
-      (params) => {
-        const copy = new URLSearchParams(params);
-        // Every market except the default writes itself into the URL. This used
-        // to name 'equity' explicitly and delete the param for anything else,
-        // so adding a third tab made it un-clickable: BIST fell into the delete
-        // branch and the page read back the crypto default.
-        if (next === DEFAULT_MARKET) copy.delete('market');
-        else copy.set('market', next);
-        return copy;
-      },
-      { replace: true },
-    );
-  };
 
   const handleAdd = (event: React.FormEvent) => {
     event.preventDefault();
@@ -328,21 +290,6 @@ export function WatchlistPage() {
 
   return (
     <div className="watchlist-page">
-      <div className="wl-tabs" role="tablist" aria-label={t('watchlist.marketLabel')}>
-        {(['crypto', 'equity', 'bist'] as const).map((key) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={market === key}
-            className={market === key ? 'is-active' : ''}
-            onClick={() => selectMarket(key)}
-          >
-            {t(`watchlist.market.${key}`)}
-            <span className="wl-tabs__count">{counts[key]}</span>
-          </button>
-        ))}
-      </div>
 
       <SectionHeader
         title={t('watchlist.title')}

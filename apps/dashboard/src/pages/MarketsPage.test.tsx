@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
@@ -174,31 +174,7 @@ describe('MarketsPage', () => {
 
   // --- Order-entry dock (beside the chart, collapsible) --------------------
 
-  test('the order panel is docked beside the chart, expanded by default', async () => {
-    renderPage();
-    await screen.findByTestId('mock-chart');
 
-    // Docked, not three sections below the chart.
-    const dock = document.querySelector('#chart-trade-dock');
-    expect(dock).not.toBeNull();
-    expect(dock?.closest('.chart-dock')).not.toBeNull();
-    expect(screen.getByRole('button', { name: /Trade/ })).toHaveAttribute('aria-expanded', 'true');
-  });
-
-  test('collapsing hides the panel and is remembered across mounts', async () => {
-    renderPage();
-    await screen.findByTestId('mock-chart');
-
-    fireEvent.click(screen.getByRole('button', { name: /Trade/ }));
-    expect(document.querySelector('#chart-trade-dock')).toBeNull();
-    expect(screen.getByRole('button', { name: /Trade/ })).toHaveAttribute('aria-expanded', 'false');
-
-    // A layout choice the operator made should survive a reload.
-    cleanup();
-    renderPage();
-    await screen.findByTestId('mock-chart');
-    expect(document.querySelector('#chart-trade-dock')).toBeNull();
-  });
 
   test('loads and renders the chart with fetched candles', async () => {
     renderPage();

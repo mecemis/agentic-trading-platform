@@ -261,7 +261,7 @@ describe('positionsToLines', () => {
   test('maps open positions to entry-price lines', () => {
     const positions: ChartPosition[] = [
       {
-        strategy_id: 'tsmom-btc-v1-mop-v1',
+        strategy_id: 'example-tsmom-v1-mop-v1',
         side: 'short',
         quantity: 0.0083,
         avg_entry_price: 59694.9,
@@ -281,7 +281,7 @@ describe('positionsToLines', () => {
     ];
 
     expect(positionsToLines(positions)).toEqual([
-      { price: 59694.9, side: 'short', label: 'SHORT 0.0083 tsmom-btc-v1-mop-v1' },
+      { price: 59694.9, side: 'short', label: 'SHORT 0.0083 example-tsmom-v1-mop-v1' },
       { price: 60000, side: 'long', label: 'LONG 0.5 example-momentum-v1' },
     ]);
   });

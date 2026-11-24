@@ -515,76 +515,14 @@ describe('SqueezePage', () => {
     expect(cellOf(1, COL.move).textContent).toContain('now 2.9%');
   });
 
-  test('the order button stages a row without opening the evidence drawer', async () => {
-    vi.mocked(squeezeApi.list).mockResolvedValue(list());
-    vi.mocked(squeezeApi.detail).mockResolvedValue({ symbol: 'BTC-USDT' } as never);
-    renderPage();
-    await waitFor(() => expect(screen.getByText('BTC-USDT')).toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole('button', { name: /Prepare an order for BTC-USDT/i }));
-
-    await waitFor(() => expect(screen.getByText(/prepare order/i)).toBeInTheDocument());
-    // Staging and inspecting are different questions; the row click still owns
-    // the drawer, and the order button must not answer both.
-    expect(screen.queryByText(/BTC-USDT — evidence/i)).toBeNull();
-  });
-
-  test('the order button is refused on the long-flush tab', async () => {
-    // Protection only attaches to a buy, so a long-flush plan has no order to
-    // stage — the button says so rather than staging levels upside down.
-    vi.mocked(squeezeApi.list).mockResolvedValue(list({ direction: 'long' }));
-    renderPage('/squeeze?direction=long');
-    await waitFor(() => expect(screen.getByText('BTC-USDT')).toBeInTheDocument());
-
-    expect(screen.getByRole('button', { name: /Prepare an order for BTC-USDT/i })).toBeDisabled();
-  });
 
   // --- crypto / equity split ----------------------------------------------
 
-  test('the equity tab reads a different scan, not a filter over the crypto one', async () => {
-    vi.mocked(squeezeApi.list).mockResolvedValue(list());
-    renderPage();
-    await waitFor(() => expect(squeezeApi.list).toHaveBeenCalledWith('short', 'binance'));
 
-    fireEvent.click(screen.getByRole('tab', { name: /US equities/i }));
-    await waitFor(() => expect(squeezeApi.list).toHaveBeenCalledWith('short', 'alpaca'));
-  });
 
-  test('the equity tab does not offer a long flush it cannot evidence', async () => {
-    // No per-symbol open interest or margin feed exists for equities, so the
-    // mirrored read would be arithmetic over data that does not exist.
-    vi.mocked(squeezeApi.list).mockResolvedValue(list({ exchange: 'alpaca' }));
-    renderPage('/squeeze?market=equity');
-    await waitFor(() => expect(screen.getByRole('tab', { name: /US equities/i })).toHaveAttribute('aria-selected', 'true'));
-    expect(screen.queryByRole('button', { name: /Long flush/i })).toBeNull();
-    expect(screen.getByText(/Long flush not offered here/i)).toBeInTheDocument();
-  });
 
-  test('a long-flush URL on the equity tab falls back to the short scan', async () => {
-    // Otherwise a shared link would request a direction the tab cannot serve.
-    vi.mocked(squeezeApi.list).mockResolvedValue(list({ exchange: 'alpaca' }));
-    renderPage('/squeeze?market=equity&direction=long');
-    await waitFor(() => expect(squeezeApi.list).toHaveBeenCalledWith('short', 'alpaca'));
-  });
 
-  test('the equity tab shows short-interest columns instead of funding and fuel', async () => {
-    vi.mocked(squeezeApi.list).mockResolvedValue(list({ exchange: 'alpaca' }));
-    renderPage('/squeeze?market=equity');
-    await waitFor(() => expect(screen.getByText('BTC-USDT')).toBeInTheDocument());
-    expect(screen.getByRole('button', { name: /Short volume/i })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Funding/i })).toBeNull();
-  });
-
-  test('switching tabs clears a selection that is no longer on screen', async () => {
-    vi.mocked(squeezeApi.list).mockResolvedValue(list());
-    renderPage();
-    await waitFor(() => expect(screen.getByText('BTC-USDT')).toBeInTheDocument());
-    fireEvent.click(screen.getByRole('checkbox', { name: /Select BTC-USDT/i }));
-    await waitFor(() => expect(screen.getByRole('button', { name: /Analyse selected \(1\)/i })).toBeInTheDocument());
-
-    fireEvent.click(screen.getByRole('tab', { name: /US equities/i }));
-    await waitFor(() => expect(screen.getByRole('button', { name: /Analyse selected \(0\)/i })).toBeInTheDocument());
-  });
 
   // --- actions -------------------------------------------------------------
 
@@ -600,18 +538,6 @@ describe('SqueezePage', () => {
     expect(squeezeApi.detail).not.toHaveBeenCalled();
   });
 
-  test('watching from the equity tab sends the EQUITY venue, not the crypto default', async () => {
-    // Regression: the button omitted the venue, so the API defaulted to binance
-    // and rejected every US ticker as a malformed pair. The add 422'd and the
-    // row silently never appeared in the watchlist.
-    vi.mocked(squeezeApi.list).mockResolvedValue(list({ exchange: 'alpaca', results: [row({ symbol: 'IMVT' })] }));
-    vi.mocked(watchlistApi.add).mockResolvedValue({ created: true } as never);
-    renderPage('/squeeze?market=equity');
-    await waitFor(() => expect(screen.getByText('IMVT')).toBeInTheDocument());
-
-    fireEvent.click(screen.getByRole('button', { name: /^Watch$/i }));
-    await waitFor(() => expect(watchlistApi.add).toHaveBeenCalledWith('IMVT', 'alpaca'));
-  });
 
   test('ticking a row for analysis does not open the detail drawer', async () => {
     vi.mocked(squeezeApi.list).mockResolvedValue(list());

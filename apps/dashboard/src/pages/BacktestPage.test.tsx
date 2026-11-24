@@ -54,7 +54,7 @@ function coveragePlan(overrides: Record<string, unknown> = {}) {
 
 const completedJob = {
   job_id: 'j-done',
-  strategy_id: 'tsmom-btc-v1',
+  strategy_id: 'example-tsmom-v1',
   strategy_family: 'tsmom',
   symbol: 'BTC-USDT',
   interval: '1h',
@@ -108,7 +108,7 @@ const stringMetricsResult = {
 
 function strat(overrides: Partial<CatalogStrategy>): CatalogStrategy {
   return {
-    strategy_id: 'tsmom-btc-v1',
+    strategy_id: 'example-tsmom-v1',
     name: 'TSMOM',
     family: 'tsmom',
     version: '1.0.0',
@@ -156,7 +156,7 @@ describe('BacktestPage', () => {
   test('lists strategies including killed, which stays selectable', async () => {
     render(<BacktestPage />, { wrapper });
     await waitFor(() => expect(screen.getByText('example-breakout-v1')).toBeInTheDocument());
-    expect(screen.getByText('tsmom-btc-v1')).toBeInTheDocument();
+    expect(screen.getByText('example-tsmom-v1')).toBeInTheDocument();
     // killed strategy row is present and its checkbox is enabled
     const killedRow = screen.getByText('example-breakout-v1').closest('label') as HTMLElement;
     expect(within(killedRow).getByRole('checkbox')).toBeEnabled();
@@ -164,20 +164,20 @@ describe('BacktestPage', () => {
 
   test('non-backtestable strategy checkbox is disabled', async () => {
     render(<BacktestPage />, { wrapper });
-    await waitFor(() => expect(screen.getByText('oi-1')).toBeInTheDocument());
-    const row = screen.getByText('oi-1').closest('label') as HTMLElement;
+    await waitFor(() => expect(screen.getByText('x-1')).toBeInTheDocument());
+    const row = screen.getByText('x-1').closest('label') as HTMLElement;
     expect(within(row).getByRole('checkbox')).toBeDisabled();
   });
 
   test('selecting a strategy and running submits strategy_ids', async () => {
-    mockCreate.mockResolvedValue({ jobs: [{ strategy_id: 'tsmom-btc-v1', job_id: 'j1', status: 'queued', created: true }] });
+    mockCreate.mockResolvedValue({ jobs: [{ strategy_id: 'example-tsmom-v1', job_id: 'j1', status: 'queued', created: true }] });
     render(<BacktestPage />, { wrapper });
-    await waitFor(() => expect(screen.getByText('tsmom-btc-v1')).toBeInTheDocument());
-    const row = screen.getByText('tsmom-btc-v1').closest('label') as HTMLElement;
+    await waitFor(() => expect(screen.getByText('example-tsmom-v1')).toBeInTheDocument());
+    const row = screen.getByText('example-tsmom-v1').closest('label') as HTMLElement;
     fireEvent.click(within(row).getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: /run backtest/i }));
     await waitFor(() => expect(mockCreate).toHaveBeenCalled());
-    expect(mockCreate.mock.calls[0][0]).toMatchObject({ strategy_ids: ['tsmom-btc-v1'], symbol: 'BTC-USDT', interval: '1h' });
+    expect(mockCreate.mock.calls[0][0]).toMatchObject({ strategy_ids: ['example-tsmom-v1'], symbol: 'BTC-USDT', interval: '1h' });
   });
 
   test('View renders a result whose metrics arrive as strings (legacy payloads)', async () => {
@@ -260,8 +260,8 @@ describe('BacktestPage', () => {
 
   test('invalid overrides JSON blocks the run', async () => {
     render(<BacktestPage />, { wrapper });
-    await waitFor(() => expect(screen.getByText('tsmom-btc-v1')).toBeInTheDocument());
-    const row = screen.getByText('tsmom-btc-v1').closest('label') as HTMLElement;
+    await waitFor(() => expect(screen.getByText('example-tsmom-v1')).toBeInTheDocument());
+    const row = screen.getByText('example-tsmom-v1').closest('label') as HTMLElement;
     fireEvent.click(within(row).getByRole('checkbox'));
     fireEvent.change(screen.getByPlaceholderText(/lookback_bars/i), { target: { value: '{not json' } });
     expect(screen.getByTestId('override-warning')).toBeInTheDocument();

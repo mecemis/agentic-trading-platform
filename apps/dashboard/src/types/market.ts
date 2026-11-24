@@ -53,27 +53,6 @@ export interface MarketMeta {
   readonly series: readonly SeriesCoverage[];
 }
 
-// Venue trading-session state (gateway /api/v1/market/session, backed by
-// market-data-svc). Drives the session chip + the "delayed ~16 min (SIP)"
-// badge on equity charts; 24/7 venues answer with is_24_7 and zero delay.
-
-export interface SessionWindow {
-  readonly trading_date: string;
-  readonly open_at: string;
-  readonly close_at: string;
-  readonly is_early_close: boolean;
-}
-
-export interface MarketSessionState {
-  readonly exchange: string;
-  readonly as_of: string;
-  readonly is_24_7: boolean;
-  readonly state: 'open' | 'closed';
-  readonly session: SessionWindow | null;
-  readonly previous_session_close: string;
-  readonly next_session_open: string;
-  readonly data_delay_minutes: number;
-}
 
 // Strategy signal overlays — executed orders normalized by the gateway
 // (/api/v1/market/signals) from the live/paper execution services.

@@ -3,7 +3,6 @@ import clsx from 'clsx';
 import { Trans, useTranslation } from 'react-i18next';
 import { useSymbolValidation } from '@/hooks/useOps';
 import { normalizeSymbol, symbolSearchKey } from '@/lib/symbols';
-import { isEquityVenue } from '@/lib/venues';
 
 const MAX_MATCHES = 8;
 const VALIDATE_DEBOUNCE_MS = 350;
@@ -47,7 +46,6 @@ export function SymbolCombobox({ symbols, symbol, marketType, exchange, onSymbol
     return [...pool].sort().slice(0, MAX_MATCHES);
   }, [symbols, query]);
 
-  const isEquity = isEquityVenue(exchange);
   const candidate = useMemo(() => normalizeSymbol(query, exchange), [query, exchange]);
   const showAdd = candidate !== null && !knownSet.has(candidate);
 
@@ -71,7 +69,7 @@ export function SymbolCombobox({ symbols, symbol, marketType, exchange, onSymbol
 
   // Binance exchangeInfo has never heard of a US ticker, so asking it would
   // label every valid equity "not listed". No hint beats a wrong hint.
-  const validation = useSymbolValidation(debouncedCandidate, marketType, !isEquity && debouncedCandidate.length > 0);
+  const validation = useSymbolValidation(debouncedCandidate, marketType, debouncedCandidate.length > 0);
   const settled = validation.data?.symbol === candidate ? validation.data : undefined;
   const isValidating = showAdd && debouncedCandidate === candidate && settled === undefined;
 
@@ -192,25 +190,19 @@ export function SymbolCombobox({ symbols, symbol, marketType, exchange, onSymbol
                     components={{ sym: <strong /> }}
                   />
                 </span>
-                {!isEquity && (
-                  <AddStatus
-                    marketType={marketType}
-                    isValidating={isValidating}
-                    valid={settled?.valid}
-                    reason={settled?.reason ?? null}
-                  />
-                )}
+                <AddStatus
+                  marketType={marketType}
+                  isValidating={isValidating}
+                  valid={settled?.valid}
+                  reason={settled?.reason ?? null}
+                />
               </button>
             </li>
           )}
 
           {matches.length === 0 && !showAdd && (
             <li className="symbol-combobox__empty" aria-disabled>
-              {isEquity ? (
-                <Trans i18nKey="toolbar.typeATicker" ns="markets" components={{ c1: <code />, c2: <code /> }} />
-              ) : (
-                <Trans i18nKey="toolbar.typeAPair" ns="markets" components={{ c1: <code />, c2: <code /> }} />
-              )}
+              <Trans i18nKey="toolbar.typeAPair" ns="markets" components={{ c1: <code />, c2: <code /> }} />
             </li>
           )}
         </ul>

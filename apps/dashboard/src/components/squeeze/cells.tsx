@@ -391,45 +391,6 @@ export function AiCell({ verdict }: { readonly verdict: SqueezeVerdict | undefin
 }
 
 /**
- * Stages this row's suggested levels into the order form below the table.
- *
- * Deliberately worded as staging ("Prepare order"), not as trading. It fills
- * fields and opens a panel; it cannot send anything, because the order form
- * refuses to submit without a size the operator types themselves.
- */
-export function StageTradeButton({
-  symbol,
-  disabled,
-  onStage,
-}: {
-  readonly symbol: string;
-  /** True on the long-flush tab, where the manual order path cannot carry the
-   *  plan — protection only attaches to a buy. */
-  readonly disabled: boolean;
-  readonly onStage: (symbol: string) => void;
-}) {
-  const { t } = useTranslation('squeeze');
-  return (
-    <button
-      type="button"
-      className="squeeze-watch-btn"
-      title={disabled ? t('trade.longUnavailable') : t('trade.stageTitle', { symbol })}
-      // Twenty buttons all reading "Order" is unusable to a screen reader and
-      // ambiguous to a test; the symbol makes each one addressable.
-      aria-label={t('trade.stageAria', { symbol })}
-      disabled={disabled}
-      onClick={(event) => {
-        // The row itself opens the evidence drawer; staging must not do both.
-        event.stopPropagation();
-        onStage(symbol);
-      }}
-    >
-      {t('trade.stage')}
-    </button>
-  );
-}
-
-/**
  * One-click watchlist add, same affordance the chart view offers.
  *
  * Stays in the "added" state after success rather than reverting: re-adding

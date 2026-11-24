@@ -1,16 +1,14 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 import { MarketPulsePage } from './MarketPulsePage';
-import type { EquityOverview, MarketOverview } from '@/types/marketOverview';
+import type { MarketOverview } from '@/types/marketOverview';
 import { MemoryRouter } from 'react-router-dom';
 
 let data: MarketOverview | undefined;
 let isError = false;
-let equityData: EquityOverview | undefined;
 
 vi.mock('@/hooks/useMarketOverview', () => ({
   useMarketOverview: () => ({ data, isLoading: false, isError, error: new Error('boom') }),
-  useEquityOverview: () => ({ data: equityData, isLoading: false, isError: false, error: null }),
 }));
 
 const OVERVIEW: MarketOverview = {
@@ -73,76 +71,3 @@ describe('MarketPulsePage', () => {
   });
 });
 
-
-const EQUITY: EquityOverview = {
-  as_of: '2026-07-14T15:00:00Z',
-  universe_size: 29,
-  session: {
-    exchange: 'alpaca',
-    as_of: '2026-07-14T15:00:00Z',
-    is_24_7: false,
-    state: 'open',
-    session: {
-      trading_date: '2026-07-14',
-      open_at: '2026-07-14T13:30:00+00:00',
-      close_at: '2026-07-14T20:00:00+00:00',
-      is_early_close: false,
-    },
-    previous_session_close: '2026-07-13T20:00:00+00:00',
-    next_session_open: '2026-07-15T13:30:00+00:00',
-    data_delay_minutes: 16,
-  },
-  vix: {
-    last: 18.4,
-    change_1d_pct: -2.1,
-    classification: 'normal',
-    updated_at: '2026-07-13',
-    history: [17.2, 18.8, 18.4],
-  },
-  breadth: { above: 20, total: 29, pct: 69 },
-  trend: {
-    sma20: { period: 20, above: 21, total: 29, pct: 72.4 },
-    sma50: { period: 50, above: 18, total: 29, pct: 62.1 },
-  },
-  movers: {
-    gainers: [{ symbol: 'NVDA', pct: 3.4 }],
-    losers: [{ symbol: 'KO', pct: -1.2 }],
-  },
-};
-
-describe('MarketPulsePage — US Equities tab (E2.5)', () => {
-  function renderEquity() {
-    data = OVERVIEW;
-    isError = false;
-    equityData = EQUITY;
-    render(
-      <MemoryRouter initialEntries={['/markets/pulse?market=equity']}>
-        <MarketPulsePage />
-      </MemoryRouter>,
-    );
-  }
-
-  test('renders VIX, session, trend breadth and movers', () => {
-    renderEquity();
-
-    expect(screen.getByText('VIX (daily close)')).toBeInTheDocument();
-    expect(screen.getByText('18.4')).toBeInTheDocument();
-    expect(screen.getByText('normal')).toBeInTheDocument();
-
-    expect(screen.getByText('NYSE Session')).toBeInTheDocument();
-    expect(screen.getByText('Open')).toBeInTheDocument();
-    expect(screen.getByText(/delayed ~16 min \(SIP\)/)).toBeInTheDocument();
-
-    expect(screen.getByText('> SMA20')).toBeInTheDocument();
-    expect(screen.getByText('NVDA')).toBeInTheDocument();
-    expect(screen.getByText('KO')).toBeInTheDocument();
-  });
-
-  test('tab toggle drives the market URL param', () => {
-    renderEquity();
-    const cryptoTab = screen.getByRole('tab', { name: 'Crypto' });
-    const equityTab = screen.getByRole('tab', { name: 'US Equities' });
-    expect(equityTab).toHaveAttribute('aria-selected', 'true');
-    expect(cryptoTab).toHaveAttribute('aria-selected', 'false');
-  });
-});

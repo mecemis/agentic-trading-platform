@@ -10,11 +10,10 @@ export type SqueezeDirection = 'short' | 'long';
 export type SqueezeBand = 'extreme' | 'elevated' | 'building' | 'quiet';
 
 /** Which scan is on screen. Maps to the exchange the scores were computed for. */
-export type SqueezeMarket = 'crypto' | 'equity';
+export type SqueezeMarket = 'crypto';
 
 export const MARKET_EXCHANGE: Record<SqueezeMarket, string> = {
   crypto: 'binance',
-  equity: 'alpaca',
 };
 
 /**

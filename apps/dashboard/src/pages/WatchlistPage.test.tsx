@@ -180,125 +180,9 @@ describe('WatchlistPage', () => {
   });
 });
 
-describe('WatchlistPage market tabs', () => {
-  const imvt: WatchlistEntry = {
-    ...btc,
-    entry_id: 'e3',
-    symbol: 'IMVT',
-    exchange: 'alpaca',
-    entry_price_source: 'candle_1d',
-    entry_price: 20,
-    last_price: 22,
-    current_change_pct: 10,
-  };
 
-  beforeEach(() => {
-    vi.mocked(watchlistApi.list).mockReset();
-    vi.mocked(watchlistApi.add).mockReset();
-  });
 
-  function renderAt(route: string) {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    return render(
-      <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={[route]}>
-          <WatchlistPage />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-  }
 
-  test('crypto and equities are separated, not mixed into one list', async () => {
-    // They trade on different clocks and different bars: a row that updated 30
-    // seconds ago sorted beside one that updates once a session reads as the
-    // second one being broken.
-    vi.mocked(watchlistApi.list).mockResolvedValue(listResponse([btc, imvt]));
-    renderAt('/watchlist');
-    expect(await screen.findByText('BTC-USDT')).toBeInTheDocument();
-    expect(screen.queryByText('IMVT')).toBeNull();
-
-    fireEvent.click(screen.getByRole('tab', { name: /US equities/i }));
-    expect(await screen.findByText('IMVT')).toBeInTheDocument();
-    expect(screen.queryByText('BTC-USDT')).toBeNull();
-  });
-
-  test('a deep link opens the equity tab directly', async () => {
-    vi.mocked(watchlistApi.list).mockResolvedValue(listResponse([btc, imvt]));
-    renderAt('/watchlist?market=equity');
-    expect(await screen.findByText('IMVT')).toBeInTheDocument();
-  });
-
-  test('the add form offers only venues that can accept the symbol', async () => {
-    // A US ticker sent to a crypto venue is rejected as a malformed pair — the
-    // form must not be able to compose that request at all.
-    vi.mocked(watchlistApi.list).mockResolvedValue(listResponse([]));
-    renderAt('/watchlist?market=equity');
-    await waitFor(() => expect(screen.getByRole('tab', { name: /US equities/i })).toHaveAttribute('aria-selected', 'true'));
-    const select = screen.getByRole('combobox', { name: /exchange/i });
-    expect(within(select).getByRole('option', { name: 'alpaca' })).toBeInTheDocument();
-    expect(within(select).queryByRole('option', { name: 'binance' })).toBeNull();
-  });
-
-  test('a daily-tracked row says so rather than looking stale', async () => {
-    vi.mocked(watchlistApi.list).mockResolvedValue(listResponse([imvt]));
-    renderAt('/watchlist?market=equity');
-    expect(await screen.findByText('daily')).toBeInTheDocument();
-  });
-
-  test('each tab explains its own empty state', async () => {
-    vi.mocked(watchlistApi.list).mockResolvedValue(listResponse([btc]));
-    renderAt('/watchlist?market=equity');
-    expect(await screen.findByText('No US equities watched yet.')).toBeInTheDocument();
-  });
-});
-
-const ntgaz: WatchlistEntry = {
-  ...btc,
-  entry_id: 'e-ntgaz',
-  symbol: 'NTGAZ',
-  exchange: 'bist',
-  entry_price: 11.3,
-  entry_price_source: 'candle_1d',
-  last_price: 11.3,
-  current_change_pct: 0,
-};
-
-const thyao: WatchlistEntry = {
-  ...ntgaz,
-  entry_id: 'e-thyao',
-  symbol: 'THYAO',
-  entry_price: 290,
-  last_price: 296,
-  current_change_pct: 2.07,
-};
-
-describe('WatchlistPage BIST tab', () => {
-  test('clicking the BIST tab opens it', async () => {
-    // The bug this pins was silent: selectMarket named 'equity' explicitly and
-    // DELETED the URL param for anything else, so a third tab fell into the
-    // delete branch and the page read back the crypto default. Clicking Borsa
-    // İstanbul looked like nothing happened.
-    vi.mocked(watchlistApi.list).mockResolvedValue(listResponse([btc, ntgaz, thyao]));
-
-    renderPage();
-    await screen.findByText('BTC-USDT');
-
-    fireEvent.click(screen.getByRole('tab', { name: /Borsa İstanbul/ }));
-
-    expect(await screen.findByText('NTGAZ')).toBeInTheDocument();
-    expect(screen.getByText('THYAO')).toBeInTheDocument();
-    expect(screen.queryByText('BTC-USDT')).not.toBeInTheDocument();
-  });
-
-  test('BIST shares stay off the crypto tab', async () => {
-    vi.mocked(watchlistApi.list).mockResolvedValue(listResponse([btc, ntgaz]));
-
-    renderPage();
-
-    expect(await screen.findByText('BTC-USDT')).toBeInTheDocument();
-    expect(screen.queryByText('NTGAZ')).not.toBeInTheDocument();
-  });
-});
 
 describe('WatchlistPage bulk removal', () => {
   test('no destructive control appears until a row is ticked', async () => {
@@ -312,15 +196,14 @@ describe('WatchlistPage bulk removal', () => {
   });
 
   test('removes every ticked row behind one confirmation', async () => {
-    vi.mocked(watchlistApi.list).mockResolvedValue(listResponse([ntgaz, thyao]));
+    vi.mocked(watchlistApi.list).mockResolvedValue(listResponse([btc, eth]));
     vi.mocked(watchlistApi.remove).mockResolvedValue(undefined as never);
 
     renderPage();
-    fireEvent.click(screen.getByRole('tab', { name: /Borsa İstanbul/ }));
-    await screen.findByText('NTGAZ');
+    await screen.findByText('BTC-USDT');
 
-    fireEvent.click(screen.getByLabelText('Select NTGAZ'));
-    fireEvent.click(screen.getByLabelText('Select THYAO'));
+    fireEvent.click(screen.getByLabelText('Select BTC-USDT'));
+    fireEvent.click(screen.getByLabelText('Select ETH-USDT'));
     fireEvent.click(screen.getByRole('button', { name: /Remove selected/i }));
 
     const dialog = await screen.findByRole('dialog');
@@ -328,36 +211,18 @@ describe('WatchlistPage bulk removal', () => {
 
     await waitFor(() => expect(vi.mocked(watchlistApi.remove)).toHaveBeenCalledTimes(2));
     const removed = vi.mocked(watchlistApi.remove).mock.calls.map((call) => call[0]).sort();
-    expect(removed).toEqual(['e-ntgaz', 'e-thyao']);
+    expect(removed).toEqual(['e1', 'e2']);
   });
 
-  test('select-all takes only the rows currently shown', async () => {
-    vi.mocked(watchlistApi.list).mockResolvedValue(listResponse([btc, ntgaz, thyao]));
+  test('select-all takes every row shown', async () => {
+    vi.mocked(watchlistApi.list).mockResolvedValue(listResponse([btc, eth]));
 
     renderPage();
-    fireEvent.click(screen.getByRole('tab', { name: /Borsa İstanbul/ }));
-    await screen.findByText('NTGAZ');
+    await screen.findByText('BTC-USDT');
 
     fireEvent.click(screen.getByLabelText('Select every row shown'));
 
-    // The crypto row is on another tab. Sweeping it in would delete something
-    // the operator never saw.
     expect(await screen.findByText('2 selected')).toBeInTheDocument();
   });
 
-  test('changing tab clears the selection', async () => {
-    vi.mocked(watchlistApi.list).mockResolvedValue(listResponse([btc, ntgaz]));
-
-    renderPage();
-    fireEvent.click(screen.getByRole('tab', { name: /Borsa İstanbul/ }));
-    await screen.findByText('NTGAZ');
-    fireEvent.click(screen.getByLabelText('Select NTGAZ'));
-    await screen.findByText('1 selected');
-
-    fireEvent.click(screen.getByRole('tab', { name: /Crypto/i }));
-
-    await waitFor(() =>
-      expect(screen.queryByRole('button', { name: /Remove selected/i })).not.toBeInTheDocument(),
-    );
-  });
 });

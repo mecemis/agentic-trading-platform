@@ -7,7 +7,7 @@
 import { useTranslation } from 'react-i18next';
 import type { SqueezeRow } from '@/types/squeeze';
 import type { SqueezeColumn, SqueezeColumnContext } from './columns';
-import { StageTradeButton, WatchButton } from './cells';
+import { WatchButton } from './cells';
 
 export type SortDirection = 'asc' | 'desc';
 
@@ -32,10 +32,6 @@ interface Props {
   readonly onOpenSymbol: (symbol: string) => void;
   /** Venue the rows belong to — carried into the watchlist add. */
   readonly exchange: string;
-  /** Stages a row's suggested levels into the order form. */
-  readonly onStageTrade: (symbol: string) => void;
-  /** True where staging cannot be offered (the long-flush tab). */
-  readonly stagingDisabled: boolean;
 }
 
 export function SqueezeTable({
@@ -51,8 +47,6 @@ export function SqueezeTable({
   openSymbol,
   onOpenSymbol,
   exchange,
-  onStageTrade,
-  stagingDisabled,
 }: Props) {
   const { t } = useTranslation('squeeze');
   const allVisibleSelected = rows.length > 0 && rows.every((r) => selected.has(r.symbol));
@@ -129,7 +123,6 @@ export function SqueezeTable({
               <td className="squeeze-col-symbol">{row.symbol}</td>
               <td className="squeeze-col-watch">
                 <WatchButton symbol={row.symbol} exchange={exchange} />
-                <StageTradeButton symbol={row.symbol} disabled={stagingDisabled} onStage={onStageTrade} />
               </td>
               {columns.map((column) => (
                 <td key={column.key} className={column.className}>

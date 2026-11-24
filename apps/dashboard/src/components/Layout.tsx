@@ -8,11 +8,7 @@ import { LOCALES, setLocale, currentLocale } from "@/i18n";
 const NAV_GROUPS = [
   {
     label: "nav.groups.operations",
-    // Wallet first, and it is also the landing route: "what do I have" is the
-    // question the operator opens this dashboard to answer, so it should not be
-    // three clicks and a scroll away.
     items: [
-      { to: "/", label: "nav.items.wallet" },
       { to: "/overview", label: "nav.items.overview" },
     ],
   },
@@ -27,22 +23,8 @@ const NAV_GROUPS = [
     ],
   },
   {
-    label: "nav.groups.funds",
-    items: [
-      { to: "/funds", label: "nav.items.fundRadar" },
-      { to: "/funds/models", label: "nav.items.fundModels" },
-      { to: "/funds/forecast", label: "nav.items.fundForecast" },
-      { to: "/bist", label: "nav.items.bist" },
-      { to: "/value", label: "nav.items.valueScreen" },
-      { to: "/funds/portfolio", label: "nav.items.fundPortfolio" },
-    ],
-  },
-  {
     label: "nav.groups.trading",
     items: [
-      { to: "/bots", label: "nav.items.aiBots" },
-      { to: "/trading/flow", label: "nav.items.flowTrader" },
-      { to: "/trading/live", label: "nav.items.liveMonitor" },
       { to: "/trading/paper", label: "nav.items.paperSandbox" },
       { to: "/portfolio", label: "nav.items.portfolio" },
     ],
@@ -61,8 +43,6 @@ const NAV_GROUPS = [
       { to: "/narrative/capital-flows", label: "nav.items.capitalFlows" },
       { to: "/narrative/opportunities", label: "nav.items.opportunities" },
       { to: "/narrative/portfolios", label: "nav.items.suggestedPortfolios" },
-      { to: "/narrative/equity-sectors", label: "nav.items.equitySectors" },
-      { to: "/narrative/equity-calendar", label: "nav.items.equityCalendar" },
     ],
   },
   {
@@ -114,8 +94,8 @@ export function Layout() {
     <div className="app-shell">
       <nav className="sidebar">
         <div className="sidebar__brand">
-          <span className="sidebar__logo">CP</span>
-          <span className="sidebar__title">CryptoPlatform</span>
+          <span className="sidebar__logo">AT</span>
+          <span className="sidebar__title">Agentic Trading</span>
         </div>
 
         <div className="sidebar__nav">
@@ -126,7 +106,6 @@ export function Layout() {
                 <NavLink
                   key={to}
                   to={to}
-                  end={to === '/'}
                   className={({ isActive }) =>
                     `sidebar__link${isActive ? ' sidebar__link--active' : ''}`
                   }
