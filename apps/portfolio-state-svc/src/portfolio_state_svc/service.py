@@ -117,13 +117,8 @@ def _maybe_build_trailing_state(
 # segregates rows per env, and the position/balance event handlers route by
 # the event payload's env (not the service's local config), so subscribing
 # to multiple envs is correct and idempotent. Watchdog scans across envs,
-# so paper rows must stay current even when the service's primary
-# ``trading_env`` is ``live``. See
-# docs/runbooks/supervised-testnet-run-3-relaxed-caps.md §F1 for the
-# regression that motivated this fix (paper rows went stale for hours when
-# ``PORTFOLIO_STATE_TRADING_ENV=live``, watchdog read the stale state and
-# emitted close intents that doubled the position in paper-execution-svc).
-_MIRRORED_ENVS: tuple[_Environment, ...] = ("live", "paper")
+# so paper rows stay current whatever the service's primary ``trading_env``.
+_MIRRORED_ENVS: tuple[_Environment, ...] = ("paper",)
 
 
 class PortfolioStateService:

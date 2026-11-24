@@ -99,12 +99,11 @@ def create_app(
             # gross_exposure, net_exposure} truthful. Without this the
             # MAX_CONCURRENT_POSITIONS gate is decorative — see
             # ``exposure.py`` for the design rationale. The risk engine
-            # accepts intents for any environment over HTTP, so we
-            # subscribe to BOTH live and paper fill streams. Adding more
-            # environments here is cheap.
+            # executes paper orders only; adding another environment
+            # here is cheap.
             exposure_tracker = ExposureTracker(state_manager=state_manager)
             try:
-                await exposure_tracker.start(["live", "paper"])
+                await exposure_tracker.start(["paper"])
             except Exception as exc:  # noqa: BLE001
                 logger.error(
                     "exposure_tracker_start_failed",

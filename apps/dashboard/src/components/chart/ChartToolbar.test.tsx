@@ -15,9 +15,9 @@ function renderToolbar(overrides: Partial<Parameters<typeof ChartToolbar>[0]> = 
     symbol: 'BTC-USDT',
     interval: '5m' as const,
     range: {},
-    signalsMode: 'live' as const,
-    positionsMode: 'live' as const,
-    intentsMode: 'live' as const,
+    signalsMode: 'paper' as const,
+    positionsMode: 'paper' as const,
+    intentsMode: 'paper' as const,
     toggles: makeToggles(),
     onExchangeChange: vi.fn(),
     onSymbolChange: vi.fn(),
@@ -98,9 +98,7 @@ describe('ChartToolbar', () => {
     const props = renderToolbar();
     const group = within(screen.getByRole('group', { name: /strategy signals/i }));
 
-    expect(group.getByRole('button', { name: 'live', pressed: true })).toBeInTheDocument();
-    fireEvent.click(group.getByRole('button', { name: 'paper' }));
-    expect(props.onSignalsModeChange).toHaveBeenCalledWith('paper');
+    expect(group.getByRole('button', { name: 'paper', pressed: true })).toBeInTheDocument();
     fireEvent.click(group.getByRole('button', { name: 'off' }));
     expect(props.onSignalsModeChange).toHaveBeenCalledWith('off');
   });
@@ -110,8 +108,8 @@ describe('ChartToolbar', () => {
     const group = within(screen.getByRole('group', { name: /open positions/i }));
 
     expect(group.getByRole('button', { name: 'off', pressed: true })).toBeInTheDocument();
-    fireEvent.click(group.getByRole('button', { name: 'live' }));
-    expect(props.onPositionsModeChange).toHaveBeenCalledWith('live');
+    fireEvent.click(group.getByRole('button', { name: 'paper' }));
+    expect(props.onPositionsModeChange).toHaveBeenCalledWith('paper');
     expect(props.onSignalsModeChange).not.toHaveBeenCalled();
   });
 
@@ -147,7 +145,7 @@ describe('ChartToolbar', () => {
     const props = renderToolbar();
     const group = within(screen.getByRole('group', { name: /rejected intents/i }));
 
-    expect(group.getByRole('button', { name: 'live', pressed: true })).toBeInTheDocument();
+    expect(group.getByRole('button', { name: 'paper', pressed: true })).toBeInTheDocument();
     fireEvent.click(group.getByRole('button', { name: 'off' }));
     expect(props.onIntentsModeChange).toHaveBeenCalledWith('off');
     expect(props.onSignalsModeChange).not.toHaveBeenCalled();

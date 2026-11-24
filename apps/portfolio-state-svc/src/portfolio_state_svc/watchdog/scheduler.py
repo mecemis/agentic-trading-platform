@@ -14,9 +14,7 @@ from platform_events.envelope import EventEnvelope
 from platform_events.subjects import Subjects
 from platform_observability import get_logger
 from platform_observability.metrics import (
-    live_portfolio_drift_rows,
     paper_portfolio_drift_rows,
-    watchdog_live_skipped_total,
     watchdog_paper_skipped_total,
 )
 from portfolio_state_svc.watchdog.closer import (
@@ -75,15 +73,9 @@ class WatchdogDeps:
     # Paper-side drift guard. Returns the number of rows where
     # ``portfolio.positions`` paper view disagrees with
     # ``trading.paper_positions``. When > 0, the scheduler drops
-    # paper violations from the tick — see
-    # ``docs/runbooks/2026-05-08-paper-portfolio-drift-and-fix.md``.
+    # paper violations from the tick.
     # ``None`` disables the guard (back-compat for tests + old wirings).
     paper_drift_count: Callable[..., Awaitable[int]] | None = None
-    # Live-side analog. Returns the number of rows where
-    # ``portfolio.positions`` live view disagrees with the position state
-    # derived from aggregated ``live_execution.orders``. Same skip-on-
-    # drift semantics as paper. ``None`` disables.
-    live_drift_count: Callable[..., Awaitable[int]] | None = None
     # Phase 2 (order-management): advance trailing-stop HWM each tick.
     # Optional for back-compat — when None, the HWM update is skipped.
     update_position_trailing_state: Callable[..., Awaitable[None]] | None = None
@@ -340,9 +332,7 @@ async def check_once(
     close_nats_errors = 0
 
     paper_drift = 0
-    live_drift = 0
     paper_skipped = False
-    live_skipped = False
     try:
         async with deps.db_session_factory() as db:
             positions = await deps.open_positions(db)
@@ -362,20 +352,14 @@ async def check_once(
             pnl_anchors: dict[str, float] = {}
             if deps.watchdog_pnl_anchors is not None:
                 pnl_anchors = await deps.watchdog_pnl_anchors(db)
-            # Per-env drift guards. When the portfolio.positions mirror
-            # disagrees with the source-of-truth ledger (paper:
-            # trading.paper_positions; live: live_execution.orders), we
-            # can't trust the watchdog's view and must skip violations
-            # for that env to avoid acting on stale state. See
-            # ``docs/runbooks/2026-05-08-paper-portfolio-drift-and-fix.md``.
+            # Drift guard. When the portfolio.positions mirror disagrees
+            # with trading.paper_positions we can't trust the watchdog's
+            # view and must skip violations to avoid acting on stale state. See
             if deps.paper_drift_count is not None:
                 paper_drift = await deps.paper_drift_count(db)
-            if deps.live_drift_count is not None:
-                live_drift = await deps.live_drift_count(db)
 
         # Always publish the gauges — 0 is the healthy steady state.
         paper_portfolio_drift_rows.set(paper_drift)
-        live_portfolio_drift_rows.set(live_drift)
         if paper_drift > 0:
             had_paper_positions = any(p.environment == "paper" for p in positions)
             logger.warning(
@@ -387,17 +371,6 @@ async def check_once(
             if had_paper_positions:
                 paper_skipped = True
                 watchdog_paper_skipped_total.inc()
-        if live_drift > 0:
-            had_live_positions = any(p.environment == "live" for p in positions)
-            logger.warning(
-                "watchdog_live_drift_detected",
-                drift_rows=live_drift,
-                action="dropping_live_positions_from_tick",
-            )
-            positions = [p for p in positions if p.environment != "live"]
-            if had_live_positions:
-                live_skipped = True
-                watchdog_live_skipped_total.inc()
 
         positions_seen = len(positions)
 
@@ -483,8 +456,6 @@ async def check_once(
         close_nats_errors=close_nats_errors,
         paper_drift_rows=paper_drift,
         paper_skipped=paper_skipped,
-        live_drift_rows=live_drift,
-        live_skipped=live_skipped,
     )
     return TickSummary(
         tick_id=tick_id,

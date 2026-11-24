@@ -27,7 +27,7 @@ async def test_analytics_per_env_called_for_every_mirrored_env(
     from portfolio_state_svc.config import PortfolioStateSettings
     from portfolio_state_svc.service import _MIRRORED_ENVS, PortfolioStateService
 
-    settings = PortfolioStateSettings(trading_env="live", snapshot_interval_s=1)
+    settings = PortfolioStateSettings(trading_env="paper", snapshot_interval_s=1)
     service = PortfolioStateService(settings=settings)
 
     called_with: list[str] = []
@@ -48,7 +48,6 @@ async def test_analytics_per_env_called_for_every_mirrored_env(
         await service._compute_and_publish_analytics_for_env(env)  # noqa: SLF001
 
     assert sorted(called_with) == sorted(_MIRRORED_ENVS)
-    assert "live" in called_with
     assert "paper" in called_with
 
 

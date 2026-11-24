@@ -43,74 +43,10 @@ class _RecordingBus:
 
 @pytest.mark.asyncio
 @pytest.mark.unit
-async def test_start_subscribes_to_both_paper_and_live(monkeypatch: pytest.MonkeyPatch) -> None:
-    """``start()`` subscribes to position+balance subjects for both envs.
-
-    The check is on subjects + durables, not on order or extra fields.
-    Both paper and live position subjects must be present, plus both
-    balance subjects, each with the env-specific durable name expected
-    by the existing JetStream consumers.
-    """
-    from portfolio_state_svc.config import PortfolioStateSettings
-    from portfolio_state_svc.service import PortfolioStateService
-
-    bus = _RecordingBus()
-
-    monkeypatch.setattr(
-        "portfolio_state_svc.service.get_nats",
-        lambda: bus,
-    )
-
-    settings = PortfolioStateSettings(trading_env="live")
-    service = PortfolioStateService(settings=settings)
-
-    # ``_ensure_initial_balance`` and ``_analytics_loop`` need a DB and
-    # are out of scope for this test; stub them so ``start()`` runs end
-    # to end without infrastructure.
-    async def _noop_ensure(_env: str) -> None:
-        return None
-
-    async def _noop_loop() -> None:
-        return None
-
-    monkeypatch.setattr(service, "_ensure_initial_balance", _noop_ensure)
-    monkeypatch.setattr(service, "_analytics_loop", _noop_loop)
-
-    try:
-        await service.start()
-    finally:
-        await service.stop()
-
-    subjects = {(c["subject"], c["durable"]) for c in bus.calls}
-
-    expected = {
-        (
-            "portfolio.live.position.updated.>",
-            "portfolio-state-positions-live",
-        ),
-        (
-            "portfolio.paper.position.updated.>",
-            "portfolio-state-positions-paper",
-        ),
-        (
-            "portfolio.live.balance.updated",
-            "portfolio-state-balance-live",
-        ),
-        (
-            "portfolio.paper.balance.updated",
-            "portfolio-state-balance-paper",
-        ),
-    }
-    missing = expected - subjects
-    assert not missing, f"missing subscriptions: {missing}; got {subjects}"
-
-
-@pytest.mark.asyncio
-@pytest.mark.unit
-async def test_start_subscribes_to_both_envs_when_primary_is_paper(
+async def test_start_subscribes_to_paper_streams(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The cross-env subscription is independent of the primary trading_env."""
+    """Paper is the only mirrored environment, so it is the only one subscribed."""
     from portfolio_state_svc.config import PortfolioStateSettings
     from portfolio_state_svc.service import PortfolioStateService
 
@@ -139,7 +75,6 @@ async def test_start_subscribes_to_both_envs_when_primary_is_paper(
         await service.stop()
 
     durables = {c["durable"] for c in bus.calls}
-    assert "portfolio-state-positions-live" in durables
     assert "portfolio-state-positions-paper" in durables
-    assert "portfolio-state-balance-live" in durables
     assert "portfolio-state-balance-paper" in durables
+    assert not any(d.endswith("-live") for d in durables)

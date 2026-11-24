@@ -95,17 +95,5 @@ class Subjects:
     RESEARCH_SIGNAL_DETECTED = Subject("research.signal.detected.{symbol}")
     RESEARCH_SIGNAL_DETECTED_SHADOW = Subject("research.signal.detected.shadow.{symbol}")
 
-    # Reconciliation (exchange-truth vs local-projection)
-    # Emitted by reconciliation-svc after each cycle. Paper/live
-    # isolation follows the rest of the platform: ``reconciliation.paper.*``
-    # vs ``reconciliation.live.*``. Paper is deterministic in-process so
-    # in v1 only ``live`` cycles actually publish; the pattern is still
-    # env-scoped to avoid future retrofitting.
-    RECONCILIATION_CYCLE_COMPLETED = Subject("reconciliation.{env}.cycle.completed")
-    RECONCILIATION_ORDER_ORPHAN = Subject("reconciliation.{env}.order.orphan_detected.{symbol}")
-    RECONCILIATION_ORDER_MISSING_LOCAL = Subject("reconciliation.{env}.order.missing_local.{symbol}")
-    RECONCILIATION_POSITION_DRIFT = Subject("reconciliation.{env}.position.drift_detected.{symbol}")
-    RECONCILIATION_BALANCE_DRIFT = Subject("reconciliation.{env}.balance.drift_detected")
-
     # System
     AGENT_HEARTBEAT = Subject("system.agent.heartbeat.{agent_id}")

@@ -90,7 +90,7 @@ function parseInterval(raw: string | null): ChartInterval {
 }
 
 function parseSignalsMode(raw: string | null): SignalsMode {
-  return raw === 'off' || raw === 'paper' ? raw : 'live';
+  return raw === 'off' ? raw : 'paper';
 }
 
 function toEpochSeconds(iso: string | undefined): number | null {
@@ -353,7 +353,7 @@ export function MarketsPage() {
   );
   const signalsQuery = useSignals({
     symbol,
-    environment: signalsMode === 'off' ? 'live' : signalsMode,
+    environment: 'paper',
     from: earliestLoadedIso,
     enabled: signalsMode !== 'off' && historical.length > 0,
   });
@@ -366,7 +366,7 @@ export function MarketsPage() {
   // Intent overlay: risk-gate rejections within the loaded window.
   const intentsQuery = useIntents({
     symbol,
-    environment: intentsMode === 'off' ? 'live' : intentsMode,
+    environment: 'paper',
     from: earliestLoadedIso,
     enabled: intentsMode !== 'off' && historical.length > 0,
   });
@@ -393,7 +393,7 @@ export function MarketsPage() {
   // Position overlay: open positions as entry-price lines.
   const positionsQuery = usePositions({
     symbol,
-    environment: positionsMode === 'off' ? 'live' : positionsMode,
+    environment: 'paper',
     enabled: positionsMode !== 'off',
   });
   const positions = useMemo(
@@ -515,7 +515,7 @@ export function MarketsPage() {
         {positionsMode !== 'off' && (
           <PositionBadge
             positions={positions}
-            environment={positionsMode === 'paper' ? 'paper' : 'live'}
+            environment='paper'
           />
         )}
         <AddToWatchlistButton key={`${exchange}:${symbol}`} symbol={symbol} exchange={exchange} />

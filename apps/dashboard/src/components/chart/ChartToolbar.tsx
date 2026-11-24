@@ -10,9 +10,9 @@ export interface ChartRange {
   readonly to?: string;
 }
 
-export type SignalsMode = 'off' | 'live' | 'paper';
+export type SignalsMode = 'off' | 'paper';
 
-const SIGNALS_MODES: readonly SignalsMode[] = ['off', 'live', 'paper'];
+const SIGNALS_MODES: readonly SignalsMode[] = ['off', 'paper'];
 
 // Chart overlay toggles. Each key doubles as its URL search param ("on" when
 // active) so overlay state survives reloads and is shareable. All default off.

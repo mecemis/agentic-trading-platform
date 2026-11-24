@@ -109,7 +109,7 @@ function renderPage(initialEntry = '/markets') {
 
 function signalsResponse(count: number): SignalsResponse {
   return {
-    environment: 'live',
+    environment: 'paper',
     symbol: 'BTC-USDT',
     from: null,
     to: null,
@@ -128,7 +128,7 @@ function signalsResponse(count: number): SignalsResponse {
 
 function positionsResponse(count: number): PositionsResponse {
   return {
-    environment: 'live',
+    environment: 'paper',
     symbol: 'BTC-USDT',
     count,
     positions: Array.from({ length: count }, (_, i) => ({
@@ -145,7 +145,7 @@ function positionsResponse(count: number): PositionsResponse {
 
 function intentsResponse(count: number): IntentsResponse {
   return {
-    environment: 'live',
+    environment: 'paper',
     symbol: 'BTC-USDT',
     count,
     intents: Array.from({ length: count }, (_, i) => ({
@@ -280,15 +280,15 @@ describe('MarketsPage', () => {
     expect(screen.queryByTestId('stream-status')).not.toBeInTheDocument();
   });
 
-  test('renders signal markers and the overlay legend by default (live)', async () => {
+  test('renders signal markers and the overlay legend by default (paper)', async () => {
     vi.mocked(marketApi.getSignals).mockResolvedValue(signalsResponse(2));
     renderPage();
 
     const chart = await screen.findByTestId('mock-chart');
     await waitFor(() => expect(chart).toHaveAttribute('data-markers', '2'));
-    expect(screen.getByTestId('signals-status')).toHaveTextContent('2 signals (live)');
+    expect(screen.getByTestId('signals-status')).toHaveTextContent('2 signals (paper)');
     expect(marketApi.getSignals).toHaveBeenCalledWith(
-      expect.objectContaining({ symbol: 'BTC-USDT', environment: 'live' }),
+      expect.objectContaining({ symbol: 'BTC-USDT', environment: 'paper' }),
     );
   });
 
@@ -311,7 +311,7 @@ describe('MarketsPage', () => {
     });
   });
 
-  test('renders open positions as entry lines with a status chip (default live)', async () => {
+  test('renders open positions as entry lines with a status chip (default paper)', async () => {
     vi.mocked(marketApi.getPositions).mockResolvedValue(positionsResponse(1));
     renderPage();
 
@@ -322,7 +322,7 @@ describe('MarketsPage', () => {
     );
     expect(marketApi.getPositions).toHaveBeenCalledWith({
       symbol: 'BTC-USDT',
-      environment: 'live',
+      environment: 'paper',
     });
   });
 
@@ -338,7 +338,7 @@ describe('MarketsPage', () => {
     renderPage();
     await screen.findByTestId('mock-chart');
 
-    expect(await screen.findByTestId('positions-status')).toHaveTextContent('no open position (live)');
+    expect(await screen.findByTestId('positions-status')).toHaveTextContent('no open position (paper)');
   });
 
   test('renders rejected intents as markers alongside signal markers', async () => {
@@ -348,10 +348,10 @@ describe('MarketsPage', () => {
 
     const chart = await screen.findByTestId('mock-chart');
     await waitFor(() => expect(chart).toHaveAttribute('data-markers', '5')); // 2 signals + 3 intents
-    expect(screen.getByTestId('signals-status')).toHaveTextContent('2 signals (live)');
-    expect(screen.getByTestId('intents-status')).toHaveTextContent('3 rejected intents (live)');
+    expect(screen.getByTestId('signals-status')).toHaveTextContent('2 signals (paper)');
+    expect(screen.getByTestId('intents-status')).toHaveTextContent('3 rejected intents (paper)');
     expect(marketApi.getIntents).toHaveBeenCalledWith(
-      expect.objectContaining({ symbol: 'BTC-USDT', environment: 'live', verdict: 'rejected' }),
+      expect.objectContaining({ symbol: 'BTC-USDT', environment: 'paper', verdict: 'rejected' }),
     );
   });
 

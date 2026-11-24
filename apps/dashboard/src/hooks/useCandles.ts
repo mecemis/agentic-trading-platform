@@ -94,7 +94,7 @@ export function usePriceStats({
 
 export interface SignalQueryParams {
   readonly symbol: string;
-  readonly environment: 'live' | 'paper';
+  readonly environment: 'paper';
   readonly from?: string;
   readonly enabled: boolean;
 }
@@ -135,7 +135,7 @@ export function usePositions({
   enabled,
 }: {
   readonly symbol: string;
-  readonly environment: 'live' | 'paper';
+  readonly environment: 'paper';
   readonly enabled: boolean;
 }) {
   return useQuery({

@@ -276,7 +276,7 @@ async def market_squeeze_detail(
 # Strategy signal overlays (executed orders → chart markers)
 # ---------------------------------------------------------------------------
 
-_SIGNAL_ENVIRONMENTS = {"live", "paper"}
+_SIGNAL_ENVIRONMENTS = {"paper"}
 #: paper-execution-svc caps its /orders limit at 500 per page.
 _PAPER_ORDERS_MAX_LIMIT = 500
 
@@ -312,15 +312,15 @@ def _normalize_signal(order: dict[str, Any], *, time_field: str) -> dict[str, An
     "/api/v1/market/signals",
     summary="Executed strategy orders for chart overlays",
     description=(
-        "Orders placed by the platform for one symbol, normalized across the "
-        "live and paper execution services into chart-marker form (ascending "
+        "Paper orders placed by the platform for one symbol, normalized into "
+        "chart-marker form (ascending "
         "epoch-second `t`). Read-only; sourced from the execution services' "
         "local order tables."
     ),
 )
 async def market_signals(
     symbol: str = Query(description="Platform symbol, e.g. BTC-USDT"),
-    environment: str = Query(default="live", description="live or paper"),
+    environment: str = Query(default="paper", description="paper"),
     from_time: str | None = Query(default=None, alias="from"),
     to_time: str | None = Query(default=None, alias="to"),
     limit: int = Query(default=500, ge=1, le=2000),
@@ -334,14 +334,9 @@ async def market_signals(
     if to_time is not None:
         params["to"] = to_time
 
-    if environment == "live":
-        url = f"{_urls.live_execution}/api/v1/live/orders/history"
-        params["limit"] = limit
-        time_field = "submitted_at"
-    else:
-        url = f"{_urls.paper_execution}/api/v1/paper/orders"
-        params["limit"] = min(limit, _PAPER_ORDERS_MAX_LIMIT)
-        time_field = "created_at"
+    url = f"{_urls.paper_execution}/api/v1/paper/orders"
+    params["limit"] = min(limit, _PAPER_ORDERS_MAX_LIMIT)
+    time_field = "created_at"
 
     client = _get_client()
     try:
@@ -391,7 +386,7 @@ async def market_signals(
 )
 async def market_intents(
     symbol: str = Query(description="Platform symbol, e.g. BTC-USDT"),
-    environment: str = Query(default="live", description="live or paper"),
+    environment: str = Query(default="paper", description="paper"),
     verdict: str | None = Query(default=None, description="approved or rejected (default both)"),
     from_time: str | None = Query(default=None, alias="from"),
     to_time: str | None = Query(default=None, alias="to"),
@@ -461,7 +456,7 @@ async def market_intents(
 )
 async def market_positions(
     symbol: str = Query(description="Platform symbol, e.g. BTC-USDT"),
-    environment: str = Query(default="live", description="live or paper"),
+    environment: str = Query(default="paper", description="paper"),
 ) -> JSONResponse:
     if environment not in _SIGNAL_ENVIRONMENTS:
         raise HTTPException(status_code=422, detail=f"environment must be one of: {sorted(_SIGNAL_ENVIRONMENTS)}")
@@ -524,7 +519,6 @@ async def system_health() -> dict[str, Any]:
         "paper_execution": _urls.paper_execution,
         "portfolio_state": _urls.portfolio_state,
         "market_data": _urls.market_data,
-        "feature_engine": _urls.feature_engine,
         "evaluation": _urls.evaluation,
     }
 

@@ -139,18 +139,7 @@ watchdog_paper_skipped_total = Counter(
 # authoritative ledger) and comparing to portfolio.positions live view.
 # Same incident class — if mirroring breaks, watchdog acting on stale
 # live data could double real money positions on the exchange.
-live_portfolio_drift_rows = Gauge(
-    "live_portfolio_drift_rows",
-    "Mismatched (symbol, strategy_id) pairs between portfolio.positions live view "
-    "and aggregated live_execution.orders net positions; non-zero means watchdog "
-    "skips live actions.",
-)
 
-watchdog_live_skipped_total = Counter(
-    "watchdog_live_skipped_total",
-    "Watchdog ticks where live violations were dropped because live drift was detected. "
-    "Each tick counts once if any live position would have been acted on.",
-)
 
 # ---------------------------------------------------------------------------
 # Reconciliation-svc metrics

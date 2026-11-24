@@ -26,18 +26,14 @@ _REPO = Path(__file__).resolve().parents[3]
 #: instead of failing on it.
 _FIELD_TO_PROCESS = {
     "risk_engine": "risk-engine-svc",
-    "position_sizing": "position-sizing-agent",
     "strategy_registry": "strategy-registry-svc",
     "paper_execution": "paper-execution-svc",
-    "live_execution": "live-execution-svc",
     "portfolio_state": "portfolio-state-svc",
     "market_data": "market-data-svc",
-    "feature_engine": "feature-engine-svc",
     "evaluation": "evaluation-svc",
     "backtest_engine": "backtest-engine-svc",
     "llm_research": "llm-research-svc",
     "audit": "audit-svc",
-    "reconciliation": "reconciliation-svc",
 }
 
 #: ``  "evaluation-svc|evaluation_svc.main:app|8009|0"``

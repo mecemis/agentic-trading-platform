@@ -30,8 +30,6 @@ from api_gateway.routes.query import init_query_routes
 from api_gateway.routes.query import router as query_router
 from api_gateway.routes.squeeze_analysis import init_squeeze_analysis_routes
 from api_gateway.routes.squeeze_analysis import router as squeeze_analysis_router
-from api_gateway.routes.trading import init_trading_routes
-from api_gateway.routes.trading import router as trading_router
 from api_gateway.routes.watchlist import init_watchlist_routes
 from api_gateway.routes.watchlist import router as watchlist_router
 from api_gateway.service_urls import ServiceURLs
@@ -80,7 +78,6 @@ async def lifespan(app: FastAPI):
         async with httpx.AsyncClient() as http_client:
             # Wire up route dependencies
             init_admin_routes(urls, http_client)
-            init_trading_routes(urls, http_client)
             init_query_routes(urls, http_client)
             init_ops_routes(urls, http_client)
             init_news_routes(urls, http_client)
@@ -181,7 +178,6 @@ def create_app() -> FastAPI:
 
     # Include routers
     app.include_router(admin_router)
-    app.include_router(trading_router)
     app.include_router(query_router)
     app.include_router(ops_router)
     app.include_router(news_router)

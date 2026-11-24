@@ -68,11 +68,6 @@ export SERVICE_URL_EVALUATION="http://localhost:$(port 8009)"
 export SERVICE_URL_BACKTEST_ENGINE="http://localhost:$(port 8013)"
 export SERVICE_URL_LLM_RESEARCH="http://localhost:$(port 8020)"
 export SERVICE_URL_AUDIT="http://localhost:$(port 8014)"
-# Services this platform does not ship. Point them at the discard port so a
-# leftover route can never reach a process from another stack.
-for name in POSITION_SIZING LIVE_EXECUTION FEATURE_ENGINE RECONCILIATION; do
-  export "SERVICE_URL_${name}=http://127.0.0.1:9"
-done
 export RISK_ENGINE_PORTFOLIO_STATE_URL="http://localhost:$(port 8017)"
 export PORTFOLIO_WATCHDOG_RISK_ENGINE_URL="http://localhost:$(port 8006)"
 export BACKTEST_ENGINE_STRATEGY_REGISTRY_URL="http://localhost:$(port 8012)"

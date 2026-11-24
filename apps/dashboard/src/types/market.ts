@@ -57,7 +57,7 @@ export interface MarketMeta {
 // Strategy signal overlays — executed orders normalized by the gateway
 // (/api/v1/market/signals) from the live/paper execution services.
 
-export type SignalEnvironment = 'live' | 'paper';
+export type SignalEnvironment = 'paper';
 
 export interface ChartSignal {
   readonly t: number; // order time, epoch seconds UTC

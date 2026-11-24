@@ -1,9 +1,8 @@
 """A watchdog close is published once per cooldown, and only where it can execute.
 
-2026-11-23: with live-execution stopped (flow-trader exclusive mode) the
-watchdog re-published the same four protective closes every 60s tick for
-weeks. Nothing consumed them, so ~105k approved intents piled up on the
-live-execution durable consumer. Two guards close that hole:
+Without these guards, a watchdog whose execution service is not running would
+re-publish the same protective closes every tick, and nothing would consume
+them, so approved intents would pile up on the durable consumer. Two guards:
 
 * a per-position cooldown — a close already in flight is not re-sent every tick;
 * ``watchdog_close_environments`` — violations in an environment whose
@@ -49,7 +48,7 @@ def _settings(**overrides: Any) -> PortfolioStateSettings:
     return PortfolioStateSettings(**base)
 
 
-def _breached(*, environment: str = "live", symbol: str = "SOL-USDT") -> OpenPositionView:
+def _breached(*, environment: str = "paper", symbol: str = "SOL-USDT") -> OpenPositionView:
     """A long whose stop-loss (95) is below the current price (90): barrier_breach."""
     return OpenPositionView(
         environment=environment,
@@ -104,7 +103,7 @@ async def test_a_close_is_not_republished_on_the_next_tick() -> None:
     clock.now = _NOW + timedelta(seconds=60)
     second = await check_once(deps, settings=_settings())
 
-    assert published == ["signals.live.intent.approved.SOL-USDT"]
+    assert published == ["signals.paper.intent.approved.SOL-USDT"]
     assert first.close_approved_published == 1
     assert second.close_attempted == 0
     assert second.violations_found == first.violations_found  # still detected and alerted
@@ -128,7 +127,7 @@ async def test_the_cooldown_is_per_position() -> None:
 
     await check_once(deps, settings=_settings())
 
-    assert sorted(published) == ["signals.live.intent.approved.ETH-USDT", "signals.live.intent.approved.SOL-USDT"]
+    assert sorted(published) == ["signals.paper.intent.approved.ETH-USDT", "signals.paper.intent.approved.SOL-USDT"]
 
 
 async def test_a_risk_rejection_does_not_start_the_cooldown() -> None:
@@ -142,7 +141,7 @@ async def test_a_risk_rejection_does_not_start_the_cooldown() -> None:
     approved = _deps([_breached()], published, clock, cooldown=cooldown)
     await check_once(approved, settings=_settings())
 
-    assert published == ["signals.live.intent.approved.SOL-USDT"]
+    assert published == ["signals.paper.intent.approved.SOL-USDT"]
 
 
 async def test_zero_cooldown_keeps_the_old_every_tick_behaviour() -> None:
@@ -159,7 +158,7 @@ async def test_zero_cooldown_keeps_the_old_every_tick_behaviour() -> None:
 
 async def test_an_environment_outside_the_close_list_is_alerted_but_never_published() -> None:
     published: list[str] = []
-    deps = _deps([_breached(environment="live")], published, _Clock(_NOW))
+    deps = _deps([_breached(environment="shadow")], published, _Clock(_NOW))
 
     summary = await check_once(deps, settings=_settings(watchdog_close_environments=["paper"]))
 
@@ -177,8 +176,8 @@ async def test_an_environment_in_the_close_list_is_still_closed() -> None:
     assert published == ["signals.paper.intent.approved.SOL-USDT"]
 
 
-def test_both_environments_are_closable_by_default() -> None:
-    assert sorted(PortfolioStateSettings().watchdog_close_environments) == ["live", "paper"]
+def test_paper_is_closable_by_default() -> None:
+    assert PortfolioStateSettings().watchdog_close_environments == ["paper"]
 
 
 def test_settings_read_the_new_env_vars(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -193,7 +192,7 @@ def test_settings_read_the_new_env_vars(monkeypatch: pytest.MonkeyPatch) -> None
 
 def test_cooldown_forgets_entries_once_they_expire() -> None:
     cooldown = CloseCooldown()
-    key = ("live", "binance-global-perp", "SOL-USDT", "example-trend-v1")
+    key = ("paper", "binance-global-perp", "SOL-USDT", "example-trend-v1")
     cooldown.record(key, at=_NOW)
 
     assert cooldown.is_cooling(key, now=_NOW + timedelta(seconds=10), cooldown_seconds=300)

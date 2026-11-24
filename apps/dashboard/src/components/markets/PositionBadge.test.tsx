@@ -18,12 +18,12 @@ function position(overrides: Partial<ChartPosition> = {}): ChartPosition {
 
 describe('PositionBadge', () => {
   test('renders nothing when there is no open position', () => {
-    const { container } = render(<PositionBadge positions={[]} environment="live" />);
+    const { container } = render(<PositionBadge positions={[]} environment="paper" />);
     expect(container.firstChild).toBeNull();
   });
 
   test('shows side, size and a positive uPnL for a winning long', () => {
-    render(<PositionBadge positions={[position()]} environment="live" />);
+    render(<PositionBadge positions={[position()]} environment="paper" />);
     expect(screen.getByText('LONG')).toBeInTheDocument();
     expect(screen.getByText(/0\.5 @ 60,000/)).toBeInTheDocument();
     expect(screen.getByText(/\+500\.00/)).toBeInTheDocument();

@@ -67,7 +67,7 @@ class DrawdownTracker:
 
     Usage:
         tracker = DrawdownTracker(state_manager, portfolio_url="http://localhost:8017", poll_interval_s=30)
-        await tracker.start(["live", "paper"])
+        await tracker.start(["paper"])
         # ... service runs ...
         await tracker.stop()
     """

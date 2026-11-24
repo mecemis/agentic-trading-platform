@@ -27,7 +27,7 @@ Design
   and call ``RiskStateManager.set_exposure``. The risk_state row is
   authoritative for the gate's read path.
 * The in-memory ledger is rehydrated on startup from
-  ``live_execution.orders`` so a restart does not lose accounting. The
+  ``trading.paper_orders`` so a restart does not lose accounting. The
   durable consumer would also redeliver, but DB hydration is the
   fast-and-correct path: missed fills (e.g. consumer rotation) cannot
   silently corrupt the count.
@@ -174,7 +174,7 @@ class ExposureTracker:
                 continue
 
             # Hydrate the in-memory ledger from the orders table BEFORE
-            # subscribing, so the first live fill we process doesn't
+            # subscribing, so the first fill we process doesn't
             # double-count anything that was already on disk.
             await self._hydrate_from_db(env)
 
@@ -259,14 +259,16 @@ class ExposureTracker:
         )
 
     async def _hydrate_from_db(self, environment: str) -> None:
-        """Replay all filled orders from ``live_execution.orders``.
+        """Replay all filled paper orders from ``trading.paper_orders``.
 
-        We don't import the live-execution-svc model (cross-service
+        We don't import the paper-execution-svc model (cross-service
         coupling) — raw SQL keeps the dependency surface minimal and
         the query is trivial. Only ``filled`` and ``partial`` rows
-        contribute to live exposure; ``cancelled`` / ``rejected`` /
-        ``submitted`` do not.
+        contribute to exposure. Paper is the only execution environment
+        the platform ships, so other environments start empty.
         """
+        if environment != "paper":
+            return
         from sqlalchemy import text
 
         async with get_session() as session:
@@ -274,15 +276,13 @@ class ExposureTracker:
                 text(
                     """
                     SELECT symbol, side, filled_quantity, avg_fill_price
-                    FROM live_execution.orders
-                    WHERE environment = :env
-                      AND status IN ('filled', 'partial')
+                    FROM trading.paper_orders
+                    WHERE status IN ('filled', 'partial')
                       AND filled_quantity > 0
                       AND avg_fill_price IS NOT NULL
-                    ORDER BY submitted_at ASC
+                    ORDER BY created_at ASC
                     """
                 ),
-                {"env": environment},
             )
             rows = result.fetchall()
 

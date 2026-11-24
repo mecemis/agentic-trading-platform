@@ -706,7 +706,6 @@ async def get_platform_status() -> AdminActionResponse:
         "paper_execution": _urls.paper_execution,
         "portfolio_state": _urls.portfolio_state,
         "market_data": _urls.market_data,
-        "feature_engine": _urls.feature_engine,
         "evaluation": _urls.evaluation,
     }
 

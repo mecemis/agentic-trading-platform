@@ -139,7 +139,6 @@ def client(downstream: _Downstream) -> TestClient:
     init_query_routes(
         ServiceURLs(
             market_data=MARKET_DATA_URL,
-            live_execution=LIVE_EXECUTION_URL,
             paper_execution=PAPER_EXECUTION_URL,
             portfolio_state=PORTFOLIO_STATE_URL,
             audit=AUDIT_URL,
@@ -242,40 +241,6 @@ def test_market_candles_response_is_json(client: TestClient) -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_market_signals_live_normalized(client: TestClient, downstream: _Downstream) -> None:
-    resp = client.get(
-        "/api/v1/market/signals",
-        params={
-            "symbol": "BTC-USDT",
-            "environment": "live",
-            "from": "2026-07-01T00:00:00Z",
-            "limit": "100",
-        },
-    )
-
-    assert resp.status_code == 200
-    body = resp.json()
-    assert body["environment"] == "live"
-    assert body["symbol"] == "BTC-USDT"
-    assert body["count"] == 1
-    sig = body["signals"][0]
-    assert sig == {
-        "t": 1782907200,  # 2026-07-01T12:00:00Z
-        "side": "buy",
-        "status": "filled",
-        "price": 60000.5,
-        "quantity": 0.5,
-        "strategy_id": "example-momentum-v1",
-        "order_id": "live-intent-1",
-    }
-    assert downstream.last_request is not None
-    assert downstream.last_request.url.host == "live-exec.test"
-    params = downstream.last_request.url.params
-    assert params.get("symbol") == "BTC-USDT"
-    assert params.get("from") == "2026-07-01T00:00:00Z"
-    assert params.get("limit") == "100"
-
-
 def test_market_signals_paper_normalized(client: TestClient, downstream: _Downstream) -> None:
     resp = client.get(
         "/api/v1/market/signals",
@@ -311,12 +276,12 @@ def test_market_signals_rejects_unknown_environment(client: TestClient) -> None:
 def test_market_positions_returns_open_positions_only(client: TestClient, downstream: _Downstream) -> None:
     resp = client.get(
         "/api/v1/market/positions",
-        params={"symbol": "BTC-USDT", "environment": "live"},
+        params={"symbol": "BTC-USDT", "environment": "paper"},
     )
 
     assert resp.status_code == 200
     body = resp.json()
-    assert body["environment"] == "live"
+    assert body["environment"] == "paper"
     assert body["symbol"] == "BTC-USDT"
     assert body["count"] == 1  # the flat row is filtered out
     pos = body["positions"][0]
@@ -332,7 +297,7 @@ def test_market_positions_returns_open_positions_only(client: TestClient, downst
     assert downstream.last_request is not None
     assert downstream.last_request.url.host == "portfolio-state.test"
     params = downstream.last_request.url.params
-    assert params.get("environment") == "live"
+    assert params.get("environment") == "paper"
     assert params.get("symbol") == "BTC-USDT"
 
 
@@ -354,7 +319,7 @@ def test_market_intents_normalized(client: TestClient, downstream: _Downstream) 
         "/api/v1/market/intents",
         params={
             "symbol": "BTC-USDT",
-            "environment": "live",
+            "environment": "paper",
             "verdict": "rejected",
             "from": "2026-07-01T00:00:00Z",
             "limit": "100",
@@ -363,7 +328,7 @@ def test_market_intents_normalized(client: TestClient, downstream: _Downstream) 
 
     assert resp.status_code == 200
     body = resp.json()
-    assert body["environment"] == "live"
+    assert body["environment"] == "paper"
     assert body["symbol"] == "BTC-USDT"
     assert body["count"] == 1
     intent = body["intents"][0]
@@ -380,7 +345,7 @@ def test_market_intents_normalized(client: TestClient, downstream: _Downstream) 
     assert downstream.last_request.url.host == "audit.test"
     params = downstream.last_request.url.params
     assert params.get("symbol") == "BTC-USDT"
-    assert params.get("environment") == "live"
+    assert params.get("environment") == "paper"
     assert params.get("verdict") == "rejected"
     assert params.get("from") == "2026-07-01T00:00:00Z"
     assert params.get("limit") == "100"

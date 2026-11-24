@@ -142,11 +142,11 @@ class PortfolioStateSettings(PlatformSettings):
         ),
     )
     # Which environments a close may be published for. Violations elsewhere are
-    # still detected and alerted. Drop an environment whose execution service is
-    # not running (e.g. "live" in flow-trader exclusive mode): a close published
-    # there is never consumed and piles up on the durable JetStream consumer.
+    # still detected and alerted. Only list an environment whose execution
+    # service is running: a close published elsewhere is never consumed and
+    # piles up on the durable JetStream consumer.
     watchdog_close_environments: list[str] = Field(
-        default_factory=lambda: ["paper", "live"],
+        default_factory=lambda: ["paper"],
         validation_alias=AliasChoices(
             "PORTFOLIO_WATCHDOG_CLOSE_ENVIRONMENTS",
             "PORTFOLIO_STATE_WATCHDOG_CLOSE_ENVIRONMENTS",
