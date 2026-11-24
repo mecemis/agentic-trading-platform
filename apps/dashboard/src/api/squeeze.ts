@@ -1,8 +1,6 @@
 // Squeeze Radar API client — proxied by the api-gateway to market-data-svc.
 //
-// `exchange` selects which scan is being read: the crypto perp universe
-// (binance) or the US-equity universe (alpaca). They are separate scans with
-// separate evidence, not a filter over one list.
+// `exchange` selects the venue the scan was computed for (binance perps).
 
 import type { SqueezeDetail, SqueezeDirection, SqueezeList } from '@/types/squeeze';
 

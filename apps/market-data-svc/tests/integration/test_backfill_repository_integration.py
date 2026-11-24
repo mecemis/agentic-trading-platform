@@ -31,7 +31,9 @@ _END = datetime(2025, 2, 1, tzinfo=UTC)
 
 
 def _db_url() -> str:
-    return os.environ.get("DATABASE_URL", "postgresql+asyncpg://crypto:crypto@localhost:5432/cryptoplatform")
+    return os.environ.get("DATABASE_URL") or os.environ.get(
+        "PLATFORM_DATABASE_URL", "postgresql+asyncpg://platform:platform@localhost:5432/platform"
+    )
 
 
 async def _cleanup(sm: async_sessionmaker[AsyncSession]) -> None:

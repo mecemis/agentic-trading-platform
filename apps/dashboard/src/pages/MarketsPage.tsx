@@ -42,8 +42,6 @@ import {
   positionsToLines,
   signalsToMarkers,
   upsertLiveBars,
-  BIST_UNAVAILABLE_OVERLAYS,
-  isBistExchange,
 } from '@/lib/candles';
 import { LineStyle } from 'lightweight-charts';
 import { atrChannel, bollinger, ema, rsiSeries, sma, vwapDaily } from '@/lib/indicators';
@@ -188,17 +186,14 @@ export function MarketsPage() {
       specs.push({ id: 'bb-basis', color: BB_COLOR, data: bands.basis });
       specs.push({ id: 'bb-lower', color: BB_COLOR, data: bands.lower });
     }
-    // Guarded, not just hidden in the toolbar: a bookmarked ?atr=on would
-    // otherwise draw a channel of zero width on flat close-only bars.
-    const rangeless = isBistExchange(exchange);
-    if (toggles.vwap && !rangeless) specs.push({ id: 'vwap', color: VWAP_COLOR, data: vwapDaily(candles) });
-    if (toggles.atr && !rangeless) {
+    if (toggles.vwap) specs.push({ id: 'vwap', color: VWAP_COLOR, data: vwapDaily(candles) });
+    if (toggles.atr) {
       const channel = atrChannel(candles, ATR_EMA_PERIOD, ATR_PERIOD, ATR_MULT);
       specs.push({ id: 'atr-upper', color: ATR_COLOR, data: channel.upper });
       specs.push({ id: 'atr-lower', color: ATR_COLOR, data: channel.lower });
     }
     return specs;
-  }, [toggles.sma, toggles.ema, toggles.bb, toggles.vwap, toggles.atr, candles, exchange]);
+  }, [toggles.sma, toggles.ema, toggles.bb, toggles.vwap, toggles.atr, candles]);
 
   // RSI sub-pane data (drawn by the chart in its own pane when non-empty).
   const rsiData = useMemo(
@@ -486,8 +481,6 @@ export function MarketsPage() {
       <SectionHeader title={t('header.title')} subtitle={t('header.subtitle')} />
 
       <ChartToolbar
-        unavailableOverlays={isBistExchange(exchange) ? BIST_UNAVAILABLE_OVERLAYS : undefined}
-        unavailableReason={t('markets.bistNoRange')}
         exchanges={exchanges}
         symbols={symbols}
         exchange={exchange}

@@ -14,10 +14,12 @@ import os
 
 import pytest
 
-_DATABASE_URL = os.environ.get(
-    "DATABASE_URL",
-    "postgresql+asyncpg://crypto:crypto@localhost:5432/cryptoplatform",
+_DATABASE_URL = os.environ.get("DATABASE_URL") or os.environ.get(
+    "PLATFORM_DATABASE_URL",
+    "postgresql+asyncpg://platform:platform@localhost:5432/platform",
 )
+
+pytestmark = pytest.mark.integration
 
 
 @pytest.fixture(autouse=True)

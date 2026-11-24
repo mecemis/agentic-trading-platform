@@ -52,53 +52,16 @@ export function estimateBars(fromSec: number, toSec: number, interval: ChartInte
   return Math.max(0, Math.ceil((toSec - fromSec) / INTERVAL_SECONDS[interval]));
 }
 
-/** Venues trading NYSE sessions (equities lane); everything else is 24/7. */
-export const EQUITY_EXCHANGES: readonly string[] = ['alpaca'];
-
-/** Borsa Istanbul. Its own constant rather than a member of EQUITY_EXCHANGES,
- *  which means "trades NYSE sessions" — BIST does not, and the session badge
- *  and staleness rules read that set. */
-export const BIST_EXCHANGE = 'bist';
-
-export function isBistExchange(exchange: string): boolean {
-  return exchange === BIST_EXCHANGE;
-}
-
-/**
- * Overlays that need data BIST does not have.
- *
- * The source publishes close-only history, so a back-filled bar is written
- * flat (open = high = low = close) with zero volume. ATR then measures a true
- * range of zero and VWAP divides by nothing — both would draw a confident line
- * from data that is not there. Offered again the day the source starts giving
- * intraday ranges, and not before.
- */
-export const BIST_UNAVAILABLE_OVERLAYS: readonly string[] = ['atr', 'vwap'];
-
-export function isEquityExchange(exchange: string): boolean {
-  return EQUITY_EXCHANGES.includes(exchange);
-}
-
-/** Equities ingest 1h + native 1d only (roadmap E1/E2.3) — no finer bars.
- *  1w aggregates from that stored 1d, so it is real here too. */
-const EQUITY_INTERVALS: readonly ChartInterval[] = ['1h', '1d', '1w'];
-
-/** BIST stores session hours and daily closes; 1w aggregates from the daily.
- *  Nothing finer than an hour exists at the source. */
-const BIST_INTERVALS: readonly ChartInterval[] = ['1h', '1d', '1w'];
-
-/** Chart intervals that actually have data for a venue. */
+/** Chart intervals that actually have data for a venue (every venue is 24/7). */
 export function intervalsFor(exchange: string): readonly ChartInterval[] {
-  if (isBistExchange(exchange)) return BIST_INTERVALS;
-  return isEquityExchange(exchange) ? EQUITY_INTERVALS : CHART_INTERVALS;
+  void exchange;
+  return CHART_INTERVALS;
 }
 
 const EXCHANGE_LABELS: Record<string, string> = {
   binance: 'Binance · Perp',
   binance_spot: 'Binance · Spot',
   'binance-testnet': 'Binance · Testnet',
-  alpaca: 'Alpaca · US Equities',
-  bist: 'Borsa Istanbul',
 };
 
 /** Human label for the exchange picker; unknown venues pass through. */

@@ -59,7 +59,7 @@ class TestSubjects:
         assert subject == "signals.paper.intent.created.ETH-USDT"
 
     def test_intent_created_live_vs_paper(self) -> None:
-        live = Subjects.INTENT_CREATED.format(env="live", symbol="BTC-USDT")
+        live = Subjects.INTENT_CREATED.format(env="shadow", symbol="BTC-USDT")
         paper = Subjects.INTENT_CREATED.format(env="paper", symbol="BTC-USDT")
         assert live != paper  # Subject-level environment isolation
 

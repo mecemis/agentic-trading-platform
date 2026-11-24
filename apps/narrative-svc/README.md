@@ -61,7 +61,7 @@ PYTHONPATH=apps/narrative-svc/src uv run python -m narrative_svc.main
 uv run pytest apps/narrative-svc/tests/integration -q
 
 # serve the read API (reads point-in-time data from Postgres)
-DATABASE_URL=postgresql+asyncpg://crypto:crypto@localhost:5432/cryptoplatform \
+DATABASE_URL=postgresql+asyncpg://platform:platform@localhost:5432/platform \
   PYTHONPATH=apps/narrative-svc/src \
   uv run uvicorn --factory narrative_svc.api:build_app_from_env --port 8080
 # -> GET /narratives  /narratives/{id}  /narratives/{id}/tokens  /opportunities  /tokens/{id}  /portfolios  /health
@@ -74,7 +74,7 @@ DATABASE_URL=postgresql+asyncpg://crypto:crypto@localhost:5432/cryptoplatform \
 cd infrastructure/alembic && uv run alembic upgrade head && cd -
 
 # run a persistent cycle -> writes point-in-time rows to narrative.observations
-NARRATIVE_PERSIST=1 DATABASE_URL=postgresql+asyncpg://crypto:crypto@localhost:5432/cryptoplatform \
+NARRATIVE_PERSIST=1 DATABASE_URL=postgresql+asyncpg://platform:platform@localhost:5432/platform \
   PYTHONPATH=apps/narrative-svc/src uv run python -m narrative_svc.main
 ```
 

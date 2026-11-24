@@ -153,71 +153,6 @@ watchdog_paper_skipped_total = Counter(
 #   * unresolved drift accumulating (count > 0 for 5 min — investigate)
 #   * cycle errors spiking (exchange API problems)
 
-reconciliation_cycles_total = Counter(
-    "reconciliation_cycles_total",
-    "Reconciliation cycles by environment and status. Increments at the END of "
-    "each cycle (rate gives cycles-per-hour; status='errored' means the adapter "
-    "raised, status='completed' means the classifier ran).",
-    labelnames=["environment", "status"],
-)
-
-reconciliation_cycle_duration_seconds = Histogram(
-    "reconciliation_cycle_duration_seconds",
-    "End-to-end duration of a reconciliation cycle: adapter fetch + projection "
-    "load + classifier + persistence. Long tail indicates exchange API latency.",
-    labelnames=["environment"],
-    buckets=(0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0, 60.0),
-)
-
-reconciliation_discrepancies_unresolved = Gauge(
-    "reconciliation_discrepancies_unresolved",
-    "Count of unresolved discrepancies (resolved_at IS NULL) by class and "
-    "severity. Updated on every reconciliation cycle. > 0 sustained means real "
-    "internal-vs-exchange drift; operators should investigate before continuing "
-    "to trade.",
-    labelnames=["environment", "discrepancy_class", "severity"],
-)
-
-# Auto kill-switch engagement events from reconciliation-svc.
-# Tracks both real engagements and dry-run (would-have-fired) events.
-# During the observation period after first enabling
-# ``auto_kill_switch_enabled``, set ``auto_kill_switch_dry_run=true``
-# and watch this counter for 1+ week. If ``mode="dry_run"`` ticks at
-# unexpected times, the trigger logic needs tuning before real
-# engagement is safe.
-reconciliation_auto_kill_switch_events_total = Counter(
-    "reconciliation_auto_kill_switch_events_total",
-    "Auto kill-switch trigger events from reconciliation-svc by mode "
-    "and outcome. mode='engaged' = real engagement; mode='dry_run' = "
-    "logged-only (would have fired). outcome='success'/'http_error'/"
-    "'already_engaged_by_operator'.",
-    labelnames=["environment", "mode", "outcome"],
-)
-
-# live-execution-svc reconciliation GATE readiness. The gate fail-closes
-# (rejects every intent) until its startup replay barrier drains and it flips
-# ready. Origin: the 2026-07-04 halt — the barrier task exited without setting
-# ready, so the gate stayed not-ready for ~36h and the book rejected every
-# approved intent with no recovery and no direct alert (caught only by the 6h
-# LiveBookSilentWhileIntentsFlow proxy, ~a day late). These back the direct
-# ReconciliationGateStuckNotReady alert + surface the watchdog's force-recovery.
-reconciliation_gate_ready = Gauge(
-    "reconciliation_gate_ready",
-    "Live-exec reconciliation gate readiness (1=ready and passing intents, 0=not ready / fail-closed)",
-    labelnames=["environment"],
-)
-
-reconciliation_gate_not_ready_seconds = Gauge(
-    "reconciliation_gate_not_ready_seconds",
-    "Seconds the reconciliation gate has been not-ready since start (0 when ready)",
-    labelnames=["environment"],
-)
-
-reconciliation_gate_readiness_recovered_total = Counter(
-    "reconciliation_gate_readiness_recovered_total",
-    "Times the readiness watchdog force-readied a gate whose barrier hung past the grace window",
-    labelnames=["environment"],
-)
 
 # ---------------------------------------------------------------------------
 # Hardening / reliability metrics
@@ -327,23 +262,6 @@ outbox_backpressure_rejections_total = Counter(
 # them lets operators catch a half-broken DB connection long before
 # the consecutive-failures trip wire flips the gate unhealthy.
 
-reconciliation_gate_persistence_failures_total = Counter(
-    "reconciliation_gate_persistence_failures_total",
-    "Upsert failures while projecting reconciliation discrepancies into the gate table",
-    labelnames=["environment"],
-)
-
-reconciliation_gate_unhealthy_transitions_total = Counter(
-    "reconciliation_gate_unhealthy_transitions_total",
-    "Times the gate flipped from healthy to unhealthy due to consecutive persistence failures",
-    labelnames=["environment"],
-)
-
-reconciliation_gate_env_mismatch_dropped_total = Counter(
-    "reconciliation_gate_env_mismatch_dropped_total",
-    "Reconciliation events dropped because payload.environment did not match the gate's environment",
-    labelnames=["expected", "observed"],
-)
 
 # Canonical-sync safety net.
 #
@@ -364,17 +282,6 @@ reconciliation_gate_env_mismatch_dropped_total = Counter(
 #     sustained rate here means the cross-schema query is broken (e.g.
 #     permissions revoked, network issue) and operators should investigate.
 
-reconciliation_gate_canonical_sync_resolved_total = Counter(
-    "reconciliation_gate_canonical_sync_resolved_total",
-    "Mirror rows auto-resolved by polling the canonical reconciliation.discrepancies table",
-    labelnames=["environment"],
-)
-
-reconciliation_gate_canonical_sync_failures_total = Counter(
-    "reconciliation_gate_canonical_sync_failures_total",
-    "Iterations where the periodic canonical-sync task raised an exception",
-    labelnames=["environment"],
-)
 
 # ---------------------------------------------------------------------------
 # Mutator metrics (Phase 1.5.A observability)
@@ -402,33 +309,6 @@ reconciliation_gate_canonical_sync_failures_total = Counter(
 #   for: 1h
 # That captures "we have parents but no variants are flowing."
 
-mutator_ticks_total = Counter(
-    "mutator_ticks_total",
-    "Mutator scheduler ticks completed, by status",
-    labelnames=["status"],
-)
-
-mutator_parents_eligible = Gauge(
-    "mutator_parents_eligible",
-    "Number of parents passing eligibility filters at the most recent tick",
-)
-
-mutator_parents_seen = Gauge(
-    "mutator_parents_seen",
-    "Total candidate parents seen at the most recent tick (eligible + skipped)",
-)
-
-mutator_variants_persisted_total = Counter(
-    "mutator_variants_persisted_total",
-    "Variants successfully persisted to strategy_candidates",
-)
-
-mutator_skipped_total = Counter(
-    "mutator_skipped_total",
-    "Parents skipped at this tick by reason (low_trades, quota_exhausted, "
-    "inactive_lineage, terminal_stage, no_parent, no_proposals)",
-    labelnames=["reason"],
-)
 
 # ---------------------------------------------------------------------------
 # Regime-agent emission metrics (Phase 1.5.B observability)
@@ -440,23 +320,6 @@ mutator_skipped_total = Counter(
 # the metric below makes the same alert fire in 1 Prometheus eval cycle
 # (15s) once a few periods of zero emissions accumulate.
 
-regime_emissions_total = Counter(
-    "regime_emissions_total",
-    "Regime classification events published by regime-agent",
-    labelnames=["symbol", "regime"],
-)
-
-regime_emissions_suppressed_total = Counter(
-    "regime_emissions_suppressed_total",
-    "Regime events suppressed by the cooldown / neutral-skip filters",
-    labelnames=["symbol", "reason"],
-)
-
-regime_adaptive_buffer_size = Gauge(
-    "regime_adaptive_buffer_size",
-    "Per-symbol adaptive-threshold buffer size (≥ min_observations means warmup complete)",
-    labelnames=["symbol"],
-)
 
 # ---------------------------------------------------------------------------
 # Harvester metrics (Phase 1.5.A observability)
@@ -468,26 +331,6 @@ regime_adaptive_buffer_size = Gauge(
 # (PR #77 widened the lookback to compensate). These metrics surface
 # harvester health on the same Prometheus dashboard as mutator metrics.
 
-harvester_ticks_total = Counter(
-    "harvester_ticks_total",
-    "Harvester scheduler ticks completed, by status",
-    labelnames=["status"],
-)
-
-harvester_pairs_processed = Gauge(
-    "harvester_pairs_processed",
-    "Pairs evaluated at the most recent tick",
-)
-
-harvester_pairs_persisted_total = Counter(
-    "harvester_pairs_persisted_total",
-    "Pairs that produced a fresh evaluation_report",
-)
-
-harvester_pairs_no_trades_total = Counter(
-    "harvester_pairs_no_trades_total",
-    "Pairs that had no new trades since the previous tick",
-)
 
 # ---------------------------------------------------------------------------
 # Backtest applier metrics (Phase 1.5.A observability — final piece)
@@ -499,23 +342,6 @@ harvester_pairs_no_trades_total = Counter(
 # being evaluated → no new evaluation_reports → mutator's lookback
 # window stays empty → loop stalls. PR #78 enabled the loop in
 # run_all.sh; these metrics make its health visible.
-
-backtest_ticks_total = Counter(
-    "backtest_ticks_total",
-    "Backtest applier scheduler ticks completed, by status",
-    labelnames=["status"],
-)
-
-backtest_candidates_persisted_total = Counter(
-    "backtest_candidates_persisted_total",
-    "Backtest evaluation_reports persisted by the applier",
-)
-
-backtest_candidates_failed_total = Counter(
-    "backtest_candidates_failed_total",
-    "Backtest runs that returned non-2xx or raised, by reason",
-    labelnames=["reason"],
-)
 
 
 # ---------------------------------------------------------------------------
@@ -530,34 +356,6 @@ backtest_candidates_failed_total = Counter(
 # to Prometheus. Adding the counters makes the alert rule
 # ``rate(<loop>_ticks_total[15m]) == 0`` work for ALL four candidate
 # loops in the autonomous evolution pipeline.
-
-promoter_ticks_total = Counter(
-    "promoter_ticks_total",
-    "Promoter scheduler ticks completed, by status",
-    labelnames=["status"],
-)
-
-promoter_proposals_created_total = Counter(
-    "promoter_proposals_created_total",
-    "Promotion proposals written to learning.promotion_proposals",
-)
-
-applier_ticks_total = Counter(
-    "applier_ticks_total",
-    "Applier scheduler ticks completed, by status",
-    labelnames=["status"],
-)
-
-applier_proposals_applied_total = Counter(
-    "applier_proposals_applied_total",
-    "Applier proposals successfully applied (paper or live)",
-    labelnames=["env"],
-)
-
-applier_proposals_failed_total = Counter(
-    "applier_proposals_failed_total",
-    "Applier proposals that errored during apply",
-)
 
 
 # ---------------------------------------------------------------------------
@@ -574,46 +372,6 @@ applier_proposals_failed_total = Counter(
 # path was actually used vs how often it fell back to FixedFractional
 # (snapshot missing, strategy not in weights, etc.).
 
-position_sizing_shadow_compare_total = Counter(
-    "position_sizing_shadow_compare_total",
-    "Per-intent shadow vs primary comparison events emitted",
-    labelnames=["strategy_id", "symbol", "bigger"],
-)
-
-position_sizing_shadow_delta_pct = Histogram(
-    "position_sizing_shadow_delta_pct",
-    "Per-intent percentage difference between shadow and primary notional",
-    labelnames=["strategy_id"],
-    # Buckets cover -100% (shadow much smaller) → +500% (shadow much bigger).
-    buckets=(-100.0, -50.0, -25.0, -10.0, 0.0, 10.0, 25.0, 50.0, 100.0, 200.0, 500.0),
-)
-
-# CVD against-flow modulator — SHADOW ONLY (2026-07 sprint N2/D1). Counts the
-# would-apply multiplier per VSC intent; ``direction`` ∈ {against_flow, with_flow}.
-# No sizing effect — this is the forward-shadow instrumentation feeding the
-# capital-bearing decision (scripts/cvd_shadow_summary.py).
-position_sizing_cvd_shadow_total = Counter(
-    "position_sizing_cvd_shadow_total",
-    "Per-intent CVD against-flow shadow multiplier computations (log-only)",
-    labelnames=["strategy_id", "symbol", "direction"],
-)
-
-position_sizing_carver_idm = Gauge(
-    "position_sizing_carver_idm",
-    "Most-recent Instrument Diversification Multiplier loaded by the shadow sizer",
-)
-
-position_sizing_carver_strategies_loaded = Gauge(
-    "position_sizing_carver_strategies_loaded",
-    "Number of strategies in the loaded Carver weights snapshot",
-)
-
-position_sizing_method_total = Counter(
-    "position_sizing_method_total",
-    "Sizing decisions by primary method actually used",
-    labelnames=["method"],  # 'fixed_fractional' | 'carver_primary' | 'fixed_notional'
-)
-
 
 # ---------------------------------------------------------------------------
 # Phase 2 D17-18 (2026-05-10): progressive drawdown scaling
@@ -629,12 +387,6 @@ position_sizing_method_total = Counter(
 # tells the operator how often progressive sizing is firing in
 # production. If a strategy hits "closed" repeatedly, that's a
 # retirement-gate candidate signal too.
-
-position_sizing_drawdown_scale_total = Counter(
-    "position_sizing_drawdown_scale_total",
-    "Sizings where drawdown scaler reduced position size, by bucket",
-    labelnames=["strategy_id", "bucket"],
-)
 
 
 # ---------------------------------------------------------------------------
@@ -654,25 +406,6 @@ position_sizing_drawdown_scale_total = Counter(
 # (not a long-running service), it uses Pushgateway OR writes a
 # textfile-collector file. See R23 runbook for the wiring choice.
 
-enrichment_task_runs_total = Counter(
-    "enrichment_task_runs_total",
-    "Enrichment task invocations by task and outcome",
-    labelnames=["task", "outcome"],  # outcome: 'succeeded' | 'failed' | 'skipped'
-)
-
-enrichment_task_duration_seconds = Histogram(
-    "enrichment_task_duration_seconds",
-    "Duration of enrichment task invocations",
-    labelnames=["task"],
-    buckets=(0.5, 1.0, 5.0, 10.0, 30.0, 60.0, 120.0, 300.0, 600.0),
-)
-
-enrichment_snapshot_age_seconds = Gauge(
-    "enrichment_snapshot_age_seconds",
-    "Age of the most-recent snapshot per enrichment task",
-    labelnames=["task"],
-)
-
 
 # ---------------------------------------------------------------------------
 # R26: Hybrid HMM-confidence gating
@@ -691,38 +424,11 @@ enrichment_snapshot_age_seconds = Gauge(
 #   ``hmm_bull_prob`` (HMM uncalibrated) and the gate is silently
 #   no-op'ing.
 
-strategy_decision_hmm_confidence_scale_total = Counter(
-    "strategy_decision_hmm_confidence_scale_total",
-    "Strategy-decision-agent applied HMM-confidence scaling to an emitted signal",
-    labelnames=["symbol", "direction"],
-)
 
 # ============================================================
 # Order Management Architecture v1 metrics (Phase 7.2, 2026-05-18)
 # ============================================================
 
-# Per-intent leverage emission distribution. Strategy-decision-agent
-# emits via compute_leverage(); useful for verifying the dynamic-leverage
-# formula produces sensible values across the active book.
-intent_leverage_emitted = Histogram(
-    "intent_leverage_emitted",
-    "Per-intent leverage value emitted by strategy-decision-agent",
-    labelnames=("family", "symbol"),
-    buckets=(1.0, 2.0, 3.0, 5.0, 7.0, 10.0, 12.5, 15.0, 20.0),
-)
-
-# Native bracket placement / cancellation lifecycle counters.
-bracket_placed_total = Counter(
-    "bracket_placed_total",
-    "Native exchange-side bracket orders placed by live-execution-svc",
-    labelnames=("bracket_type", "symbol"),
-)
-
-bracket_cancelled_total = Counter(
-    "bracket_cancelled_total",
-    "Native exchange-side bracket orders cancelled (by our side closing)",
-    labelnames=("bracket_type", "symbol"),
-)
 
 # Trailing-stop lifecycle.
 trailing_stop_hwm_advances_total = Counter(
@@ -737,12 +443,6 @@ trailing_stop_breaches_total = Counter(
     labelnames=("symbol", "strategy_id"),
 )
 
-# Vol-regime classification counters — fires on every regime publication.
-vol_regime_classifications_total = Counter(
-    "vol_regime_classifications_total",
-    "Vol regime classifications emitted by regime-agent",
-    labelnames=("vol_regime", "symbol"),
-)
 
 # ATR-at-entry as a percentage of entry price. Useful for verifying real
 # ATR is being used (much smaller than the 2.5% heuristic in calm regime).
@@ -829,34 +529,6 @@ strategy_registry_bucket_utilisation_pct = Gauge(
 # b2_stress_index gauge can drive a Grafana time-series panel. For
 # readability use log scale — median is ~0.24, spikes reach 5000+.
 
-b2_stress_index = Gauge(
-    "b2_stress_index",
-    "Cont/Wagalath fire-sale stress index (variance_stress × correlation_stress) "
-    "over BTC+ETH 5m returns. Calm median ~0.24; log(SI) > 4.6 (SI > 100) "
-    "signals a coordinated cross-asset cascade. Updated every 5 minutes.",
-    labelnames=["symbols_set"],
-)
-
-b2_stress_index_evaluations_total = Counter(
-    "b2_stress_index_evaluations_total",
-    "Number of stress-index evaluation ticks by outcome. "
-    "outcome='computed' means the index was successfully computed and the gauge updated; "
-    "outcome='insufficient_data' means the DB returned fewer bars than the "
-    "BASELINE_BARS + RECENT_BARS window requires; "
-    "outcome='db_error' means the candle query raised; "
-    "outcome='exception' means an unexpected error occurred in the tick.",
-    labelnames=["outcome"],  # "computed" | "insufficient_data" | "db_error" | "exception"
-)
-
-b2_stress_index_threshold_breaches_total = Counter(
-    "b2_stress_index_threshold_breaches_total",
-    "Number of 5-minute ticks where log(stress_index) > threshold "
-    "(default 4.6 = ln(100)). A non-zero rate here means the market is "
-    "in a coordinated-cascade regime. See stress_index_worker.py for the "
-    "WARN log that accompanies each breach.",
-    labelnames=["symbols_set"],
-)
-
 
 # ---------------------------------------------------------------------------
 # B2-Phase2: Position-sizing downsize gate metrics
@@ -878,22 +550,6 @@ b2_stress_index_threshold_breaches_total = Counter(
 #   Gauge: number of intents in the current sizing tick that were throttled.
 #   Useful for dashboards showing "how many intents are currently affected".
 #   Reset to 0 at start of each sizer tick.
-
-b2_downsize_gate_evaluations_total = Counter(
-    "b2_downsize_gate_evaluations_total",
-    "Number of B2-Phase2 downsize gate evaluations by outcome. "
-    "outcome='normal' — gate below threshold, full size. "
-    "outcome='downsized' — gate fired, position size reduced. "
-    "outcome='skipped_no_stress_data' — stress index unavailable, no downsize.",
-    labelnames=["outcome"],  # "normal" | "downsized" | "skipped_no_stress_data"
-)
-
-b2_downsize_gate_active_count = Gauge(
-    "b2_downsize_gate_active_count",
-    "Number of intents in the current sizing tick where the B2 downsize gate "
-    "is active (log(SI) > threshold). Useful for dashboards showing real-time "
-    "gate activity. Reset at start of each sizer tick.",
-)
 
 
 # ---------------------------------------------------------------------------
@@ -999,43 +655,4 @@ candle_ws_messages_sent_total = Counter(
 # increase() over a nonexistent series returns no data and the alert
 # silently never fires on a fresh process.
 
-live_intents_received_total = Counter(
-    "live_intents_received_total",
-    "Approved intents received by live-execution-svc, before any gate.",
-    labelnames=["environment"],
-)
 
-live_intents_blocked_total = Counter(
-    "live_intents_blocked_total",
-    "Approved intents blocked before exchange submit, by reason.",
-    labelnames=["environment", "reason"],
-)
-
-# live_venue_real_money{venue, exchange, market_type} — 1 when that venue is
-# armed for REAL funds, 0 when it is a sandbox or a mock.
-#
-# The single most important thing an operator can ask this platform is "am I
-# trading real money right now?", and until V5-0 the only way to answer it was
-# to read .env and infer. As a gauge it is dashboard-visible, alertable, and
-# recorded in history — so "when did this become real?" is answerable after the
-# fact rather than from memory.
-live_venue_real_money = Gauge(
-    "live_venue_real_money",
-    "1 when this venue is armed for real funds, 0 for sandbox/mock.",
-    labelnames=["venue", "exchange", "market_type"],
-)
-
-live_fills_total = Counter(
-    "live_fills_total",
-    "Live orders that returned from the exchange as filled.",
-    labelnames=["environment"],
-)
-
-# manual_orders_total{environment, side, verdict}
-#   Operator-initiated manual chart orders, by risk-engine verdict.
-#   High volume or a spike in rejected verdicts warrants an operator look.
-manual_orders_total = Counter(
-    "manual_orders_total",
-    "Operator manual chart orders, by environment, side, and risk verdict.",
-    labelnames=["environment", "side", "verdict"],
-)

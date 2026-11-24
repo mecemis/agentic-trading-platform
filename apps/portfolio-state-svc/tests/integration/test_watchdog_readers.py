@@ -24,9 +24,9 @@ if TYPE_CHECKING:
 
 
 def _db_url() -> str:
-    raw = os.environ.get(
-        "DATABASE_URL",
-        "postgresql+asyncpg://crypto:crypto@localhost:5432/cryptoplatform",
+    raw = os.environ.get("DATABASE_URL") or os.environ.get(
+        "PLATFORM_DATABASE_URL",
+        "postgresql+asyncpg://platform:platform@localhost:5432/platform",
     )
     if raw.startswith("postgresql://"):
         return raw.replace("postgresql://", "postgresql+asyncpg://", 1)

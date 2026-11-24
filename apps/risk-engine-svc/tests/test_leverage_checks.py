@@ -38,7 +38,7 @@ def _request(**overrides):
         strategy_id="tsmom-btc-v1-mop-v1",
         quantity=Decimal("0.003"),
         notional_value=Decimal("234"),
-        environment="live",
+        environment="shadow",
         trace_id="trace-test",
     )
     base.update(overrides)

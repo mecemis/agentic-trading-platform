@@ -39,29 +39,9 @@ scrape_configs:
     static_configs:
       - targets: ["host.docker.internal:8001"]
 
-  - job_name: "feature-engine-svc"
-    static_configs:
-      - targets: ["host.docker.internal:8002"]
-
-  - job_name: "regime-agent"
-    static_configs:
-      - targets: ["host.docker.internal:8003"]
-
-  - job_name: "strategy-decision-agent"
-    static_configs:
-      - targets: ["host.docker.internal:8004"]
-
-  - job_name: "position-sizing-agent"
-    static_configs:
-      - targets: ["host.docker.internal:8005"]
-
   - job_name: "risk-engine-svc"
     static_configs:
       - targets: ["host.docker.internal:8006"]
-
-  - job_name: "live-execution-svc"
-    static_configs:
-      - targets: ["host.docker.internal:8007"]
 
   - job_name: "paper-execution-svc"
     static_configs:
@@ -70,6 +50,10 @@ scrape_configs:
   - job_name: "evaluation-svc"
     static_configs:
       - targets: ["host.docker.internal:8009"]
+
+  - job_name: "promotion-svc"
+    static_configs:
+      - targets: ["host.docker.internal:8011"]
 
   - job_name: "strategy-registry-svc"
     static_configs:
@@ -83,10 +67,6 @@ scrape_configs:
     static_configs:
       - targets: ["host.docker.internal:8014"]
 
-  - job_name: "learning-agent"
-    static_configs:
-      - targets: ["host.docker.internal:8015"]
-
   - job_name: "api-gateway"
     static_configs:
       - targets: ["host.docker.internal:8016"]
@@ -94,3 +74,15 @@ scrape_configs:
   - job_name: "portfolio-state-svc"
     static_configs:
       - targets: ["host.docker.internal:8017"]
+
+  - job_name: "notification-svc"
+    static_configs:
+      - targets: ["host.docker.internal:8019"]
+
+  - job_name: "llm-research-svc"
+    static_configs:
+      - targets: ["host.docker.internal:8020"]
+
+  - job_name: "narrative-svc"
+    static_configs:
+      - targets: ["host.docker.internal:8080"]

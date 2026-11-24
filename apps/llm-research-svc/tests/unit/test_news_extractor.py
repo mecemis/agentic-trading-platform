@@ -10,7 +10,7 @@ from llm_research_svc.news.http import FetchResult
 from llm_research_svc.news.models import ContentStatus
 from llm_research_svc.news.robots import RobotsGate
 
-UA = "cryptoplatformNewsBot/0.1"
+UA = "agentic-trading-platform-news/0.1"
 
 _LONG_P = (
     "This is a substantial article paragraph that easily clears the minimum length requirement for extraction. " * 3

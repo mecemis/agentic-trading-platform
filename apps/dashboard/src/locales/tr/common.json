@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "CryptoPlatform — İşlem Paneli"
+    "title": "Agentic Trading Platform — İşlem Paneli"
   },
   "nav": {
     "groups": {
@@ -10,8 +10,7 @@
       "strategy": "Strateji",
       "narrativeIntel": "Narrative Intel",
       "riskOps": "Risk & Operasyon",
-      "admin": "Yönetim",
-      "funds": "Fonlar"
+      "admin": "Yönetim"
     },
     "items": {
       "overview": "Genel Bakış",
@@ -20,11 +19,7 @@
       "watchlist": "İzleme Listesi",
       "squeezeRadar": "Sıkışma Radarı",
       "backtestLab": "Backtest Lab",
-      "aiBots": "AI Botları",
-      "flowTrader": "Akış Botu",
-      "liveMonitor": "Canlı İzleme",
       "paperSandbox": "Paper / Sandbox",
-      "wallet": "Cüzdan",
       "portfolio": "Portföy",
       "registryLab": "Kayıt & Lab",
       "evaluation": "Değerlendirme",
@@ -37,15 +32,7 @@
       "incidentsAlerts": "Olaylar & Uyarılar",
       "adminPanel": "Yönetim Paneli",
       "settings": "Ayarlar",
-      "holdings": "Varlıklar",
-      "equitySectors": "ABD Sektör Radarı",
-      "equityCalendar": "Bilanço & temettü",
-      "fundRadar": "Fon Radarı",
-      "fundPortfolio": "Portföyüm",
-      "fundModels": "Hazır Portföyler",
-      "fundForecast": "AI Tahminleri",
-      "bist": "Borsa İstanbul",
-      "valueScreen": "Değer Taraması"
+      "holdings": "Varlıklar"
     },
     "killSwitch": "Kill Switch"
   },

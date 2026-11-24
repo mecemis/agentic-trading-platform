@@ -37,7 +37,7 @@ incorrect trades or leaking capital**.
 | `.github/workflows/ci.yml` | Lint + typecheck + tests + coverage floor + security scans + docker smoke build |
 | `.github/workflows/release.yml` | Tagged releases build/push signed images with provenance + SBOM to GHCR |
 | `infrastructure/docker/Dockerfile.service` | Multi-stage Python image, non-root, tini PID 1, healthcheck baked in |
-| `infrastructure/k8s/helm/cryptoplatform/` | Chart producing Deployment + Service + PDB + HPA + NetworkPolicy per enabled service |
+| `infrastructure/k8s/helm/agentic-trading-platform/` | Chart producing Deployment + Service + PDB + HPA + NetworkPolicy per enabled service |
 
 ### 2.3 API gateway exemplar
 
@@ -97,7 +97,7 @@ actions.
   service receives `SECURITY_JWT_PUBLIC_KEY` — so a full compromise of any
   non-issuer service cannot forge tokens.
 - Exchange API keys for `live-execution-svc` must be sourced from a separate
-  secret (`cryptoplatform-exchange-keys`) with independent rotation.
+  secret (`agentic-trading-platform-exchange-keys`) with independent rotation.
 
 ### 3.4 Audit trail
 
@@ -320,7 +320,7 @@ not tag, so `latest` drift is impossible.
 
 ### 8.3 Kubernetes baseline
 
-The Helm chart in `infrastructure/k8s/helm/cryptoplatform/` produces, for
+The Helm chart in `infrastructure/k8s/helm/agentic-trading-platform/` produces, for
 every enabled service:
 
 - Deployment with liveness/readiness/startup probes
@@ -598,10 +598,10 @@ links to the commit that landed it.
 | `.github/workflows/ci.yml` | Lint, test, security, docker smoke |
 | `.github/workflows/release.yml` | Signed multi-service release |
 | `infrastructure/docker/Dockerfile.service` | Hardened multi-stage image |
-| `infrastructure/k8s/helm/cryptoplatform/Chart.yaml` | Helm chart root |
-| `infrastructure/k8s/helm/cryptoplatform/values.yaml` | Service catalogue + defaults |
-| `infrastructure/k8s/helm/cryptoplatform/templates/deployment.yaml` | Per-service Deployment + Service + PDB + HPA |
-| `infrastructure/k8s/helm/cryptoplatform/templates/networkpolicy.yaml` | Default-deny + explicit allow rules |
+| `infrastructure/k8s/helm/agentic-trading-platform/Chart.yaml` | Helm chart root |
+| `infrastructure/k8s/helm/agentic-trading-platform/values.yaml` | Service catalogue + defaults |
+| `infrastructure/k8s/helm/agentic-trading-platform/templates/deployment.yaml` | Per-service Deployment + Service + PDB + HPA |
+| `infrastructure/k8s/helm/agentic-trading-platform/templates/networkpolicy.yaml` | Default-deny + explicit allow rules |
 | `tests/unit/libs/test_platform_security.py` | Unit tests for auth, RBAC, rate limiter |
 | `tests/unit/libs/test_platform_reliability.py` | Unit tests for idempotency, retry, breaker, freshness |
 | `tests/unit/libs/test_platform_observability.py` | Unit tests for correlation + health |

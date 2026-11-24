@@ -301,7 +301,7 @@ PERMISSIONS = {
 ### 12.1 Directory Layout
 
 ```
-cryptoplatform/
+agentic-trading-platform/
 ├── docs/
 │   ├── architecture/           # This document and related design docs
 │   ├── runbooks/               # Operational runbooks
@@ -453,7 +453,7 @@ cryptoplatform/
 ```toml
 # Root pyproject.toml
 [project]
-name = "cryptoplatform"
+name = "agentic-trading-platform"
 version = "0.1.0"
 
 [tool.uv.workspace]

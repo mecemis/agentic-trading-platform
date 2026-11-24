@@ -75,7 +75,7 @@ class EventEnvelope(BaseModel):
         default=None,
         description="ID of the event that caused this event.",
     )
-    environment: Literal["live", "paper", "backtest", "shadow"] = Field(
+    environment: Literal["paper", "backtest", "shadow"] = Field(
         description="Trading environment the event belongs to.",
     )
     payload: dict[str, Any] = Field(description="Event-specific payload data.")
@@ -90,7 +90,7 @@ class EventEnvelope(BaseModel):
         *,
         event_type: str,
         source: str,
-        environment: Literal["live", "paper", "backtest", "shadow"],
+        environment: Literal["paper", "backtest", "shadow"],
         payload: dict[str, Any],
         trace_id: str | None = None,
         causation_id: str | None = None,

@@ -30,8 +30,7 @@
     "checkingBinance": "checking Binance…",
     "tradableOn": "✓ tradable on Binance {{marketType}}",
     "notListedOn": "not listed on Binance {{marketType}}",
-    "exchangeHint": "Which exchange's candles are drawn. It does not decide where an order fills — that is the exchange picker in the order panel.",
-    "typeATicker": "Type a ticker like <c1>NVDA</c1> or <c2>IMVT</c2>"
+    "exchangeHint": "Which exchange's candles are drawn. It does not decide where an order fills — that is the exchange picker in the order panel."
   },
   "rangeError": "~{{bars}} bars at {{interval}} exceeds the {{limit}} limit — pick a coarser interval or a narrower range",
   "actions": {
@@ -165,21 +164,15 @@
     "failedShort": "Failed to add",
     "marketLabel": "Which market",
     "market": {
-      "crypto": "Crypto",
-      "equity": "US equities",
-      "bist": "Borsa İstanbul"
+      "crypto": "Crypto"
     },
     "dailyTracked": "daily",
     "dailyTrackedHint": "Tracked on daily bars — this row updates once a session, which is the finest data stored for this symbol.",
     "empty": {
-      "crypto": "No crypto pairs watched yet.",
-      "equity": "No US equities watched yet.",
-      "bist": "No Borsa İstanbul shares watched yet."
+      "crypto": "No crypto pairs watched yet."
     },
     "emptyHint": {
-      "crypto": "Add a pair above, or use the watch action on the Squeeze Radar and chart views.",
-      "equity": "Add a ticker above, or use the watch action on the US-equity Squeeze Radar. A symbol needs stored price history before it can be tracked.",
-      "bist": "Add a ticker above, or star one from the value screen."
+      "crypto": "Add a pair above, or use the watch action on the Squeeze Radar and chart views."
     },
     "selectAll": "Select every row shown",
     "selectOne": "Select {{symbol}}",
@@ -194,39 +187,27 @@
   "pulse": {
     "title": "Market Pulse",
     "subCrypto": "Market-wide sentiment & regime",
-    "subEquity": "US-equity session, volatility & breadth",
     "acrossPairs": "across {{n}} tracked pairs",
-    "acrossTickers": "across {{n}} tracked tickers",
     "tabCrypto": "Crypto",
-    "tabEquity": "US Equities",
     "ariaSegment": "Market segment",
     "loadingCrypto": "Loading market pulse…",
-    "loadingEquity": "Loading equity pulse…",
     "failedCrypto": "Failed to load market pulse — {{error}}.",
-    "failedEquity": "Failed to load equity pulse — {{error}}.",
     "unknownError": "unknown error",
     "footCrypto": "Fear & Greed via alternative.me. Funding, breadth, movers and BTC volatility computed from stored exchange data — observation only, nothing here places a trade.",
-    "footEquity": "VIX daily close via stooq.com. Session, breadth, trend and movers computed from stored SIP candles (delayed ~16 min by design) — observation only, nothing here places a trade.",
     "fearGreed": "Fear & Greed",
     "indexUnavailable": "Index temporarily unavailable.",
     "fear": "Fear",
     "greed": "Greed",
-    "vix": "VIX",
-    "vixDaily": "VIX (daily close)",
     "vsPrior": "{{chg}}% vs prior close · as of {{time}}",
-    "nyseSession": "NYSE Session",
     "sessionOpen": "Open",
     "sessionClosed": "Closed",
     "closesUtc": "closes {{time}} UTC",
     "opensUtc": "opens {{time}} UTC",
     "earlyClose": " (early close)",
-    "trendBreadth": "Trend Breadth",
     "perpFunding": "Perp Funding",
     "meanPerYear": "mean / yr",
     "breadth24": "24h Breadth",
-    "breadth24Equity": "24h Breadth (tradable time)",
     "unitPairs": "pairs",
-    "unitTickers": "tickers",
     "upOver24h": "{{above}} of {{total}} {{unit}} up over 24h",
     "bitcoin": "Bitcoin",
     "stat24h": "24h",
@@ -256,7 +237,5 @@
     "agreements": "Agreements",
     "conflicts": "Conflicts"
   },
-  "markets": {
-    "bistNoRange": "Borsa Istanbul publishes close-only history, so these bars carry no intrabar range or volume — ATR and VWAP would measure nothing and draw it as if they had."
-  }
+  "markets": {}
 }

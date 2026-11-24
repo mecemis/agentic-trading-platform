@@ -27,7 +27,7 @@ T0 = datetime(2026, 7, 1, 12, 0, tzinfo=UTC)
 def _approved_event(created_at: datetime) -> SimpleNamespace:
     return SimpleNamespace(
         event_type="signal.intent.approved",
-        environment="live",
+        environment="shadow",
         created_at=created_at,
         payload={
             "symbol": "BTC-USDT",
@@ -44,7 +44,7 @@ def _approved_event(created_at: datetime) -> SimpleNamespace:
 def _rejected_event(created_at: datetime) -> SimpleNamespace:
     return SimpleNamespace(
         event_type="signal.intent.rejected",
-        environment="live",
+        environment="shadow",
         created_at=created_at,
         payload={
             "symbol": "BTC-USDT",
@@ -106,7 +106,7 @@ def test_intents_contract_and_ascending_order(client: TestClient) -> None:
         "/api/v1/audit/intents",
         params={
             "symbol": "BTC-USDT",
-            "environment": "live",
+            "environment": "shadow",
             "from": "2026-07-01T00:00:00Z",
             "to": "2026-07-02T00:00:00Z",
             "limit": 100,

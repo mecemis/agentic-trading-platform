@@ -14,9 +14,9 @@ import pytest
 @pytest.fixture()
 def database_url() -> str:
     """PostgreSQL connection string from environment."""
-    return os.environ.get(
-        "DATABASE_URL",
-        "postgresql+asyncpg://crypto:crypto@localhost:5432/cryptoplatform",
+    return os.environ.get("DATABASE_URL") or os.environ.get(
+        "PLATFORM_DATABASE_URL",
+        "postgresql+asyncpg://platform:platform@localhost:5432/platform",
     )
 
 

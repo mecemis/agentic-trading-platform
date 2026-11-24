@@ -58,12 +58,12 @@ describe('marketAnalysisApi venue plumbing', () => {
   });
 
   it('analyze sends the equity venue', async () => {
-    await marketAnalysisApi.analyzePair({ symbol: 'AAPL', exchange: 'alpaca', interval: '1h' });
-    expect(lastRequestBody(fetchMock).exchange).toBe('alpaca');
+    await marketAnalysisApi.analyzePair({ symbol: 'ETH-USDT', exchange: 'binance_spot', interval: '1h' });
+    expect(lastRequestBody(fetchMock).exchange).toBe('binance_spot');
   });
 
   it('fuse sends the venue too', async () => {
-    await marketAnalysisApi.fuse({ symbol: 'AAPL', exchange: 'alpaca', bias: { direction: 'up' } });
-    expect(lastRequestBody(fetchMock).exchange).toBe('alpaca');
+    await marketAnalysisApi.fuse({ symbol: 'ETH-USDT', exchange: 'binance_spot', bias: { direction: 'up' } });
+    expect(lastRequestBody(fetchMock).exchange).toBe('binance_spot');
   });
 });

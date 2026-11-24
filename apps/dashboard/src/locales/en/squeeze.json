@@ -1,21 +1,17 @@
 {
   "title": "Squeeze Radar",
   "subtitle": {
-    "crypto": "Forced-closure pressure across the tracked perpetual universe",
-    "equity": "Short-covering pressure across US equities with the heaviest short interest"
+    "crypto": "Forced-closure pressure across the tracked perpetual universe"
   },
   "market": {
     "label": "Which scan",
-    "crypto": "Crypto",
-    "equity": "US equities"
+    "crypto": "Crypto"
   },
   "direction": {
     "short": "Short squeeze",
     "long": "Long flush",
     "shortHint": "Shorts forced to buy back",
-    "longHint": "Longs forced to sell out",
-    "equityLongUnavailable": "Long flush not offered here",
-    "equityLongWhy": "Long crowding is unobservable for equities — there is no per-symbol open interest or margin feed. Mirroring the short logic would be arithmetic over data that does not exist."
+    "longHint": "Longs forced to sell out"
   },
   "notTradingSignal": "Observation only. This measures whether a forced-closure event is likely, not whether a trade is profitable — and it is not wired to any trading decision.",
   "table": {
@@ -39,8 +35,7 @@
     "snapshot": "As of",
     "empty": "No scored symbols yet.",
     "emptyHint": {
-      "crypto": "The hourly sweep skips symbols without enough price history. Newly tracked symbols appear once their candles accumulate.",
-      "equity": "The equity universe is derived from the newest FINRA short-interest file and needs daily bars for each name. It fills in once the short-interest pull and the bar hydration have both run."
+      "crypto": "The hourly sweep skips symbols without enough price history. Newly tracked symbols appear once their candles accumulate."
     },
     "loading": "Loading scan…",
     "error": "Could not load the scan.",

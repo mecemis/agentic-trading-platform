@@ -30,8 +30,7 @@
     "checkingBinance": "Binance kontrol ediliyor…",
     "tradableOn": "✓ Binance {{marketType}} üzerinde işlem görüyor",
     "notListedOn": "Binance {{marketType}} üzerinde listeli değil",
-    "exchangeHint": "Hangi borsanın mumları çiziliyor. Emrin nerede gerçekleşeceğini belirlemez — onu emir panelindeki borsa seçici belirler.",
-    "typeATicker": "<c1>NVDA</c1> ya da <c2>IMVT</c2> gibi bir sembol yaz"
+    "exchangeHint": "Hangi borsanın mumları çiziliyor. Emrin nerede gerçekleşeceğini belirlemez — onu emir panelindeki borsa seçici belirler."
   },
   "rangeError": "{{interval}} periyodunda ~{{bars}} bar, {{limit}} limitini aşıyor — daha kaba bir periyot veya daha dar bir aralık seçin",
   "actions": {
@@ -165,21 +164,15 @@
     "failedShort": "Eklenemedi",
     "marketLabel": "Hangi piyasa",
     "market": {
-      "crypto": "Kripto",
-      "equity": "ABD hisseleri",
-      "bist": "Borsa İstanbul"
+      "crypto": "Kripto"
     },
     "dailyTracked": "günlük",
     "dailyTrackedHint": "Günlük barla takip ediliyor — bu satır seansta bir güncellenir; bu sembol için saklanan en ince veri budur.",
     "empty": {
-      "crypto": "Henüz izlenen kripto paritesi yok.",
-      "equity": "Henüz izlenen ABD hissesi yok.",
-      "bist": "Henüz izlenen Borsa İstanbul hissesi yok."
+      "crypto": "Henüz izlenen kripto paritesi yok."
     },
     "emptyHint": {
-      "crypto": "Yukarıdan pariteyi ekle ya da Sıkışma Radarı ve grafik ekranlarındaki izleme düğmesini kullan.",
-      "equity": "Yukarıdan sembolü ekle ya da ABD hisseleri Sıkışma Radarı'ndaki izleme düğmesini kullan. Bir sembolün izlenebilmesi için saklanmış fiyat geçmişi olmalı.",
-      "bist": "Yukarıdan bir kod ekle ya da değer taramasından yıldızla."
+      "crypto": "Yukarıdan pariteyi ekle ya da Sıkışma Radarı ve grafik ekranlarındaki izleme düğmesini kullan."
     },
     "selectAll": "Görünen tüm satırları seç",
     "selectOne": "{{symbol}} seç",
@@ -194,39 +187,27 @@
   "pulse": {
     "title": "Piyasa Nabzı",
     "subCrypto": "Piyasa geneli duyarlılık & rejim",
-    "subEquity": "ABD borsa seansı, volatilite & piyasa genişliği",
     "acrossPairs": "{{n}} takip edilen parite genelinde",
-    "acrossTickers": "{{n}} takip edilen hisse genelinde",
     "tabCrypto": "Kripto",
-    "tabEquity": "ABD Hisseleri",
     "ariaSegment": "Piyasa segmenti",
     "loadingCrypto": "Piyasa nabzı yükleniyor…",
-    "loadingEquity": "Borsa nabzı yükleniyor…",
     "failedCrypto": "Piyasa nabzı yüklenemedi — {{error}}.",
-    "failedEquity": "Borsa nabzı yüklenemedi — {{error}}.",
     "unknownError": "bilinmeyen hata",
     "footCrypto": "Fear & Greed kaynağı alternative.me. Funding, genişlik, hareketler ve BTC volatilitesi saklanan borsa verisinden hesaplanır — yalnızca gözlem, buradaki hiçbir şey işlem açmaz.",
-    "footEquity": "VIX günlük kapanışı kaynağı stooq.com. Seans, genişlik, trend ve hareketler saklanan SIP mumlarından hesaplanır (tasarım gereği ~16 dk gecikmeli) — yalnızca gözlem, buradaki hiçbir şey işlem açmaz.",
     "fearGreed": "Fear & Greed",
     "indexUnavailable": "Endeks geçici olarak kullanılamıyor.",
     "fear": "Korku",
     "greed": "Açgözlülük",
-    "vix": "VIX",
-    "vixDaily": "VIX (günlük kapanış)",
     "vsPrior": "{{chg}}% önceki kapanışa göre · {{time}} itibarıyla",
-    "nyseSession": "NYSE Seansı",
     "sessionOpen": "Açık",
     "sessionClosed": "Kapalı",
     "closesUtc": "kapanış {{time}} UTC",
     "opensUtc": "açılış {{time}} UTC",
     "earlyClose": " (erken kapanış)",
-    "trendBreadth": "Trend Genişliği",
     "perpFunding": "Perp Funding",
     "meanPerYear": "ortalama / yıl",
     "breadth24": "24s Genişlik",
-    "breadth24Equity": "24s Genişlik (işlem saatleri)",
     "unitPairs": "parite",
-    "unitTickers": "hisse",
     "upOver24h": "{{total}} {{unit}} içinden {{above}} tanesi son 24 saatte yükseldi",
     "bitcoin": "Bitcoin",
     "stat24h": "24s",
@@ -256,7 +237,5 @@
     "agreements": "Uyuşmalar",
     "conflicts": "Çelişkiler"
   },
-  "markets": {
-    "bistNoRange": "Borsa Istanbul geçmişte yalnız kapanış yayımlıyor; bu barlarda bar içi aralık ve hacim yok — ATR ve VWAP hiçbir şey ölçmez ama ölçmüş gibi çizer."
-  }
+  "markets": {}
 }

@@ -33,7 +33,7 @@ def tracker() -> ExposureTracker:
 @pytest.mark.unit
 def test_first_buy_opens_one_position(tracker: ExposureTracker) -> None:
     open_count, gross, net = tracker.apply_fill(
-        environment="live",
+        environment="shadow",
         symbol="BTC-USDT",
         side="buy",
         filled_quantity=Decimal("0.003"),
@@ -51,14 +51,14 @@ def test_subsequent_buy_same_symbol_does_not_increase_count(
     tracker: ExposureTracker,
 ) -> None:
     tracker.apply_fill(
-        environment="live",
+        environment="shadow",
         symbol="BTC-USDT",
         side="buy",
         filled_quantity=Decimal("0.003"),
         fill_price=Decimal("78000"),
     )
     open_count, gross, net = tracker.apply_fill(
-        environment="live",
+        environment="shadow",
         symbol="BTC-USDT",
         side="buy",
         filled_quantity=Decimal("0.002"),
@@ -73,14 +73,14 @@ def test_subsequent_buy_same_symbol_does_not_increase_count(
 @pytest.mark.unit
 def test_sell_partial_keeps_position_open(tracker: ExposureTracker) -> None:
     tracker.apply_fill(
-        environment="live",
+        environment="shadow",
         symbol="BTC-USDT",
         side="buy",
         filled_quantity=Decimal("0.003"),
         fill_price=Decimal("78000"),
     )
     open_count, gross, net = tracker.apply_fill(
-        environment="live",
+        environment="shadow",
         symbol="BTC-USDT",
         side="sell",
         filled_quantity=Decimal("0.001"),
@@ -95,14 +95,14 @@ def test_sell_partial_keeps_position_open(tracker: ExposureTracker) -> None:
 @pytest.mark.unit
 def test_sell_full_closes_position(tracker: ExposureTracker) -> None:
     tracker.apply_fill(
-        environment="live",
+        environment="shadow",
         symbol="BTC-USDT",
         side="buy",
         filled_quantity=Decimal("0.003"),
         fill_price=Decimal("78000"),
     )
     open_count, gross, net = tracker.apply_fill(
-        environment="live",
+        environment="shadow",
         symbol="BTC-USDT",
         side="sell",
         filled_quantity=Decimal("0.003"),
@@ -116,14 +116,14 @@ def test_sell_full_closes_position(tracker: ExposureTracker) -> None:
 @pytest.mark.unit
 def test_sell_flips_long_to_short(tracker: ExposureTracker) -> None:
     tracker.apply_fill(
-        environment="live",
+        environment="shadow",
         symbol="BTC-USDT",
         side="buy",
         filled_quantity=Decimal("0.003"),
         fill_price=Decimal("78000"),
     )
     open_count, gross, net = tracker.apply_fill(
-        environment="live",
+        environment="shadow",
         symbol="BTC-USDT",
         side="sell",
         filled_quantity=Decimal("0.005"),
@@ -143,14 +143,14 @@ def test_sell_flips_long_to_short(tracker: ExposureTracker) -> None:
 @pytest.mark.unit
 def test_distinct_symbols_count_separately(tracker: ExposureTracker) -> None:
     tracker.apply_fill(
-        environment="live",
+        environment="shadow",
         symbol="BTC-USDT",
         side="buy",
         filled_quantity=Decimal("0.003"),
         fill_price=Decimal("78000"),
     )
     open_count, _, _ = tracker.apply_fill(
-        environment="live",
+        environment="shadow",
         symbol="ETH-USDT",
         side="buy",
         filled_quantity=Decimal("0.06"),
@@ -162,7 +162,7 @@ def test_distinct_symbols_count_separately(tracker: ExposureTracker) -> None:
 @pytest.mark.unit
 def test_aggregates_are_per_environment(tracker: ExposureTracker) -> None:
     tracker.apply_fill(
-        environment="live",
+        environment="shadow",
         symbol="BTC-USDT",
         side="buy",
         filled_quantity=Decimal("0.003"),
@@ -178,11 +178,11 @@ def test_aggregates_are_per_environment(tracker: ExposureTracker) -> None:
     # Asking for paper aggregates only sees the paper fill.
     assert open_count_paper == 1
     assert gross_paper == pytest.approx(0.001 * 78000)
-    # Live ledger is untouched by the paper fill — pull it directly
+    # The shadow ledger is untouched by the paper fill — pull it directly
     # via _aggregates to confirm separation.
-    open_count_live, gross_live, _ = tracker._aggregates("live")
-    assert open_count_live == 1
-    assert gross_live == pytest.approx(0.003 * 78000)
+    open_count_shadow, gross_shadow, _ = tracker._aggregates("shadow")
+    assert open_count_shadow == 1
+    assert gross_shadow == pytest.approx(0.003 * 78000)
 
 
 # ----------------------------------------------------------------------
@@ -201,21 +201,21 @@ def test_concurrent_positions_cap_actually_binds(tracker: ExposureTracker) -> No
     the cap will bind.
     """
     tracker.apply_fill(
-        environment="live",
+        environment="shadow",
         symbol="BTC-USDT",
         side="buy",
         filled_quantity=Decimal("0.003"),
         fill_price=Decimal("78000"),
     )
     tracker.apply_fill(
-        environment="live",
+        environment="shadow",
         symbol="ETH-USDT",
         side="buy",
         filled_quantity=Decimal("0.06"),
         fill_price=Decimal("3000"),
     )
     open_count, _, _ = tracker.apply_fill(
-        environment="live",
+        environment="shadow",
         symbol="SOL-USDT",
         side="buy",
         filled_quantity=Decimal("1.0"),
@@ -228,7 +228,7 @@ def test_concurrent_positions_cap_actually_binds(tracker: ExposureTracker) -> No
 def test_negative_quantity_rejected(tracker: ExposureTracker) -> None:
     with pytest.raises(ValueError):
         tracker.apply_fill(
-            environment="live",
+            environment="shadow",
             symbol="BTC-USDT",
             side="buy",
             filled_quantity=Decimal("-0.001"),
@@ -240,7 +240,7 @@ def test_negative_quantity_rejected(tracker: ExposureTracker) -> None:
 def test_unknown_side_rejected(tracker: ExposureTracker) -> None:
     with pytest.raises(ValueError):
         tracker.apply_fill(
-            environment="live",
+            environment="shadow",
             symbol="BTC-USDT",
             side="hodl",
             filled_quantity=Decimal("0.001"),
@@ -253,7 +253,7 @@ def test_side_is_case_insensitive(tracker: ExposureTracker) -> None:
     # Live-execution-svc lowercases ``side`` before publishing, but
     # we accept upper/mixed too defensively.
     open_count, _, net = tracker.apply_fill(
-        environment="live",
+        environment="shadow",
         symbol="BTC-USDT",
         side="BUY",
         filled_quantity=Decimal("0.003"),
@@ -272,7 +272,7 @@ def test_dust_position_does_not_count_open(tracker: ExposureTracker) -> None:
     closed the position.
     """
     tracker.apply_fill(
-        environment="live",
+        environment="shadow",
         symbol="BTC-USDT",
         side="buy",
         filled_quantity=Decimal("0.001"),
@@ -280,7 +280,7 @@ def test_dust_position_does_not_count_open(tracker: ExposureTracker) -> None:
     )
     # Dust mismatch (less than _QUANTITY_EPSILON away from full close)
     open_count, gross, net = tracker.apply_fill(
-        environment="live",
+        environment="shadow",
         symbol="BTC-USDT",
         side="sell",
         filled_quantity=Decimal("0.000999999999"),
@@ -294,7 +294,7 @@ def test_dust_position_does_not_count_open(tracker: ExposureTracker) -> None:
 @pytest.mark.unit
 def test_reset_clears_state(tracker: ExposureTracker) -> None:
     tracker.apply_fill(
-        environment="live",
+        environment="shadow",
         symbol="BTC-USDT",
         side="buy",
         filled_quantity=Decimal("0.003"),

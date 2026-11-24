@@ -59,7 +59,7 @@ async def test_per_env_helper_swallows_exceptions(monkeypatch: pytest.MonkeyPatc
     from portfolio_state_svc.config import PortfolioStateSettings
     from portfolio_state_svc.service import PortfolioStateService
 
-    settings = PortfolioStateSettings(trading_env="live")
+    settings = PortfolioStateSettings(trading_env="paper")
     service = PortfolioStateService(settings=settings)
 
     async def _boom(_env: str) -> None:
@@ -79,7 +79,7 @@ async def test_per_env_helper_skips_when_no_balance(monkeypatch: pytest.MonkeyPa
     from portfolio_state_svc.config import PortfolioStateSettings
     from portfolio_state_svc.service import PortfolioStateService
 
-    settings = PortfolioStateSettings(trading_env="live")
+    settings = PortfolioStateSettings(trading_env="paper")
     service = PortfolioStateService(settings=settings)
 
     monkeypatch.setattr(service, "get_positions", AsyncMock(return_value=[]))

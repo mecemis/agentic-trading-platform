@@ -26,7 +26,7 @@ class PlatformSettings(BaseSettings):
     database_url: str = "postgresql+asyncpg://platform:platform@localhost:5432/platform"
     redis_url: str = "redis://localhost:6379/0"
     platform_env: Literal["dev", "staging", "prod"] = "dev"
-    trading_env: Literal["live", "paper", "backtest", "shadow"] = "paper"
+    trading_env: Literal["paper", "backtest", "shadow"] = "paper"
     log_level: str = "INFO"
     log_format: Literal["json", "console"] = "json"
 

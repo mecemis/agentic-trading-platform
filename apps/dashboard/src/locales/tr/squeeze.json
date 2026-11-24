@@ -1,21 +1,17 @@
 {
   "title": "Sıkışma Radarı",
   "subtitle": {
-    "crypto": "Takip edilen vadeli evrende zorunlu kapatma baskısı",
-    "equity": "Short yükü en ağır ABD hisselerinde kapatma baskısı"
+    "crypto": "Takip edilen vadeli evrende zorunlu kapatma baskısı"
   },
   "market": {
     "label": "Hangi tarama",
-    "crypto": "Kripto",
-    "equity": "ABD hisseleri"
+    "crypto": "Kripto"
   },
   "direction": {
     "short": "Short sıkışması",
     "long": "Long tasfiyesi",
     "shortHint": "Shortlar geri almaya zorlanıyor",
-    "longHint": "Longlar satmaya zorlanıyor",
-    "equityLongUnavailable": "Burada long tasfiyesi yok",
-    "equityLongWhy": "Hisselerde long kalabalığı ölçülemiyor — sembol bazında açık pozisyon ya da teminat verisi yayınlanmıyor. Short mantığını aynalamak, var olmayan verinin üzerinde aritmetik yapmak olurdu."
+    "longHint": "Longlar satmaya zorlanıyor"
   },
   "notTradingSignal": "Yalnızca gözlem. Bu, zorunlu kapatma olayının olası olup olmadığını ölçer; işlemin kârlı olup olmadığını değil — ve hiçbir işlem kararına bağlı değildir.",
   "table": {
@@ -39,8 +35,7 @@
     "snapshot": "Zaman",
     "empty": "Henüz puanlanmış sembol yok.",
     "emptyHint": {
-      "crypto": "Saatlik tarama, yeterli fiyat geçmişi olmayan sembolleri atlar. Yeni eklenen semboller mumları biriktikçe görünür.",
-      "equity": "Hisse evreni en yeni FINRA short verisinden türetilir ve her isim için günlük mum gerekir. Short verisi çekimi ile mum doldurma tamamlandığında dolar."
+      "crypto": "Saatlik tarama, yeterli fiyat geçmişi olmayan sembolleri atlar. Yeni eklenen semboller mumları biriktikçe görünür."
     },
     "loading": "Tarama yükleniyor…",
     "error": "Tarama yüklenemedi.",

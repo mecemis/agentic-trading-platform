@@ -179,7 +179,7 @@
   ],
   "refresh": "30s",
   "schemaVersion": 38,
-  "tags": ["cryptoplatform", "r22", "r23", "carver", "enrichment"],
+  "tags": ["agentic-trading-platform", "r22", "r23", "carver", "enrichment"],
   "templating": {"list": []},
   "time": {"from": "now-6h", "to": "now"},
   "timepicker": {},

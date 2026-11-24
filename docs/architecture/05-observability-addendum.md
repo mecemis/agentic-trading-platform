@@ -73,7 +73,7 @@ Every alert rule must include a `runbook_url` annotation pointing to a runbook i
     severity: critical
   annotations:
     summary: "Risk engine is unreachable"
-    runbook_url: "https://github.com/your-org/cryptoplatform/blob/main/docs/runbooks/risk-engine-down.md"
+    runbook_url: "https://github.com/your-org/agentic-trading-platform/blob/main/docs/runbooks/risk-engine-down.md"
 ```
 
 ### Performance Notes on Risk Engine Timeout

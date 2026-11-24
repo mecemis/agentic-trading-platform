@@ -22,7 +22,8 @@ pytestmark = pytest.mark.integration
 
 _DB_URL = os.environ.get(
     "NARRATIVE_TEST_DATABASE_URL",
-    os.environ.get("DATABASE_URL", "postgresql+asyncpg://crypto:crypto@localhost:5432/cryptoplatform"),
+    os.environ.get("DATABASE_URL")
+    or os.environ.get("PLATFORM_DATABASE_URL", "postgresql+asyncpg://platform:platform@localhost:5432/platform"),
 )
 _SRC = "_pgtest"
 

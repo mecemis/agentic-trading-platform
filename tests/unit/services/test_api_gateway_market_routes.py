@@ -39,7 +39,7 @@ _REJECTED_INTENT = {
 
 _OPEN_POSITION = {
     "id": "pos-1",
-    "environment": "live",
+    "environment": "shadow",
     "symbol": "BTC-USDT",
     "strategy_id": "tsmom-btc-v1-mop-v1",
     "side": "short",

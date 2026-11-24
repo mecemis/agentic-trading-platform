@@ -10,13 +10,11 @@ class AssetClass(StrEnum):
 
     CRYPTO_PERP = "crypto_perp"
     CRYPTO_SPOT = "crypto_spot"
-    US_EQUITY = "us_equity"
 
 
 class TradingEnvironment(StrEnum):
-    """Isolation boundary for order routing and state."""
+    """Isolation boundary for order routing and state. There is no live environment."""
 
-    LIVE = "live"
     PAPER = "paper"
     BACKTEST = "backtest"
     SHADOW = "shadow"

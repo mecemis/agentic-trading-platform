@@ -48,8 +48,8 @@ class JWTSettings(BaseSettings):
     secret: str = Field(default="insecure-dev-secret-do-not-use-in-prod")
     public_key: str | None = None
     private_key: str | None = None
-    issuer: str = "cryptoplatform"
-    audience: str = "cryptoplatform-services"
+    issuer: str = "agentic-trading-platform"
+    audience: str = "agentic-trading-platform-services"
     access_token_ttl_minutes: int = 30
 
 

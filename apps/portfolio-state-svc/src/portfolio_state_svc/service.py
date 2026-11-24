@@ -77,7 +77,7 @@ _CHECKPOINT_UPSERT_SQL = text(
         source = EXCLUDED.source
     """
 )
-_Environment = Literal["live", "paper", "backtest", "shadow"]
+_Environment = Literal["paper", "backtest", "shadow"]
 
 
 def _maybe_build_trailing_state(

@@ -266,7 +266,7 @@
   ],
   "refresh": "30s",
   "schemaVersion": 38,
-  "tags": ["cryptoplatform", "phase7", "order-management", "observability"],
+  "tags": ["agentic-trading-platform", "phase7", "order-management", "observability"],
   "templating": {"list": []},
   "time": {"from": "now-24h", "to": "now"},
   "timepicker": {},

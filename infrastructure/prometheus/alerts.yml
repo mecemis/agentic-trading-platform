@@ -1,4 +1,4 @@
-# Prometheus alert rules for cryptoplatform.
+# Prometheus alert rules for agentic-trading-platform.
 #
 # Rules grouped by concern. Each rule has:
 #   * for:    minimum duration the condition must hold
@@ -223,32 +223,9 @@ groups:
   # ──────────────────────────────────────────────────────────────────
   # B2 stress index (Phase 1 + Phase 2) + bucket utilisation
   # Metrics added in PR #235 (2026-05-19).
-  # Phase 1: b2_stress_index / b2_stress_index_evaluations_total /
-  #          b2_stress_index_threshold_breaches_total  (regime-agent)
-  # Phase 2: b2_downsize_gate_evaluations_total /
-  #          b2_downsize_gate_active_count  (position-sizing-agent)
-  # Bucket:  strategy_registry_bucket_utilisation_pct  (strategy-registry-svc)
-  # ──────────────────────────────────────────────────────────────────
-  - name: b2_stress_and_bucket
+  - name: bucket_caps
     interval: 30s
     rules:
-      # B2_STRESS_THRESHOLD_BREACH — log(SI) > 4.6 fired at least once in
-      # the last 15 min. The downsize gate (Phase 2) may have already fired.
-      # Severity warning because the gate handles the position-level response;
-      # this alert notifies the operator that the market is stressed.
-      - alert: B2StressIndexThresholdBreach
-        expr: increase(b2_stress_index_threshold_breaches_total[15m]) > 0
-        for: 0m
-        labels:
-          severity: warning
-        annotations:
-          summary: "Fire-sale stress index breach on {{ $labels.symbols_set }}"
-          description: |
-            log(SI) > 4.6 (SI ≈ 99.5) detected for {{ $labels.symbols_set }}
-            in the last 15 min. The Phase 2 downsize gate (log(SI) > 4.369)
-            may be active in position-sizing-agent.
-            Check b2_downsize_gate_active_count and regime-agent logs.
-
       # BUCKET_CAP_EXCEEDED — sustained over-allocation in either bucket.
       # Conservative cap = 140%, dynamic cap = 30%. Operator must reduce
       # strategy max_allocation_pct or raise caps via env vars.
@@ -267,22 +244,6 @@ groups:
             Conservative cap = 140%, dynamic cap = 30%.
             PATCH active strategies' max_allocation_pct down or raise the cap
             via REGISTRY_CONSERVATIVE_BUCKET_CAP / REGISTRY_DYNAMIC_BUCKET_CAP.
-
-      # B2_WORKER_STALLED — the Phase 1 stress-index worker has not ticked
-      # in 15 min. Default update interval is 5 min, so 15 min = 3 missed
-      # cycles. Gate behaviour is unknown when SI is stale.
-      - alert: B2WorkerStalled
-        expr: increase(b2_stress_index_evaluations_total[15m]) == 0
-        for: 5m
-        labels:
-          severity: warning
-        annotations:
-          summary: "B2-Phase1 stress index worker has not ticked in 15 min"
-          description: |
-            No b2_stress_index_evaluations_total increments in the last 15 min.
-            The worker runs inside regime-agent every 5 min — it may have
-            crashed or its DB query is hanging. Check regime-agent logs for
-            b2_stress_index stacktraces.
 
   - name: event-pipeline-integrity
     interval: 30s

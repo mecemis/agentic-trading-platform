@@ -17,7 +17,6 @@ import {
   signalsToMarkers,
   exchangeLabel,
   intervalsFor,
-  isEquityExchange,
   upsertLiveBars,
 } from './candles';
 import type {
@@ -313,17 +312,8 @@ describe('meta selectors', () => {
   });
 });
 
-describe('venue-aware helpers (equities lane E2.1/E2.3)', () => {
-  test('equities offer only ingested intervals, plus the weekly built on them', () => {
-    // 1w aggregates from the STORED 1d, so it is real wherever 1d is native.
-    expect(intervalsFor('alpaca')).toEqual(['1h', '1d', '1w']);
-  });
+describe('venue-aware helpers', () => {
 
-  test('BIST offers hourly, daily and weekly — and nothing finer', () => {
-    // The source publishes session hours and daily closes; there is no
-    // sub-hourly bar to offer, so none is claimed.
-    expect(intervalsFor('bist')).toEqual(['1h', '1d', '1w']);
-  });
 
   test('crypto is not offered a weekly, because its daily is itself derived', () => {
     // 1w aggregates from stored 1d rows; for crypto those are sparse, so a
@@ -336,13 +326,9 @@ describe('venue-aware helpers (equities lane E2.1/E2.3)', () => {
     expect(intervalsFor('binance_spot')).toEqual(CHART_INTERVALS);
   });
 
-  test('isEquityExchange flags alpaca only', () => {
-    expect(isEquityExchange('alpaca')).toBe(true);
-    expect(isEquityExchange('binance')).toBe(false);
-  });
 
   test('exchangeLabel maps known venues and passes unknown through', () => {
-    expect(exchangeLabel('alpaca')).toBe('Alpaca · US Equities');
+    expect(exchangeLabel('binance_spot')).toBe('Binance · Spot');
     expect(exchangeLabel('binance')).toBe('Binance · Perp');
     expect(exchangeLabel('kraken')).toBe('kraken');
   });

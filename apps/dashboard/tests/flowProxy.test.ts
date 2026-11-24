@@ -46,7 +46,7 @@ try {
     peer = acceptedPeer;
     return new Promise((resolve, reject) => {
       const req = request({
-        hostname: '127.0.0.1', port, path: '/api/v1/flow-trader/start', method: 'POST',
+        hostname: '127.0.0.1', port, path: '/api/v1/emergency/kill-switch', method: 'POST',
         headers: { 'X-Flow-Action': 'testnet-control', ...(supplied === undefined ? {} : { 'X-Forwarded-For': supplied }) },
       }, response => {
         let body = '';

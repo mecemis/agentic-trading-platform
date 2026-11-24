@@ -51,7 +51,7 @@ class RiskRequest(BaseModel):
     strategy_version: str = "1.0.0"
     quantity: Decimal = Field(..., gt=0)
     notional_value: Decimal = Field(..., gt=0)
-    environment: Literal["live", "paper", "backtest", "shadow"]
+    environment: Literal["paper", "backtest", "shadow"]
     trace_id: str
     # Portfolio-extension fields (optional for backward compat)
     trade_group_id: str | None = None

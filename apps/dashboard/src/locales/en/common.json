@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "CryptoPlatform — Trading Dashboard"
+    "title": "Agentic Trading Platform — Dashboard"
   },
   "nav": {
     "groups": {
@@ -10,8 +10,7 @@
       "strategy": "Strategy",
       "narrativeIntel": "Narrative Intel",
       "riskOps": "Risk & Ops",
-      "admin": "Admin",
-      "funds": "Funds"
+      "admin": "Admin"
     },
     "items": {
       "overview": "Overview",
@@ -20,11 +19,7 @@
       "watchlist": "Watchlist",
       "squeezeRadar": "Squeeze Radar",
       "backtestLab": "Backtest Lab",
-      "aiBots": "AI Bots",
-      "flowTrader": "Flow Bot",
-      "liveMonitor": "Live Monitor",
       "paperSandbox": "Paper / Sandbox",
-      "wallet": "Wallet",
       "portfolio": "Portfolio",
       "registryLab": "Registry & Lab",
       "evaluation": "Evaluation",
@@ -37,15 +32,7 @@
       "incidentsAlerts": "Incidents & Alerts",
       "adminPanel": "Admin Panel",
       "settings": "Settings",
-      "holdings": "Holdings",
-      "equitySectors": "US Sector Radar",
-      "equityCalendar": "Earnings & dividends",
-      "fundRadar": "Fund Radar",
-      "fundPortfolio": "My Portfolio",
-      "fundModels": "Ready-Made Mixes",
-      "fundForecast": "AI Forecasts",
-      "bist": "Borsa İstanbul",
-      "valueScreen": "Value Screen"
+      "holdings": "Holdings"
     },
     "killSwitch": "Kill Switch"
   },
