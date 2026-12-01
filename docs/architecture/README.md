@@ -100,6 +100,10 @@ output) and an estimated cost per backend and model in Prometheus
 request is retried server-side on a fallback model before it surfaces as a
 refusal.
 
+[`apps/llm-research-svc/evals`](../../apps/llm-research-svc/evals/README.md)
+measures this layer against the earlier hand-written clients on a labelled
+event set, on local and Workers AI models.
+
 ## Strategy lifecycle
 
 `proposed → backtested → walk_forward → wf_validated → sandbox → sb_validated

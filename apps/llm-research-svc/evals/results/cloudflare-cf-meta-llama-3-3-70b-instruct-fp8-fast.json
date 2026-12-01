@@ -1,0 +1,1430 @@
+{
+  "backend": "cloudflare",
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "before": {
+    "events": 24,
+    "calls": 48,
+    "call_errors": 0,
+    "pipeline_success": 1.0,
+    "schema_valid_first_try": 1.0,
+    "schema_valid_final": 1.0,
+    "direction_accuracy": 1.0,
+    "event_type_accuracy": 1.0,
+    "latency_p50_s": 3.406591665931046,
+    "latency_p95_s": 8.309922417043708,
+    "input_tokens_per_event": 978.8333333333334,
+    "output_tokens_per_event": 128.20833333333334
+  },
+  "after": {
+    "events": 24,
+    "calls": 48,
+    "call_errors": 0,
+    "pipeline_success": 1.0,
+    "schema_valid_first_try": 1.0,
+    "schema_valid_final": 1.0,
+    "direction_accuracy": 0.9583333333333334,
+    "event_type_accuracy": 1.0,
+    "latency_p50_s": 2.780165250063874,
+    "latency_p95_s": 4.944325625081547,
+    "input_tokens_per_event": 969.0,
+    "output_tokens_per_event": 120.75
+  },
+  "per_event": {
+    "before": [
+      {
+        "event_id": "bridge-exploit",
+        "ok": true,
+        "direction": "bearish",
+        "event_type": "hack_exploit",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 5.190950375050306,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 3.465535416966304,
+            "input_tokens": 507,
+            "output_tokens": 88,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.7248137909919024,
+            "input_tokens": 492,
+            "output_tokens": 53,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "oracle-manipulation",
+        "ok": true,
+        "direction": "bearish",
+        "event_type": "hack_exploit",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 3.8735094170551747,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 2.2484096670523286,
+            "input_tokens": 508,
+            "output_tokens": 84,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.624671958037652,
+            "input_tokens": 489,
+            "output_tokens": 60,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "hot-wallet-drain",
+        "ok": true,
+        "direction": "bearish",
+        "event_type": "hack_exploit",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 3.759621207951568,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 2.4459277499699965,
+            "input_tokens": 500,
+            "output_tokens": 87,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.3132386249490082,
+            "input_tokens": 484,
+            "output_tokens": 57,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "stablecoin-depeg",
+        "ok": true,
+        "direction": "bearish",
+        "event_type": "stablecoin_depeg",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 2.495346541982144,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.4304700420470908,
+            "input_tokens": 517,
+            "output_tokens": 83,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.0645419170614332,
+            "input_tokens": 497,
+            "output_tokens": 54,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "algo-stable-collapse",
+        "ok": true,
+        "direction": "bearish",
+        "event_type": "stablecoin_depeg",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 3.5651442089583725,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 2.0090889999410138,
+            "input_tokens": 507,
+            "output_tokens": 90,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.5558611669111997,
+            "input_tokens": 494,
+            "output_tokens": 53,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "delisting",
+        "ok": true,
+        "direction": "bearish",
+        "event_type": "delisting",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 2.991465708008036,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.7149546250002459,
+            "input_tokens": 507,
+            "output_tokens": 88,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.275871166959405,
+            "input_tokens": 492,
+            "output_tokens": 55,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "withdrawals-suspended",
+        "ok": true,
+        "direction": "bearish",
+        "event_type": "exchange_halt",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 8.309922417043708,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 7.12479966704268,
+            "input_tokens": 499,
+            "output_tokens": 86,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.1845858750166371,
+            "input_tokens": 482,
+            "output_tokens": 52,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "matching-engine-outage",
+        "ok": true,
+        "direction": "bearish",
+        "event_type": "exchange_halt",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 3.80360300000757,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.8711147910216823,
+            "input_tokens": 502,
+            "output_tokens": 96,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.9320329579059035,
+            "input_tokens": 495,
+            "output_tokens": 55,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "regulator-lawsuit",
+        "ok": true,
+        "direction": "bearish",
+        "event_type": "regulatory",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 2.7999609590042382,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.7045807499671355,
+            "input_tokens": 502,
+            "output_tokens": 87,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.0949224169598892,
+            "input_tokens": 486,
+            "output_tokens": 58,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "banking-ban",
+        "ok": true,
+        "direction": "bearish",
+        "event_type": "regulatory",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 2.6714815420564264,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.2051721659954637,
+            "input_tokens": 502,
+            "output_tokens": 74,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.465821792022325,
+            "input_tokens": 473,
+            "output_tokens": 49,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "large-unlock",
+        "ok": true,
+        "direction": "bearish",
+        "event_type": "token_unlock",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 3.0980723329121247,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.601595374988392,
+            "input_tokens": 503,
+            "output_tokens": 86,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.4960827080067247,
+            "input_tokens": 486,
+            "output_tokens": 47,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "hot-inflation",
+        "ok": true,
+        "direction": "bearish",
+        "event_type": "macro",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 3.0919550840044394,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.3410644170362502,
+            "input_tokens": 509,
+            "output_tokens": 80,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.7504277920816094,
+            "input_tokens": 486,
+            "output_tokens": 55,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "record-etf-outflow",
+        "ok": true,
+        "direction": "bearish",
+        "event_type": "etf_flow",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 3.406591665931046,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.9311831248924136,
+            "input_tokens": 500,
+            "output_tokens": 86,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.4749295839574188,
+            "input_tokens": 483,
+            "output_tokens": 51,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "new-listing",
+        "ok": true,
+        "direction": "neutral",
+        "event_type": "listing",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 3.012259165989235,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.8184116670163348,
+            "input_tokens": 493,
+            "output_tokens": 81,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.193384249927476,
+            "input_tokens": 473,
+            "output_tokens": 48,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "routine-etf-inflow",
+        "ok": true,
+        "direction": "neutral",
+        "event_type": "etf_flow",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 5.168515124940313,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 3.6034021669765934,
+            "input_tokens": 497,
+            "output_tokens": 72,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.5648534580832347,
+            "input_tokens": 468,
+            "output_tokens": 43,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "small-scheduled-unlock",
+        "ok": true,
+        "direction": "neutral",
+        "event_type": "token_unlock",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 4.932205709046684,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.4534838340478018,
+            "input_tokens": 504,
+            "output_tokens": 74,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 3.4782809159951285,
+            "input_tokens": 477,
+            "output_tokens": 36,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "rates-on-hold",
+        "ok": true,
+        "direction": "neutral",
+        "event_type": "macro",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 13.510376165970229,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 11.959548167069443,
+            "input_tokens": 490,
+            "output_tokens": 71,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.5504045840352774,
+            "input_tokens": 460,
+            "output_tokens": 40,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "payments-integration",
+        "ok": true,
+        "direction": "neutral",
+        "event_type": "other",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 3.5966991250170395,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.6724122910527512,
+            "input_tokens": 493,
+            "output_tokens": 70,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.9238165409769863,
+            "input_tokens": 462,
+            "output_tokens": 40,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "brief-peg-wobble",
+        "ok": true,
+        "direction": "neutral",
+        "event_type": "stablecoin_depeg",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 4.113767792005092,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 2.9850498749874532,
+            "input_tokens": 513,
+            "output_tokens": 72,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.1281056670704857,
+            "input_tokens": 484,
+            "output_tokens": 40,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "consultation",
+        "ok": true,
+        "direction": "neutral",
+        "event_type": "regulatory",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 3.1094323330326006,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.4081452920800075,
+            "input_tokens": 492,
+            "output_tokens": 80,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.7007707500597462,
+            "input_tokens": 471,
+            "output_tokens": 50,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "planned-maintenance",
+        "ok": true,
+        "direction": "neutral",
+        "event_type": "other",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 2.457686417037621,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.2764541250653565,
+            "input_tokens": 500,
+            "output_tokens": 66,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.1806832919828594,
+            "input_tokens": 465,
+            "output_tokens": 38,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "client-patch",
+        "ok": true,
+        "direction": "neutral",
+        "event_type": "other",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 6.068295917008072,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 4.894685124978423,
+            "input_tokens": 486,
+            "output_tokens": 74,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.1732230830239132,
+            "input_tokens": 459,
+            "output_tokens": 43,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "conference",
+        "ok": true,
+        "direction": "neutral",
+        "event_type": "other",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 2.9153147919569165,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.3734045409364626,
+            "input_tokens": 484,
+            "output_tokens": 66,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.5415564170107245,
+            "input_tokens": 449,
+            "output_tokens": 45,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "bounty-no-loss",
+        "ok": true,
+        "direction": "neutral",
+        "event_type": "other",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 2.370176916010678,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.3491097080986947,
+            "input_tokens": 501,
+            "output_tokens": 69,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.0206460000481457,
+            "input_tokens": 469,
+            "output_tokens": 45,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      }
+    ],
+    "after": [
+      {
+        "event_id": "bridge-exploit",
+        "ok": true,
+        "direction": "bearish",
+        "event_type": "hack_exploit",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 4.586539708077908,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.7501355829881504,
+            "input_tokens": 502,
+            "output_tokens": 78,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 2.8350868750130758,
+            "input_tokens": 481,
+            "output_tokens": 49,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "oracle-manipulation",
+        "ok": true,
+        "direction": "bearish",
+        "event_type": "hack_exploit",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 2.4460616250289604,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.4476046670461074,
+            "input_tokens": 503,
+            "output_tokens": 83,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 0.9975161249749362,
+            "input_tokens": 487,
+            "output_tokens": 44,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "hot-wallet-drain",
+        "ok": true,
+        "direction": "bearish",
+        "event_type": "hack_exploit",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 3.1898593340301886,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.9501258329255506,
+            "input_tokens": 495,
+            "output_tokens": 81,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.238425666000694,
+            "input_tokens": 477,
+            "output_tokens": 56,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "stablecoin-depeg",
+        "ok": true,
+        "direction": "bearish",
+        "event_type": "stablecoin_depeg",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 2.8571954159997404,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.6270404169335961,
+            "input_tokens": 512,
+            "output_tokens": 97,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.2292052910197526,
+            "input_tokens": 510,
+            "output_tokens": 53,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "algo-stable-collapse",
+        "ok": true,
+        "direction": "bearish",
+        "event_type": "stablecoin_depeg",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 2.780165250063874,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.6318601670209318,
+            "input_tokens": 502,
+            "output_tokens": 82,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.1478832500288263,
+            "input_tokens": 485,
+            "output_tokens": 42,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "delisting",
+        "ok": true,
+        "direction": "bearish",
+        "event_type": "delisting",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 2.153045209008269,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.214247207972221,
+            "input_tokens": 502,
+            "output_tokens": 81,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 0.9379171249456704,
+            "input_tokens": 484,
+            "output_tokens": 49,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "withdrawals-suspended",
+        "ok": true,
+        "direction": "bearish",
+        "event_type": "exchange_halt",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 2.226866833982058,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.4219543340150267,
+            "input_tokens": 494,
+            "output_tokens": 79,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 0.8033012080704793,
+            "input_tokens": 474,
+            "output_tokens": 45,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "matching-engine-outage",
+        "ok": true,
+        "direction": "bearish",
+        "event_type": "exchange_halt",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 2.6740892080124468,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.5753036249661818,
+            "input_tokens": 497,
+            "output_tokens": 94,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.0979027079883963,
+            "input_tokens": 492,
+            "output_tokens": 48,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "regulator-lawsuit",
+        "ok": true,
+        "direction": "bearish",
+        "event_type": "regulatory",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 2.4563179169781506,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.3430942919803783,
+            "input_tokens": 497,
+            "output_tokens": 86,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.1120751660782844,
+            "input_tokens": 484,
+            "output_tokens": 59,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "banking-ban",
+        "ok": true,
+        "direction": "bearish",
+        "event_type": "regulatory",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 3.19477158295922,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.6749724589753896,
+            "input_tokens": 497,
+            "output_tokens": 74,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.5186688330722973,
+            "input_tokens": 472,
+            "output_tokens": 49,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "large-unlock",
+        "ok": true,
+        "direction": "bearish",
+        "event_type": "token_unlock",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 6.139321458991617,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 4.685518374899402,
+            "input_tokens": 498,
+            "output_tokens": 78,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.4528675000183284,
+            "input_tokens": 477,
+            "output_tokens": 56,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "hot-inflation",
+        "ok": true,
+        "direction": "bearish",
+        "event_type": "macro",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 3.0087741250172257,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.864943083957769,
+            "input_tokens": 504,
+            "output_tokens": 84,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.1428807920310646,
+            "input_tokens": 489,
+            "output_tokens": 51,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "record-etf-outflow",
+        "ok": true,
+        "direction": "neutral",
+        "event_type": "etf_flow",
+        "direction_correct": false,
+        "type_correct": true,
+        "seconds": 3.9505504169501364,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 2.9228973749559373,
+            "input_tokens": 495,
+            "output_tokens": 70,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.026538125006482,
+            "input_tokens": 466,
+            "output_tokens": 43,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "new-listing",
+        "ok": true,
+        "direction": "neutral",
+        "event_type": "listing",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 2.4808029590640217,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.3519306669477373,
+            "input_tokens": 488,
+            "output_tokens": 70,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.1283560829469934,
+            "input_tokens": 461,
+            "output_tokens": 43,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "routine-etf-inflow",
+        "ok": true,
+        "direction": "neutral",
+        "event_type": "etf_flow",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 4.944325625081547,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.6416152500314638,
+            "input_tokens": 492,
+            "output_tokens": 71,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 3.3013640419812873,
+            "input_tokens": 466,
+            "output_tokens": 37,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "small-scheduled-unlock",
+        "ok": true,
+        "direction": "neutral",
+        "event_type": "token_unlock",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 3.9540822920389473,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 2.189811958000064,
+            "input_tokens": 499,
+            "output_tokens": 74,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.7632822920568287,
+            "input_tokens": 476,
+            "output_tokens": 42,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "rates-on-hold",
+        "ok": true,
+        "direction": "neutral",
+        "event_type": "macro",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 2.9805240409914404,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.4675747090950608,
+            "input_tokens": 485,
+            "output_tokens": 71,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.5114670409820974,
+            "input_tokens": 459,
+            "output_tokens": 41,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "payments-integration",
+        "ok": true,
+        "direction": "neutral",
+        "event_type": "other",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 2.679536666953936,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.6934508330887184,
+            "input_tokens": 488,
+            "output_tokens": 66,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 0.9851975829806179,
+            "input_tokens": 457,
+            "output_tokens": 41,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "brief-peg-wobble",
+        "ok": true,
+        "direction": "neutral",
+        "event_type": "other",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 2.618214083951898,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.571660540997982,
+            "input_tokens": 508,
+            "output_tokens": 70,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.0455457500647753,
+            "input_tokens": 481,
+            "output_tokens": 41,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "consultation",
+        "ok": true,
+        "direction": "neutral",
+        "event_type": "regulatory",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 3.0498096669325605,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 2.071265042060986,
+            "input_tokens": 487,
+            "output_tokens": 66,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 0.9772719999309629,
+            "input_tokens": 456,
+            "output_tokens": 38,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "planned-maintenance",
+        "ok": true,
+        "direction": "neutral",
+        "event_type": "other",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 2.2205664169741794,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.3185893330955878,
+            "input_tokens": 495,
+            "output_tokens": 66,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 0.9007293329341337,
+            "input_tokens": 464,
+            "output_tokens": 40,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "client-patch",
+        "ok": true,
+        "direction": "neutral",
+        "event_type": "other",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 2.01763287500944,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.2367383750388399,
+            "input_tokens": 481,
+            "output_tokens": 65,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 0.779924042057246,
+            "input_tokens": 449,
+            "output_tokens": 36,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "conference",
+        "ok": true,
+        "direction": "neutral",
+        "event_type": "other",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 3.1673882920295,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 2.3650164999999106,
+            "input_tokens": 479,
+            "output_tokens": 63,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 0.8015297501115128,
+            "input_tokens": 445,
+            "output_tokens": 36,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      },
+      {
+        "event_id": "bounty-no-loss",
+        "ok": true,
+        "direction": "neutral",
+        "event_type": "other",
+        "direction_correct": true,
+        "type_correct": true,
+        "seconds": 2.4816841250285506,
+        "calls": [
+          {
+            "tool": "classify_event_risk",
+            "seconds": 1.4565038749715313,
+            "input_tokens": 496,
+            "output_tokens": 69,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          },
+          {
+            "tool": "critique_event_risk",
+            "seconds": 1.0241526659810916,
+            "input_tokens": 468,
+            "output_tokens": 41,
+            "first_try_valid": true,
+            "valid": true,
+            "error": null
+          }
+        ]
+      }
+    ]
+  }
+}
