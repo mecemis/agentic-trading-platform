@@ -52,22 +52,37 @@ narrative.observations (read-only)     news RSS (+ CryptoPanic if key)
 
 All model calls go through `LLMClient.structured_call`, implemented by
 `LangChainClient` (`llm/langchain_client.py`) over a LangChain chat model.
-`LLM_RESEARCH_LLM_BACKEND` picks the provider:
+Every answer is validated against its JSON schema the same way, whichever
+backend produced it.
 
-- `auto` (**default**) — `anthropic` when `ANTHROPIC_API_KEY` (or
-  `LLM_RESEARCH_ANTHROPIC_API_KEY`) is set, otherwise `ollama`.
-- `anthropic` — `ChatAnthropic`, `claude-opus-5-5` by default; structured
-  output through native JSON schema, system prompt marked for prompt caching,
-  server-side refusal fallback on the models that support it.
-- `ollama` — `ChatOllama` against `LLM_RESEARCH_OLLAMA_BASE_URL` (default
-  `http://localhost:11434`) with `LLM_RESEARCH_OLLAMA_MODEL`. Free, no key;
-  needs `ollama pull <model>`.
-- `cloudflare` — Workers AI through its OpenAI-compatible endpoint
-  (`ChatOpenAI`); needs `LLM_RESEARCH_CLOUDFLARE_ACCOUNT_ID` and
-  `LLM_RESEARCH_CLOUDFLARE_API_TOKEN`, models in `LLM_RESEARCH_CLOUDFLARE_MODELS`.
+Local Ollama works out of the box and is the default. Any of the other sources
+can be added next to it; each one appears in the dashboard's backend picker
+once it is configured, and `LLM_RESEARCH_LLM_BACKEND` makes it the default.
 
-A backend whose credentials are missing leaves the service running with
-classification disabled (logged), rather than failing to start.
+| Backend | Add it with | Notes |
+|---|---|---|
+| `ollama` (default) | nothing; `ollama pull <model>` | `LLM_RESEARCH_OLLAMA_BASE_URL`, `LLM_RESEARCH_OLLAMA_MODEL`, `LLM_RESEARCH_ALLOWED_MODELS`. Free; decoding is constrained to the schema. |
+| `anthropic` | `ANTHROPIC_API_KEY` | `claude-opus-5-5` by default (`LLM_RESEARCH_ANTHROPIC_MODELS`). Native JSON schema, prompt caching on the system prompt, server-side refusal fallback where supported. |
+| `openai` | `OPENAI_API_KEY` and `LLM_RESEARCH_OPENAI_MODELS` | `LLM_RESEARCH_OPENAI_BASE_URL` points it at any OpenAI-compatible server (OpenRouter, Groq, vLLM, LM Studio...); a local server needs no key. Set `LLM_RESEARCH_OPENAI_STRUCTURED_OUTPUT=prompt` if the endpoint rejects a JSON-schema response format. |
+| `cli` | `LLM_RESEARCH_CLAUDE_CLI_ENABLED=true` | Runs `claude -p` on your own Claude Code login, no API key. Isolated: no tools, hooks, MCP servers or project files. Models are the CLI aliases (`sonnet`, `opus`, `haiku`). |
+
+```bash
+# example: keep Ollama as the default, add OpenRouter and the Claude CLI
+OPENAI_API_KEY=sk-or-...
+LLM_RESEARCH_OPENAI_BASE_URL=https://openrouter.ai/api/v1
+LLM_RESEARCH_OPENAI_MODELS=meta-llama/llama-3.3-70b-instruct,openai/gpt-oss-120b
+LLM_RESEARCH_CLAUDE_CLI_ENABLED=true
+```
+
+Keys belong in your local `.env`, which git ignores. A backend that is
+selected but not configured leaves the service running with classification
+disabled (logged), rather than failing to start.
+
+**Adding another provider** takes a factory in `llm/providers.py` that returns
+a LangChain chat model, a `BackendProfile` saying how it does structured output
+(`json_schema`, or `prompt` to put the schema in the prompt), its settings in
+`config.py`, and its name in `BACKENDS`. The registry, the dashboard picker,
+validation, retries and metrics then work without further changes.
 
 [`evals/`](evals/README.md) holds a before/after measurement of this layer
 against the earlier hand-written clients on a labelled event set.

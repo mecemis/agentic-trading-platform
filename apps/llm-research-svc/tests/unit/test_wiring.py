@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 from llm_research_svc.config import LLMResearchSettings
-from llm_research_svc.wiring import _models_for, build_runner
+from llm_research_svc.wiring import build_runner, classifier_models
 
 
 def test_build_runner_uses_local_ollama_by_default():
@@ -16,12 +16,19 @@ def test_build_runner_uses_local_ollama_by_default():
 
 def test_ollama_uses_single_model_for_both_passes():
     settings = LLMResearchSettings(ollama_model="qwen2.5:14b")
-    assert _models_for(settings) == ("qwen2.5:14b", "qwen2.5:14b")
+    assert classifier_models(settings) == ("qwen2.5:14b", "qwen2.5:14b")
 
 
 def test_anthropic_keeps_classify_critique_split():
     settings = LLMResearchSettings(llm_backend="anthropic", classify_model="c", critique_model="k")
-    assert _models_for(settings) == ("c", "k")
+    assert classifier_models(settings) == ("c", "k")
+
+
+def test_openai_and_cli_use_their_first_model_for_both_passes():
+    openai = LLMResearchSettings(llm_backend="openai", openai_models="m1, m2")
+    cli = LLMResearchSettings(llm_backend="cli", claude_cli_models="opus,sonnet")
+    assert classifier_models(openai) == ("m1", "m1")
+    assert classifier_models(cli) == ("opus", "opus")
 
 
 def test_build_runner_disabled_when_anthropic_backend_without_key(monkeypatch: pytest.MonkeyPatch):

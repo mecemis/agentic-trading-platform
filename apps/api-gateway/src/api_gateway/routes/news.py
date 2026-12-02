@@ -25,7 +25,7 @@ _http_client: httpx.AsyncClient | None = None
 
 _DOWNSTREAM_TIMEOUT = 15.0
 #: Synchronous synthesis makes one LLM call — safety net only; the downstream
-#: enforces the real per-backend budget (ollama 120s, codex exec 600s).
+#: enforces the real per-call budget (LLM_RESEARCH_LLM_TIMEOUT_S, per attempt).
 _SYNTHESIS_TIMEOUT = 610.0
 
 

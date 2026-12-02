@@ -22,10 +22,6 @@ warm prompt cache. Usage::
 
     PYTHONPATH=apps/llm-research-svc/src uv run python apps/llm-research-svc/evals/before_after.py \\
         --backend ollama --model qwen2.5:7b
-
-Cloudflare needs ``LLM_RESEARCH_CLOUDFLARE_ACCOUNT_ID`` and
-``LLM_RESEARCH_CLOUDFLARE_API_TOKEN`` in the environment and spends Workers AI
-neurons.
 """
 
 from __future__ import annotations
@@ -55,26 +51,19 @@ import platform_config  # noqa: E402, F401
 # isort: on
 
 import jsonschema  # type: ignore[import-untyped]  # noqa: E402
-from baseline_cloudflare_client import BaselineCloudflareClient  # noqa: E402
 from baseline_ollama_client import BaselineOllamaClient  # noqa: E402
 from llm_research_svc.classifier import EventClassifier  # noqa: E402
 from llm_research_svc.config import LLMResearchSettings  # noqa: E402
 from llm_research_svc.llm.base import LLMClient, LLMResult  # noqa: E402
 from llm_research_svc.llm.cache import InMemoryCache  # noqa: E402
 from llm_research_svc.llm.langchain_client import LangChainClient  # noqa: E402
-from llm_research_svc.llm.providers import (  # noqa: E402
-    CLOUDFLARE,
-    OLLAMA,
-    cloudflare_factory,
-    has_cloudflare_credentials,
-    ollama_factory,
-)
+from llm_research_svc.llm.providers import OLLAMA, ollama_factory  # noqa: E402
 from llm_research_svc.models import EventCandidate  # noqa: E402
 from prometheus_client import REGISTRY  # noqa: E402
 
 EVENTS_PATH = _HERE / "classify_events.json"
 RESULTS_DIR = _HERE / "results"
-BACKENDS = ("ollama", "cloudflare")
+BACKENDS = ("ollama",)
 
 
 @dataclass(frozen=True, slots=True)
@@ -233,24 +222,6 @@ def build_pipelines(backend: str, model: str, settings: LLMResearchSettings) -> 
                 "after",
                 LangChainClient(profile=OLLAMA, factory=ollama_factory(settings)),
                 lambda: invalid_answers("ollama", model),
-            ),
-        )
-    if backend == "cloudflare":
-        if not has_cloudflare_credentials(settings):
-            raise SystemExit("cloudflare: set LLM_RESEARCH_CLOUDFLARE_ACCOUNT_ID and LLM_RESEARCH_CLOUDFLARE_API_TOKEN")
-        return (
-            Pipeline(
-                "before",
-                BaselineCloudflareClient(
-                    account_id=settings.cloudflare_account_id,
-                    api_token=settings.cloudflare_api_token,
-                    timeout_s=settings.llm_timeout_s,
-                ),
-            ),
-            Pipeline(
-                "after",
-                LangChainClient(profile=CLOUDFLARE, factory=cloudflare_factory(settings)),
-                lambda: invalid_answers("cloudflare", model),
             ),
         )
     raise ValueError(f"unknown backend {backend!r}")

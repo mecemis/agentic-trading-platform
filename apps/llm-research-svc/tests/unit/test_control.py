@@ -57,8 +57,8 @@ def test_status_snapshot_reports_control_state():
 
 
 def test_status_snapshot_reports_switched_backend():
-    snap = status_snapshot(LLMResearchSettings(), ControlState(enabled=True, model="default", backend="codex"))
-    assert snap["backend"] == "codex"
+    snap = status_snapshot(LLMResearchSettings(), ControlState(enabled=True, model="default", backend="cli"))
+    assert snap["backend"] == "cli"
 
 
 def test_control_view_falls_back_to_settings_without_state():
@@ -78,13 +78,13 @@ def _multi_backend_control(**over) -> ResearchControl:
         default_backend="ollama",
         models_by_backend={
             "ollama": ["qwen2.5:7b", "qwen2.5:14b"],
-            "codex": ["default"],
-            "cloudflare": ["@cf/meta/llama-3.3-70b-instruct-fp8-fast"],
+            "cli": ["sonnet"],
+            "openai": ["gpt-test"],
         },
         default_models={
             "ollama": "qwen2.5:7b",
-            "codex": "default",
-            "cloudflare": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+            "cli": "sonnet",
+            "openai": "gpt-test",
         },
     )
     kwargs.update(over)
@@ -103,12 +103,12 @@ async def test_backend_switch_rejected_before_db():
 
 
 async def test_model_validated_against_target_backend():
-    # qwen belongs to ollama; picking it while switching to codex must fail.
+    # qwen belongs to ollama; picking it while switching to the CLI must fail.
     with pytest.raises(ModelNotAllowedError):
-        await _multi_backend_control().set_state(backend="codex", model="qwen2.5:7b")
+        await _multi_backend_control().set_state(backend="cli", model="qwen2.5:7b")
 
 
 def test_allowed_models_follows_active_backend():
     control = _multi_backend_control()
     assert control.allowed_models == ["qwen2.5:7b", "qwen2.5:14b"]
-    assert sorted(control.allowed_backends) == ["cloudflare", "codex", "ollama"]
+    assert sorted(control.allowed_backends) == ["cli", "ollama", "openai"]

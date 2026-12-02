@@ -289,7 +289,7 @@ class NewsAnalysisWorker:
     async def _call_watching_cancel(self, analysis_id: str, call_coro: Any) -> Any:
         """Run the LLM call while polling for an operator cancel.
 
-        The worker is serial: a slow backend (codex runs for minutes) would
+        The worker is serial: a slow backend (a CLI run can take minutes) would
         otherwise hold the whole queue hostage even after the row was
         cancelled. On cancel the call task is cancelled — which kills the
         CLI subprocess via the runner's CancelledError handler — and the

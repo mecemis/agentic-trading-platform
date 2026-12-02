@@ -138,7 +138,7 @@ def client() -> TestClient:
             store=FakeStore(),
             analysis_available=True,
             max_limit=100,
-            allowed_backends=("ollama", "codex"),
+            allowed_backends=("ollama", "cli"),
             analysis_prompt_version="news-v1",
         )  # type: ignore[arg-type]
     )
@@ -204,10 +204,10 @@ class TestAnalyze:
     def test_backend_override_is_forwarded_and_echoed(self, client: TestClient) -> None:
         resp = client.post(
             f"/news/articles/{ARTICLE_ID}/analyze",
-            json={"requested_by": "operator", "backend": "codex"},
+            json={"requested_by": "operator", "backend": "cli"},
         )
         assert resp.status_code == 202
-        assert resp.json()["backend"] == "codex"
+        assert resp.json()["backend"] == "cli"
 
     def test_turkish_request_queues_the_tr_prompt_version(self, client: TestClient, store: FakeStore) -> None:
         # i18n P2: the queue row's prompt_version is the language carrier —

@@ -99,9 +99,7 @@ class ResearchControlRequest(BaseModel):
 
     enabled: bool | None = Field(default=None, description="Enable/disable the research cycle")
     model: str | None = Field(default=None, description="Switch the LLM model (must be allow-listed)")
-    backend: str | None = Field(
-        default=None, description="Switch the AI backend (ollama / cli / codex / cloudflare / anthropic)"
-    )
+    backend: str | None = Field(default=None, description="Switch the AI backend (ollama / anthropic / openai / cli)")
 
 
 # ---------------------------------------------------------------------------

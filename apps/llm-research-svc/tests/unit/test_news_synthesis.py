@@ -199,7 +199,7 @@ def _client(
     articles: list[dict[str, Any]],
     completed: list[dict[str, Any]] | None = None,
     synthesizer: NewsSynthesizer | None,
-    backends: tuple[str, ...] = ("ollama", "codex"),
+    backends: tuple[str, ...] = ("ollama", "cli"),
 ) -> TestClient:
     ctx = NewsApiContext(
         store=FakeSynthStore(articles, completed or []),  # type: ignore[arg-type]

@@ -32,9 +32,9 @@ _urls: ServiceURLs = ServiceURLs()
 _http_client: httpx.AsyncClient | None = None
 
 _QUICK_TIMEOUT = 10.0
-#: Safety net only — the downstream enforces the real per-backend budget. Must
-#: exceed the SLOWEST backend budget plus slack (codex exec runs to 600s), or
-#: those runs die here as 504s.
+#: Safety net only — the downstream service enforces the real per-call budget
+#: (LLM_RESEARCH_LLM_TIMEOUT_S, per attempt, and a call may retry). Kept well
+#: above that so slow local or CLI runs do not die here as 504s.
 _ANALYZE_TIMEOUT = 610.0
 
 

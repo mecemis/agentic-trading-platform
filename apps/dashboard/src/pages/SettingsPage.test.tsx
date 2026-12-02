@@ -25,14 +25,11 @@ const control: ResearchControl = {
   model: 'qwen2.5:7b',
   backend: 'ollama',
   allowed_models: ['qwen2.5:7b', 'qwen2.5:14b'],
-  allowed_backends: ['ollama', 'codex', 'cloudflare'],
+  allowed_backends: ['ollama', 'anthropic', 'openai'],
   backends: {
     ollama: { models: ['qwen2.5:7b', 'qwen2.5:14b'], default_model: 'qwen2.5:7b' },
-    codex: { models: ['default'], default_model: 'default' },
-    cloudflare: {
-      models: ['@cf/meta/llama-3.3-70b-instruct-fp8-fast'],
-      default_model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
-    },
+    anthropic: { models: ['claude-opus-5-5'], default_model: 'claude-opus-5-5' },
+    openai: { models: ['openai/gpt-oss-120b'], default_model: 'openai/gpt-oss-120b' },
   },
 };
 
@@ -89,8 +86,8 @@ describe('SettingsPage — AI analysis card', () => {
 
     const backendSelect = (await screen.findByLabelText('Source')) as HTMLSelectElement;
     expect(backendSelect.value).toBe('ollama');
-    expect(screen.getByRole('option', { name: 'codex' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'cloudflare' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'anthropic' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'openai' })).toBeInTheDocument();
     expect((screen.getByLabelText('Model') as HTMLSelectElement).value).toBe('qwen2.5:7b');
   });
 
@@ -98,16 +95,16 @@ describe('SettingsPage — AI analysis card', () => {
     renderPage();
     const backendSelect = await screen.findByLabelText('Source');
 
-    fireEvent.change(backendSelect, { target: { value: 'cloudflare' } });
+    fireEvent.change(backendSelect, { target: { value: 'openai' } });
 
     const modelSelect = screen.getByLabelText('Model') as HTMLSelectElement;
-    expect(modelSelect.value).toBe('@cf/meta/llama-3.3-70b-instruct-fp8-fast');
+    expect(modelSelect.value).toBe('openai/gpt-oss-120b');
 
     fireEvent.click(screen.getByRole('button', { name: 'Apply source & model' }));
     await waitFor(() => {
       expect(api.setResearchControl).toHaveBeenCalledWith({
-        backend: 'cloudflare',
-        model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+        backend: 'openai',
+        model: 'openai/gpt-oss-120b',
       });
     });
   });

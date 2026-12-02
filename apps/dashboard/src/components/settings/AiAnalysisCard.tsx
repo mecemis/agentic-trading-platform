@@ -6,8 +6,8 @@ import { useResearchControl, useUpdateResearchControl } from '@/hooks/useSetting
 import { formatAiBackend } from '@/lib/aiBackend';
 
 /**
- * Runtime AI-analysis source: on/off, backend (local ollama / claude cli /
- * codex cli / cloudflare / anthropic — whatever is reachable right now) and
+ * Runtime AI-analysis source: on/off, backend (local ollama / anthropic /
+ * openai-compatible / claude cli — whichever are configured) and
  * per-backend model. Applies server-side via research.control (audited),
  * takes effect within seconds — no restarts.
  */
@@ -147,12 +147,10 @@ function describeBackend(backend: string, t: TFunction<'settings'>): string {
       return t('ai.backendOllama');
     case 'cli':
       return t('ai.backendCli');
-    case 'codex':
-      return t('ai.backendCodex');
-    case 'cloudflare':
-      return t('ai.backendCloudflare');
     case 'anthropic':
       return t('ai.backendAnthropic');
+    case 'openai':
+      return t('ai.backendOpenai');
     default:
       return '';
   }

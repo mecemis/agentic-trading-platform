@@ -69,7 +69,7 @@ flowchart LR
 | api-gateway | 8016 | Backend for the dashboard: proxies, aggregation, auth, rate limiting, candle WebSocket |
 | portfolio-state-svc | 8017 | Canonical positions, balances, analytics; protective-exit watchdog |
 | notification-svc | 8019 | Operator notifications |
-| llm-research-svc | 8020 | Chart and news analyses, squeeze and narrative reads, research signals; LangChain chat models (Claude when a key is set, local Ollama otherwise) |
+| llm-research-svc | 8020 | Chart and news analyses, squeeze and narrative reads, research signals; LangChain chat models (local Ollama by default; Anthropic, OpenAI-compatible or Claude CLI when added) |
 | narrative-svc | 8080 | Narrative and capital-flow snapshots from public market data |
 | dashboard | 3000 | React UI |
 
@@ -86,9 +86,13 @@ Every model call goes through one interface, `LLMClient.structured_call`
 
 | Backend | Chat model | Structured output |
 |---|---|---|
-| `anthropic` (default with `ANTHROPIC_API_KEY`) | `ChatAnthropic`, `claude-opus-5-5` | native JSON schema (`output_config.format`) |
-| `ollama` (default without a key) | `ChatOllama` | Ollama `format` JSON schema |
-| `cloudflare` | `ChatOpenAI` on the Workers AI OpenAI-compatible endpoint | schema in the prompt, JSON extracted |
+| `ollama` (default, always available) | `ChatOllama` | Ollama `format` JSON schema |
+| `anthropic` (with `ANTHROPIC_API_KEY`) | `ChatAnthropic`, `claude-opus-5-5` | native JSON schema (`output_config.format`) |
+| `openai` (with a key or base URL) | `ChatOpenAI`, OpenAI or any OpenAI-compatible server | JSON schema response format, or schema in the prompt |
+| `cli` (opt-in) | `ChatClaudeCli`, `claude -p` on the operator's login | schema in the prompt, JSON extracted |
+
+Only Ollama is on out of the box; each other source is added through its own
+settings and then appears in the dashboard's backend picker.
 
 On top of the chat model the client validates every result against the JSON
 schema and retries once with the validation error fed back, raises on a
@@ -102,7 +106,7 @@ refusal.
 
 [`apps/llm-research-svc/evals`](../../apps/llm-research-svc/evals/README.md)
 measures this layer against the earlier hand-written clients on a labelled
-event set, on local and Workers AI models.
+event set.
 
 ## Strategy lifecycle
 

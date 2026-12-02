@@ -32,10 +32,10 @@ const researchControl: ResearchControl = {
   model: 'qwen2.5:7b',
   backend: 'ollama',
   allowed_models: ['qwen2.5:7b'],
-  allowed_backends: ['ollama', 'codex'],
+  allowed_backends: ['ollama', 'anthropic'],
   backends: {
     ollama: { models: ['qwen2.5:7b'], default_model: 'qwen2.5:7b' },
-    codex: { models: ['default'], default_model: 'default' },
+    anthropic: { models: ['claude-opus-5-5'], default_model: 'claude-opus-5-5' },
   },
 };
 
@@ -185,7 +185,7 @@ describe('NewsArticleDetail analyze flow', () => {
       result: null,
       error: '',
       attempts: 0,
-      backend: 'codex',
+      backend: 'anthropic',
     } as never);
     vi.mocked(newsApi.getAnalysis).mockResolvedValue({
       analysis_id: ANALYSIS_ID,
@@ -199,7 +199,7 @@ describe('NewsArticleDetail analyze flow', () => {
       result: null,
       error: '',
       attempts: 0,
-      backend: 'codex',
+      backend: 'anthropic',
     });
 
     renderDetail();
@@ -207,11 +207,11 @@ describe('NewsArticleDetail analyze flow', () => {
     const select = (await screen.findByTestId('ai-source-select')) as HTMLSelectElement;
     expect(select.value).toBe('ollama');
 
-    fireEvent.change(select, { target: { value: 'codex' } });
+    fireEvent.change(select, { target: { value: 'anthropic' } });
     fireEvent.click(screen.getByTestId('analyze-button'));
 
     await waitFor(() => {
-      expect(newsApi.requestAnalysis).toHaveBeenCalledWith(ARTICLE_ID, 'codex');
+      expect(newsApi.requestAnalysis).toHaveBeenCalledWith(ARTICLE_ID, 'anthropic');
     });
   });
 
@@ -228,7 +228,7 @@ describe('NewsArticleDetail analyze flow', () => {
       result: null,
       error: '',
       attempts: 1,
-      backend: 'codex',
+      backend: 'anthropic',
     };
     vi.mocked(newsApi.getArticle).mockResolvedValue({
       ...articleDetail,

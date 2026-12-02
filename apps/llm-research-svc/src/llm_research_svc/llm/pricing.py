@@ -2,7 +2,8 @@
 
 Advisory only: nothing is billed against these numbers. Prices are USD per
 million tokens. Cache writes use the 5-minute TTL (1.25x the input price).
-Models without an entry (local Ollama, Cloudflare Workers AI) cost 0.
+Models without an entry cost 0: local Ollama, the Claude CLI's model aliases
+(subscription), and OpenAI-compatible models until a price is added here.
 """
 
 from __future__ import annotations

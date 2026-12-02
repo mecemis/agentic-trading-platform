@@ -151,7 +151,7 @@ async def test_system_prompt_carries_cache_control_only_when_profile_asks() -> N
 
 async def test_prompt_mode_extracts_json_from_prose() -> None:
     chat = _ScriptedChat(replies=[_reply('Sure! {"label": "neutral", "confidence": 0.5} Hope that helps.')], seen=[])
-    client = _client(chat, profile=BackendProfile(name="cloudflare", method="prompt", schema_in_prompt=True))
+    client = _client(chat, profile=BackendProfile(name="openai", method="prompt", schema_in_prompt=True))
 
     result = await _call(client, model="@cf/meta/llama")
 

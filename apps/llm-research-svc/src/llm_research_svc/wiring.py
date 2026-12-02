@@ -1,8 +1,8 @@
 """Composition root: build the runner + outcome worker from settings.
 
 Kept separate from ``main.py`` so the wiring is importable/testable and the
-lifespan stays thin. Returns ``None`` when the service can't classify (no LLM
-key) so the service still boots and idles safely.
+lifespan stays thin. Returns ``None`` when the service can't classify (backend
+not configured) so the service still boots and idles safely.
 """
 
 from __future__ import annotations
@@ -39,23 +39,26 @@ def _build_llm(settings: LLMResearchSettings, *, backend: str | None = None) -> 
         logger.warning(
             "llm_research_disabled_missing_credentials",
             backend=chosen,
-            note="set ANTHROPIC_API_KEY (anthropic) or the Cloudflare credentials, or use llm_backend=ollama",
+            note="configure this backend (see the service README) or use llm_backend=ollama",
         )
     return client
 
 
-def _models_for(settings: LLMResearchSettings) -> tuple[str, str]:
+def classifier_models(settings: LLMResearchSettings) -> tuple[str, str]:
     """(classify_model, critique_model) for the active backend.
 
-    The local Ollama model serves both passes (free), as does the first
-    Cloudflare model; the Anthropic backend keeps the classify / critique split.
+    The Anthropic backend keeps the classify / critique split; every other
+    backend serves both passes with its default model.
     """
-    if settings.llm_backend == "ollama":
-        return settings.ollama_model, settings.ollama_model
-    if settings.llm_backend == "cloudflare":
-        first = next((m.strip() for m in settings.cloudflare_models.split(",") if m.strip()), "")
+    if settings.llm_backend == "anthropic":
+        return settings.classify_model, settings.critique_model
+    if settings.llm_backend == "openai":
+        first = next(iter(settings.openai_model_list), "")
         return first, first
-    return settings.classify_model, settings.critique_model
+    if settings.llm_backend == "cli":
+        first = next(iter(settings.claude_cli_model_list), "")
+        return first, first
+    return settings.ollama_model, settings.ollama_model
 
 
 def build_classifier(
@@ -72,7 +75,7 @@ def build_classifier(
     if model is not None:
         classify_model = critique_model = model
     else:
-        classify_model, critique_model = _models_for(settings)
+        classify_model, critique_model = classifier_models(settings)
     return EventClassifier(
         llm=llm,
         # In-memory cache: single-process shadow service. The DB UNIQUE(dedup_key)
@@ -98,7 +101,7 @@ def build_control(
     actually reachable; without one (legacy callers, tests) it falls back to
     the env-configured backend + single allow-list.
     """
-    initial_model, _ = _models_for(settings)
+    initial_model, _ = classifier_models(settings)
     if registry is None:
         return ResearchControl(
             session_factory=session_factory,

@@ -270,7 +270,7 @@ class TestNewsAnalysisWorker:
         assert getattr(store, "stale_sweeps", 0) == 2
 
     async def test_operator_cancel_aborts_the_in_flight_llm_call(self) -> None:
-        # The worker is serial: a hung backend call (codex ran for minutes)
+        # The worker is serial: a hung backend call (a CLI call ran for minutes)
         # must not hold the queue after the operator cancelled the row.
         class HangingLLM:
             def __init__(self) -> None:
@@ -341,16 +341,16 @@ class TestNewsAnalysisWorker:
                 "analysis_id": str(uuid.uuid4()),
                 "article_id": str(article["article_id"]),
                 "attempts": 1,
-                "backend": "codex",
+                "backend": "cli",
             }
         )
         worker = make_worker(store, MockLLMClient(responses=[dict(VALID_RESULT)]))
 
         assert await worker.run_once() is True
 
-        assert worker.requested_backends == ["codex"]  # type: ignore[attr-defined]
+        assert worker.requested_backends == ["cli"]  # type: ignore[attr-defined]
         (done,) = store.completed
-        assert done["backend"] == "codex"
+        assert done["backend"] == "cli"
 
     async def test_missing_pair_impact_is_a_recorded_failure(self) -> None:
         # Article maps BTC (direct) but the model omits primary_assets — the

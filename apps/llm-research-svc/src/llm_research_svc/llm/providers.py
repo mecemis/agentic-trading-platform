@@ -1,20 +1,27 @@
 """LangChain chat-model factories, one per backend.
 
-* ``anthropic`` — ``ChatAnthropic``. Structured output through native JSON
-  schema (``output_config.format``) rather than a forced tool call, which the
-  current models reject. No sampling parameters are sent. On models that
-  support it, a declined request is retried server-side on a fallback model
-  (``fallbacks: "default"``) before it surfaces as a refusal.
 * ``ollama`` — ``ChatOllama`` against a local server; JSON schema via Ollama's
-  ``format``. Free, no key; the default when no Anthropic key is set.
-* ``cloudflare`` — Workers AI through its OpenAI-compatible endpoint
-  (``ChatOpenAI``); the schema is spelled out in the prompt because hosted
-  models differ in which response formats they accept.
+  ``format``. Free, no key, always available, and the default.
+* ``anthropic`` — ``ChatAnthropic`` with an API key. Structured output through
+  native JSON schema (``output_config.format``) rather than a forced tool call,
+  which the current models reject. No sampling parameters are sent. On models
+  that support it, a declined request is retried server-side on a fallback
+  model (``fallbacks: "default"``) before it surfaces as a refusal.
+* ``openai`` — ``ChatOpenAI`` with an API key. With a base URL it reaches any
+  OpenAI-compatible server instead (OpenRouter, Groq, vLLM, LM Studio...).
+  Endpoints that do not accept a JSON-schema response format can switch to
+  ``prompt``, where the schema goes in the prompt.
+* ``cli`` — the Claude Code CLI on the operator's own login, no API key
+  (see :mod:`llm_research_svc.llm.claude_cli`).
+
+Every backend except ``ollama`` is opt-in: it is offered only once its key,
+URL or switch is set.
 """
 
 from __future__ import annotations
 
 import os
+import shutil
 
 from langchain_anthropic import ChatAnthropic
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -23,11 +30,16 @@ from langchain_openai import ChatOpenAI
 from pydantic import SecretStr
 
 from llm_research_svc.config import LLMResearchSettings
+from llm_research_svc.llm.claude_cli import ChatClaudeCli
 from llm_research_svc.llm.langchain_client import BackendProfile, ChatModelFactory, LangChainClient
 
 ANTHROPIC = BackendProfile(name="anthropic", method="json_schema", cache_system_prompt=True)
 OLLAMA = BackendProfile(name="ollama", method="json_schema")
-CLOUDFLARE = BackendProfile(name="cloudflare", method="prompt", schema_in_prompt=True)
+OPENAI = BackendProfile(name="openai", method="json_schema")
+OPENAI_PROMPT = BackendProfile(name="openai", method="prompt", schema_in_prompt=True)
+CLAUDE_CLI = BackendProfile(name="cli", method="prompt", schema_in_prompt=True)
+
+BACKENDS = ("ollama", "anthropic", "openai", "cli")
 
 #: Thinking shares the output budget on current Claude models, so a small
 #: ``max_tokens`` would truncate the answer. Only generated tokens are billed.
@@ -35,19 +47,46 @@ _ANTHROPIC_MIN_MAX_TOKENS = 16_000
 #: Models that accept server-side refusal fallbacks.
 _FALLBACK_MODELS = ("claude-opus-5-5", "claude-sonnet-5-5")
 _FALLBACK_BETA = "server-side-fallback-2026-07-01"
-_CLOUDFLARE_API = "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1"
+#: Local OpenAI-compatible servers take no key, but the client requires one.
+_NO_KEY = "unused"
 
 
-def has_anthropic_key(settings: LLMResearchSettings) -> bool:
-    return bool(settings.anthropic_api_key or os.environ.get("ANTHROPIC_API_KEY"))
+def anthropic_api_key(settings: LLMResearchSettings) -> str:
+    return settings.anthropic_api_key or os.environ.get("ANTHROPIC_API_KEY", "")
 
 
-def has_cloudflare_credentials(settings: LLMResearchSettings) -> bool:
-    return bool(settings.cloudflare_account_id and settings.cloudflare_api_token)
+def openai_api_key(settings: LLMResearchSettings) -> str:
+    return settings.openai_api_key or os.environ.get("OPENAI_API_KEY", "")
+
+
+def is_configured(settings: LLMResearchSettings, backend: str) -> bool:
+    """Whether ``backend`` has what it needs to make a call."""
+    if backend == "ollama":
+        return True
+    if backend == "anthropic":
+        return bool(anthropic_api_key(settings))
+    if backend == "openai":
+        return bool(openai_api_key(settings) or settings.openai_base_url) and bool(settings.openai_model_list)
+    if backend == "cli":
+        return settings.claude_cli_enabled and shutil.which(settings.claude_cli_path) is not None
+    raise ValueError(f"unknown LLM backend {backend!r}")
+
+
+def ollama_factory(settings: LLMResearchSettings) -> ChatModelFactory:
+    def build(model: str, max_tokens: int) -> BaseChatModel:
+        return ChatOllama(
+            model=model,
+            base_url=settings.ollama_base_url,
+            num_predict=max_tokens,
+            temperature=0,
+            client_kwargs={"timeout": float(settings.llm_timeout_s)},
+        )
+
+    return build
 
 
 def anthropic_factory(settings: LLMResearchSettings) -> ChatModelFactory:
-    api_key = settings.anthropic_api_key or os.environ.get("ANTHROPIC_API_KEY", "")
+    api_key = anthropic_api_key(settings)
 
     def build(model: str, max_tokens: int) -> BaseChatModel:
         fallback = model.startswith(_FALLBACK_MODELS)
@@ -66,27 +105,14 @@ def anthropic_factory(settings: LLMResearchSettings) -> ChatModelFactory:
     return build
 
 
-def ollama_factory(settings: LLMResearchSettings) -> ChatModelFactory:
-    def build(model: str, max_tokens: int) -> BaseChatModel:
-        return ChatOllama(
-            model=model,
-            base_url=settings.ollama_base_url,
-            num_predict=max_tokens,
-            temperature=0,
-            client_kwargs={"timeout": float(settings.llm_timeout_s)},
-        )
-
-    return build
-
-
-def cloudflare_factory(settings: LLMResearchSettings) -> ChatModelFactory:
-    base_url = _CLOUDFLARE_API.format(account_id=settings.cloudflare_account_id)
+def openai_factory(settings: LLMResearchSettings) -> ChatModelFactory:
+    api_key = openai_api_key(settings) or _NO_KEY
 
     def build(model: str, max_tokens: int) -> BaseChatModel:
         return ChatOpenAI(
             model=model,
-            base_url=base_url,
-            api_key=SecretStr(settings.cloudflare_api_token),
+            base_url=settings.openai_base_url or None,
+            api_key=SecretStr(api_key),
             max_completion_tokens=max_tokens,
             timeout=float(settings.llm_timeout_s),
             max_retries=2,
@@ -95,23 +121,23 @@ def cloudflare_factory(settings: LLMResearchSettings) -> ChatModelFactory:
     return build
 
 
+def claude_cli_factory(settings: LLMResearchSettings) -> ChatModelFactory:
+    def build(model: str, max_tokens: int) -> BaseChatModel:
+        # The CLI has no output-token flag; the model's own limit applies.
+        return ChatClaudeCli(model=model, cli_path=settings.claude_cli_path, timeout_s=float(settings.llm_timeout_s))
+
+    return build
+
+
 def build_client(settings: LLMResearchSettings, backend: str) -> LangChainClient | None:
-    """A client for ``backend``, or None when its credentials are missing."""
-    if backend == "anthropic":
-        if not has_anthropic_key(settings):
-            return None
-        return LangChainClient(profile=ANTHROPIC, factory=anthropic_factory(settings))
-    if backend == "cloudflare":
-        if not has_cloudflare_credentials(settings):
-            return None
-        return LangChainClient(profile=CLOUDFLARE, factory=cloudflare_factory(settings))
+    """A client for ``backend``, or None when it is not configured."""
+    if not is_configured(settings, backend):
+        return None
     if backend == "ollama":
         return LangChainClient(profile=OLLAMA, factory=ollama_factory(settings))
-    raise ValueError(f"unknown LLM backend {backend!r}")
-
-
-def resolve_backend(settings: LLMResearchSettings) -> str:
-    """The configured backend; ``auto`` means Claude when a key is set, else local Ollama."""
-    if settings.llm_backend != "auto":
-        return settings.llm_backend
-    return "anthropic" if has_anthropic_key(settings) else "ollama"
+    if backend == "anthropic":
+        return LangChainClient(profile=ANTHROPIC, factory=anthropic_factory(settings))
+    if backend == "openai":
+        profile = OPENAI if settings.openai_structured_output == "json_schema" else OPENAI_PROMPT
+        return LangChainClient(profile=profile, factory=openai_factory(settings))
+    return LangChainClient(profile=CLAUDE_CLI, factory=claude_cli_factory(settings))

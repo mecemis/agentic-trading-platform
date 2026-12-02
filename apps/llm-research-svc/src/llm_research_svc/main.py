@@ -44,7 +44,13 @@ from llm_research_svc.runner import ResearchRunner
 from llm_research_svc.squeeze_analysis.api import init_squeeze_analysis_api
 from llm_research_svc.squeeze_analysis.api import router as squeeze_analysis_router
 from llm_research_svc.squeeze_analysis.wiring import build_squeeze_analysis
-from llm_research_svc.wiring import build_classifier, build_control, build_outcome_worker, build_runner
+from llm_research_svc.wiring import (
+    build_classifier,
+    build_control,
+    build_outcome_worker,
+    build_runner,
+    classifier_models,
+)
 from platform_config import get_clock, get_nats
 from platform_config.service import service_lifespan
 from platform_events.streams import Streams
@@ -88,7 +94,7 @@ async def _cycle_loop(runner: ResearchRunner, control: ResearchControl, settings
     """
     loop = asyncio.get_running_loop()
     next_due = loop.time()
-    active_backend = settings.llm_backend
+    active_backend: str = settings.llm_backend
     while True:
         try:
             state = await control.get_state()
@@ -275,7 +281,7 @@ def status_snapshot(cfg: LLMResearchSettings, state: ControlState | None = None)
         enabled, model, backend = state.enabled, state.model, state.backend
     else:
         enabled = cfg.enabled
-        model = cfg.ollama_model if cfg.llm_backend == "ollama" else cfg.classify_model
+        model = classifier_models(cfg)[0]
         backend = cfg.llm_backend
     return {
         "service": "llm-research-svc",

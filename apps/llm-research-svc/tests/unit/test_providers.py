@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import shutil
+
 import pytest
 from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_openai import ChatOpenAI
 from llm_research_svc.config import LLMResearchSettings
 from llm_research_svc.llm.langchain_client import with_title
-from llm_research_svc.llm.providers import anthropic_factory, build_client
+from llm_research_svc.llm.providers import BACKENDS, anthropic_factory, build_client, openai_factory
 
 pytestmark = pytest.mark.unit
 
@@ -57,25 +60,68 @@ def test_refusal_fallback_only_where_the_model_supports_it() -> None:
     assert "fallbacks" not in haiku
 
 
-def test_backends_without_credentials_are_not_built(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.fixture
+def no_env_keys(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    settings = LLMResearchSettings(anthropic_api_key="", cloudflare_account_id="", cloudflare_api_token="")
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
 
-    assert build_client(settings, "anthropic") is None
-    assert build_client(settings, "cloudflare") is None
-    assert build_client(settings, "ollama") is not None
+
+@pytest.mark.usefixtures("no_env_keys")
+def test_only_ollama_is_offered_out_of_the_box() -> None:
+    settings = LLMResearchSettings()
+
+    assert settings.llm_backend == "ollama"
+    assert [b for b in BACKENDS if build_client(settings, b) is not None] == ["ollama"]
+
+
+@pytest.mark.usefixtures("no_env_keys")
+def test_an_api_key_adds_a_backend_without_changing_the_default() -> None:
+    settings = LLMResearchSettings(anthropic_api_key="k")
+
+    assert settings.llm_backend == "ollama"
+    assert build_client(settings, "anthropic") is not None
+
+
+@pytest.mark.usefixtures("no_env_keys")
+def test_openai_needs_a_key_or_url_and_a_model() -> None:
+    assert build_client(LLMResearchSettings(openai_api_key="k"), "openai") is None
+    assert build_client(LLMResearchSettings(openai_models="gpt-test"), "openai") is None
+    assert build_client(LLMResearchSettings(openai_api_key="k", openai_models="gpt-test"), "openai") is not None
+    keyless_local = LLMResearchSettings(openai_base_url="http://localhost:1234/v1", openai_models="local")
+    assert build_client(keyless_local, "openai") is not None
+
+
+def test_openai_compatible_endpoint_and_structured_output_mode() -> None:
+    settings = LLMResearchSettings(
+        openai_api_key="k",
+        openai_base_url="https://llm.example/v1",
+        openai_models="m",
+        openai_structured_output="prompt",
+    )
+    chat = openai_factory(settings)("m", 512)
+    client = build_client(settings, "openai")
+
+    assert isinstance(chat, ChatOpenAI)
+    assert chat.openai_api_base == "https://llm.example/v1"
+    assert chat.max_tokens == 512
+    default = build_client(LLMResearchSettings(openai_api_key="k", openai_models="m"), "openai")
+    assert client is not None and client.backend == "openai"
+    assert default is not None
+    assert (client._profile.method, default._profile.method) == ("prompt", "json_schema")  # noqa: SLF001
+
+
+def test_claude_cli_is_opt_in_and_needs_the_executable(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(shutil, "which", lambda path: "/usr/local/bin/claude" if path == "claude" else None)
+
+    assert build_client(LLMResearchSettings(), "cli") is None
+    assert build_client(LLMResearchSettings(claude_cli_enabled=True), "cli") is not None
+    missing = LLMResearchSettings(claude_cli_enabled=True, claude_cli_path="/nope/claude")
+    assert build_client(missing, "cli") is None
 
 
 def test_unknown_backend_is_an_error() -> None:
     with pytest.raises(ValueError, match="unknown LLM backend"):
-        build_client(LLMResearchSettings(), "cli")
-
-
-def test_auto_backend_prefers_claude_when_a_key_is_set(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    assert LLMResearchSettings().llm_backend == "ollama"
-    assert LLMResearchSettings(anthropic_api_key="k").llm_backend == "anthropic"
-    assert LLMResearchSettings(llm_backend="ollama", anthropic_api_key="k").llm_backend == "ollama"
+        build_client(LLMResearchSettings(), "no-such-backend")
 
 
 def test_schema_without_title_gets_the_tool_name() -> None:

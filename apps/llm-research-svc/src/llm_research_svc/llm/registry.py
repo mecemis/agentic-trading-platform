@@ -1,7 +1,7 @@
 """Backend registry: every LLM backend the service can reach right now.
 
-Built once at startup from settings + environment probes (API keys present?
-credentials configured?). Every backend is a LangChain chat model behind
+Built once at startup from settings + environment probes (API key set? CLI
+installed?). Every backend is a LangChain chat model behind
 :class:`~llm_research_svc.llm.langchain_client.LangChainClient`. The runtime
 control and the news analysis worker
 resolve (backend, model) pairs through this registry, so a dashboard switch
@@ -9,9 +9,10 @@ never selects a backend that cannot actually serve a call.
 
 Backend names (stable, dashboard-facing):
 
-* ``ollama``     — local Ollama server (free, default)
-* ``anthropic``  — Claude (cloud, needs ANTHROPIC_API_KEY)
-* ``cloudflare`` — Cloudflare Workers AI (needs account id + API token)
+* ``ollama``    — local Ollama server (free, default, always offered)
+* ``anthropic`` — Claude with an API key
+* ``openai``    — OpenAI or any OpenAI-compatible server
+* ``cli``       — the Claude Code CLI on the operator's own login
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ from dataclasses import dataclass
 
 from llm_research_svc.config import LLMResearchSettings
 from llm_research_svc.llm.base import LLMClient
-from llm_research_svc.llm.providers import build_client
+from llm_research_svc.llm.providers import BACKENDS, build_client
 from platform_observability import get_logger
 
 logger = get_logger(__name__)
@@ -78,43 +79,27 @@ class LLMBackendRegistry:
         return spec.client, chosen_model, name
 
 
-def _parse_models(raw: str) -> tuple[str, ...]:
-    return tuple(m.strip() for m in raw.split(",") if m.strip())
+def _models(settings: LLMResearchSettings, backend: str) -> tuple[str, tuple[str, ...]]:
+    """(default model, dashboard-selectable models) for ``backend``."""
+    if backend == "ollama":
+        return settings.news_analysis_model or settings.ollama_model, tuple(settings.allowed_model_list)
+    if backend == "anthropic":
+        allowed = tuple(m.strip() for m in settings.anthropic_models.split(",") if m.strip())
+        return settings.anthropic_default_model, allowed
+    allowed = tuple(settings.openai_model_list if backend == "openai" else settings.claude_cli_model_list)
+    return (allowed[0] if allowed else ""), allowed
 
 
 def build_registry(settings: LLMResearchSettings) -> LLMBackendRegistry:
-    """Construct every backend whose credentials are present."""
+    """Construct every backend that is configured. Local Ollama is always offered;
+    if its server is down, calls fail loudly and land as failed analyses."""
     specs: dict[str, BackendSpec] = {}
-
-    # Local Ollama is always offered; if the server is down, calls fail loudly
-    # and land as failed analyses.
-    ollama = build_client(settings, "ollama")
-    if ollama is not None:
-        specs["ollama"] = BackendSpec(
-            name="ollama",
-            client=ollama,
-            default_model=settings.news_analysis_model or settings.ollama_model,
-            allowed_models=_parse_models(settings.allowed_models),
-        )
-
-    anthropic = build_client(settings, "anthropic")
-    if anthropic is not None:
-        specs["anthropic"] = BackendSpec(
-            name="anthropic",
-            client=anthropic,
-            default_model=settings.anthropic_default_model,
-            allowed_models=_parse_models(settings.anthropic_models),
-        )
-
-    cloudflare = build_client(settings, "cloudflare")
-    if cloudflare is not None:
-        cf_models = _parse_models(settings.cloudflare_models)
-        specs["cloudflare"] = BackendSpec(
-            name="cloudflare",
-            client=cloudflare,
-            default_model=cf_models[0] if cf_models else "",
-            allowed_models=cf_models,
-        )
+    for name in BACKENDS:
+        client = build_client(settings, name)
+        if client is None:
+            continue
+        default_model, allowed = _models(settings, name)
+        specs[name] = BackendSpec(name=name, client=client, default_model=default_model, allowed_models=allowed)
 
     registry = LLMBackendRegistry(specs=specs, default_backend=settings.llm_backend)
     logger.info(

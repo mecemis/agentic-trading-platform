@@ -8,10 +8,7 @@ All settings use the ``LLM_RESEARCH_`` env prefix (e.g.
 
 from __future__ import annotations
 
-import os
 from typing import Literal
-
-from pydantic import model_validator
 
 from platform_config.settings import PlatformSettings
 
@@ -53,13 +50,14 @@ class LLMResearchSettings(PlatformSettings):
     shadow_only: bool = True
 
     # --- LLM ---
-    # Backend (every one is a LangChain chat model, see ``llm.providers``):
-    #   "auto" (default) -> "anthropic" when an API key is set, else "ollama".
-    #   "anthropic"      -> Claude through ChatAnthropic.
-    #   "ollama"         -> local model, free, no API key.
-    #   "cloudflare"     -> Workers AI (needs account id + API token).
-    # "auto" is resolved when the settings load, so code always sees a concrete name.
-    llm_backend: Literal["auto", "anthropic", "ollama", "cloudflare"] = "auto"
+    # Default backend (every one is a LangChain chat model, see ``llm.providers``):
+    #   "ollama"    -> local model, free, no key. Always available.
+    #   "anthropic" -> Claude with an API key.
+    #   "openai"    -> OpenAI, or any OpenAI-compatible server via openai_base_url.
+    #   "cli"       -> the Claude Code CLI on the operator's own login.
+    # The others are offered next to Ollama once configured; the dashboard can
+    # switch between every backend that is available.
+    llm_backend: Literal["ollama", "anthropic", "openai", "cli"] = "ollama"
     llm_timeout_s: int = 120
 
     # Ollama (local) backend.
@@ -71,11 +69,20 @@ class LLMResearchSettings(PlatformSettings):
     # models don't enforce format=schema structured output. Comma-separated.
     allowed_models: str = "qwen2.5:7b,qwen2.5:14b,qwen2.5:3b"
 
-    # Cloudflare Workers AI backend (REST). Available only when BOTH creds
-    # are set (LLM_RESEARCH_CLOUDFLARE_ACCOUNT_ID / _API_TOKEN).
-    cloudflare_account_id: str = ""
-    cloudflare_api_token: str = ""
-    cloudflare_models: str = "@cf/meta/llama-3.3-70b-instruct-fp8-fast,@cf/openai/gpt-oss-120b"
+    # OpenAI / OpenAI-compatible backend. Offered when a key (or a base URL for
+    # a keyless local server) AND at least one model are set. The first model is
+    # the default. Use "prompt" for endpoints without JSON-schema response format.
+    openai_api_key: str = ""  # empty -> OPENAI_API_KEY from the environment
+    openai_base_url: str = ""  # empty -> api.openai.com
+    openai_models: str = ""  # comma-separated, e.g. the models your endpoint serves
+    openai_structured_output: Literal["json_schema", "prompt"] = "json_schema"
+
+    # Claude Code CLI backend: no API key, uses the CLI's own login. Opt-in, and
+    # offered only when the executable is found. Model aliases keep the cost
+    # metric at 0, which matches a subscription.
+    claude_cli_enabled: bool = False
+    claude_cli_path: str = "claude"
+    claude_cli_models: str = "sonnet,opus,haiku"
 
     # Anthropic backend. The research classifier keeps its two-pass split: a
     # fast model classifies, a stronger one critiques. Operator analyses default
@@ -147,13 +154,6 @@ class LLMResearchSettings(PlatformSettings):
     rate_limit_window_seconds: float = 60.0
     auth_required: bool = True
 
-    @model_validator(mode="after")
-    def _resolve_auto_backend(self) -> LLMResearchSettings:
-        if self.llm_backend == "auto":
-            has_key = bool(self.anthropic_api_key or os.environ.get("ANTHROPIC_API_KEY"))
-            self.llm_backend = "anthropic" if has_key else "ollama"
-        return self
-
     @property
     def news_rss_url_list(self) -> list[str]:
         """Parse the comma-separated RSS list into clean URLs."""
@@ -172,4 +172,16 @@ class LLMResearchSettings(PlatformSettings):
     @property
     def allowed_model_list(self) -> list[str]:
         """Parse the comma-separated dashboard-switchable model list."""
-        return [m.strip() for m in self.allowed_models.split(",") if m.strip()]
+        return _split(self.allowed_models)
+
+    @property
+    def openai_model_list(self) -> list[str]:
+        return _split(self.openai_models)
+
+    @property
+    def claude_cli_model_list(self) -> list[str]:
+        return _split(self.claude_cli_models)
+
+
+def _split(raw: str) -> list[str]:
+    return [item.strip() for item in raw.split(",") if item.strip()]
