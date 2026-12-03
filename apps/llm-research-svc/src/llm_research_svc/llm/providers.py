@@ -13,6 +13,9 @@
   ``prompt``, where the schema goes in the prompt.
 * ``cli`` — the Claude Code CLI on the operator's own login, no API key
   (see :mod:`llm_research_svc.llm.claude_cli`).
+* ``codex`` — the OpenAI Codex CLI on the operator's own login, no API key;
+  the schema is enforced by the CLI's ``--output-schema``
+  (see :mod:`llm_research_svc.llm.codex_cli`).
 
 Every backend except ``ollama`` is opt-in: it is offered only once its key,
 URL or switch is set.
@@ -31,6 +34,7 @@ from pydantic import SecretStr
 
 from llm_research_svc.config import LLMResearchSettings
 from llm_research_svc.llm.claude_cli import ChatClaudeCli
+from llm_research_svc.llm.codex_cli import ChatCodexCli
 from llm_research_svc.llm.langchain_client import BackendProfile, ChatModelFactory, LangChainClient
 
 ANTHROPIC = BackendProfile(name="anthropic", method="json_schema", cache_system_prompt=True)
@@ -38,8 +42,9 @@ OLLAMA = BackendProfile(name="ollama", method="json_schema")
 OPENAI = BackendProfile(name="openai", method="json_schema")
 OPENAI_PROMPT = BackendProfile(name="openai", method="prompt", schema_in_prompt=True)
 CLAUDE_CLI = BackendProfile(name="cli", method="prompt", schema_in_prompt=True)
+CODEX_CLI = BackendProfile(name="codex", method="prompt", schema_in_prompt=True, schema_kwarg=True)
 
-BACKENDS = ("ollama", "anthropic", "openai", "cli")
+BACKENDS = ("ollama", "anthropic", "openai", "cli", "codex")
 
 #: Thinking shares the output budget on current Claude models, so a small
 #: ``max_tokens`` would truncate the answer. Only generated tokens are billed.
@@ -69,6 +74,8 @@ def is_configured(settings: LLMResearchSettings, backend: str) -> bool:
         return bool(openai_api_key(settings) or settings.openai_base_url) and bool(settings.openai_model_list)
     if backend == "cli":
         return settings.claude_cli_enabled and shutil.which(settings.claude_cli_path) is not None
+    if backend == "codex":
+        return settings.codex_cli_enabled and shutil.which(settings.codex_cli_path) is not None
     raise ValueError(f"unknown LLM backend {backend!r}")
 
 
@@ -124,7 +131,22 @@ def openai_factory(settings: LLMResearchSettings) -> ChatModelFactory:
 def claude_cli_factory(settings: LLMResearchSettings) -> ChatModelFactory:
     def build(model: str, max_tokens: int) -> BaseChatModel:
         # The CLI has no output-token flag; the model's own limit applies.
-        return ChatClaudeCli(model=model, cli_path=settings.claude_cli_path, timeout_s=float(settings.llm_timeout_s))
+        return ChatClaudeCli(
+            model=model, cli_path=settings.claude_cli_path, timeout_s=float(settings.claude_cli_timeout_s)
+        )
+
+    return build
+
+
+def codex_cli_factory(settings: LLMResearchSettings) -> ChatModelFactory:
+    def build(model: str, max_tokens: int) -> BaseChatModel:
+        # No output-token flag here either; the schema keeps answers short.
+        return ChatCodexCli(
+            model=model,
+            cli_path=settings.codex_cli_path,
+            timeout_s=float(settings.codex_cli_timeout_s),
+            reasoning_effort=settings.codex_reasoning_effort,
+        )
 
     return build
 
@@ -140,4 +162,6 @@ def build_client(settings: LLMResearchSettings, backend: str) -> LangChainClient
     if backend == "openai":
         profile = OPENAI if settings.openai_structured_output == "json_schema" else OPENAI_PROMPT
         return LangChainClient(profile=profile, factory=openai_factory(settings))
-    return LangChainClient(profile=CLAUDE_CLI, factory=claude_cli_factory(settings))
+    if backend == "cli":
+        return LangChainClient(profile=CLAUDE_CLI, factory=claude_cli_factory(settings))
+    return LangChainClient(profile=CODEX_CLI, factory=codex_cli_factory(settings))

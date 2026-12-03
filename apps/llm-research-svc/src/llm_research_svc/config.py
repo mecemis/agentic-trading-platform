@@ -55,9 +55,10 @@ class LLMResearchSettings(PlatformSettings):
     #   "anthropic" -> Claude with an API key.
     #   "openai"    -> OpenAI, or any OpenAI-compatible server via openai_base_url.
     #   "cli"       -> the Claude Code CLI on the operator's own login.
+    #   "codex"     -> the OpenAI Codex CLI on the operator's own login.
     # The others are offered next to Ollama once configured; the dashboard can
     # switch between every backend that is available.
-    llm_backend: Literal["ollama", "anthropic", "openai", "cli"] = "ollama"
+    llm_backend: Literal["ollama", "anthropic", "openai", "cli", "codex"] = "ollama"
     llm_timeout_s: int = 120
 
     # Ollama (local) backend.
@@ -83,6 +84,19 @@ class LLMResearchSettings(PlatformSettings):
     claude_cli_enabled: bool = False
     claude_cli_path: str = "claude"
     claude_cli_models: str = "sonnet,opus,haiku"
+    # A CLI call is an agent process start plus generation; real analysis
+    # prompts have taken 85-93 s, too close to the generic llm_timeout_s.
+    claude_cli_timeout_s: int = 300
+
+    # OpenAI Codex CLI backend: no API key, uses `codex login`. Opt-in, and
+    # offered only when the executable is found. "default" leaves --model out so
+    # the CLI picks its own; add model ids comma-separated to make them
+    # selectable. Calls can run for minutes, hence the own, longer budget.
+    codex_cli_enabled: bool = False
+    codex_cli_path: str = "codex"
+    codex_cli_models: str = "default"
+    codex_cli_timeout_s: int = 600
+    codex_reasoning_effort: Literal["minimal", "low", "medium", "high", "xhigh"] = "low"
 
     # Anthropic backend. The research classifier keeps its two-pass split: a
     # fast model classifies, a stronger one critiques. Operator analyses default
@@ -181,6 +195,10 @@ class LLMResearchSettings(PlatformSettings):
     @property
     def claude_cli_model_list(self) -> list[str]:
         return _split(self.claude_cli_models)
+
+    @property
+    def codex_cli_model_list(self) -> list[str]:
+        return _split(self.codex_cli_models)
 
 
 def _split(raw: str) -> list[str]:

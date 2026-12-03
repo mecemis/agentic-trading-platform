@@ -17,6 +17,7 @@
     "updateFailed": "güncelleme başarısız",
     "backendOllama": "yerel LLM · ücretsiz",
     "backendCli": "Claude Code CLI · operatör oturumu",
+    "backendCodex": "OpenAI Codex CLI · operatör oturumu",
     "backendAnthropic": "Anthropic API · bulut",
     "backendOpenai": "OpenAI uyumlu API · bulut veya yerel",
     "note": "Haberlerdeki \"AI ile analiz et\" akışını ve gölge araştırma hattını besler. Yalnızca bu ortamda erişilebilir backend'ler listelenir; kaynak değişince model o backend'in varsayılanına döner. Değişiklikler kalıcıdır ve denetlenir."

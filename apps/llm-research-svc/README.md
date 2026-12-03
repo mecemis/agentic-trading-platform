@@ -65,6 +65,7 @@ once it is configured, and `LLM_RESEARCH_LLM_BACKEND` makes it the default.
 | `anthropic` | `ANTHROPIC_API_KEY` | `claude-opus-5-5` by default (`LLM_RESEARCH_ANTHROPIC_MODELS`). Native JSON schema, prompt caching on the system prompt, server-side refusal fallback where supported. |
 | `openai` | `OPENAI_API_KEY` and `LLM_RESEARCH_OPENAI_MODELS` | `LLM_RESEARCH_OPENAI_BASE_URL` points it at any OpenAI-compatible server (OpenRouter, Groq, vLLM, LM Studio...); a local server needs no key. Set `LLM_RESEARCH_OPENAI_STRUCTURED_OUTPUT=prompt` if the endpoint rejects a JSON-schema response format. |
 | `cli` | `LLM_RESEARCH_CLAUDE_CLI_ENABLED=true` | Runs `claude -p` on your own Claude Code login, no API key. Isolated: no tools, hooks, MCP servers or project files. Models are the CLI aliases (`sonnet`, `opus`, `haiku`). |
+| `codex` | `LLM_RESEARCH_CODEX_CLI_ENABLED=true` | Runs `codex exec` on your own Codex login (`codex login`), no API key. Isolated: your Codex config, rules, apps, plugins, MCP connectors, shell and web search are off, read-only sandbox, nothing saved. The schema goes to `--output-schema`. `default` lets the CLI pick the model; `LLM_RESEARCH_CODEX_CLI_MODELS` adds others. |
 
 ```bash
 # example: keep Ollama as the default, add OpenRouter and the Claude CLI
@@ -77,6 +78,12 @@ LLM_RESEARCH_CLAUDE_CLI_ENABLED=true
 Keys belong in your local `.env`, which git ignores. A backend that is
 selected but not configured leaves the service running with classification
 disabled (logged), rather than failing to start.
+
+The CLI backends spend your subscription. Each research cycle classifies up
+to `LLM_RESEARCH_MAX_CANDIDATES_PER_CYCLE` events every
+`LLM_RESEARCH_CYCLE_INTERVAL_S`, so with a CLI as the default consider starting
+with `LLM_RESEARCH_ENABLED=false` and running analyses on demand from the
+dashboard.
 
 **Adding another provider** takes a factory in `llm/providers.py` that returns
 a LangChain chat model, a `BackendProfile` saying how it does structured output

@@ -90,6 +90,7 @@ Every model call goes through one interface, `LLMClient.structured_call`
 | `anthropic` (with `ANTHROPIC_API_KEY`) | `ChatAnthropic`, `claude-opus-5-5` | native JSON schema (`output_config.format`) |
 | `openai` (with a key or base URL) | `ChatOpenAI`, OpenAI or any OpenAI-compatible server | JSON schema response format, or schema in the prompt |
 | `cli` (opt-in) | `ChatClaudeCli`, `claude -p` on the operator's login | schema in the prompt, JSON extracted |
+| `codex` (opt-in) | `ChatCodexCli`, `codex exec` on the operator's login | `--output-schema` (strict JSON schema), then validated |
 
 Only Ollama is on out of the box; each other source is added through its own
 settings and then appears in the dashboard's backend picker.

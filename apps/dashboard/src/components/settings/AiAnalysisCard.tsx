@@ -147,6 +147,8 @@ function describeBackend(backend: string, t: TFunction<'settings'>): string {
       return t('ai.backendOllama');
     case 'cli':
       return t('ai.backendCli');
+    case 'codex':
+      return t('ai.backendCodex');
     case 'anthropic':
       return t('ai.backendAnthropic');
     case 'openai':

@@ -119,6 +119,16 @@ def test_claude_cli_is_opt_in_and_needs_the_executable(monkeypatch: pytest.Monke
     assert build_client(missing, "cli") is None
 
 
+def test_codex_cli_is_opt_in_and_needs_the_executable(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(shutil, "which", lambda path: "/usr/local/bin/codex" if path == "codex" else None)
+
+    assert build_client(LLMResearchSettings(), "codex") is None
+    client = build_client(LLMResearchSettings(codex_cli_enabled=True), "codex")
+    assert client is not None and client.backend == "codex"
+    missing = LLMResearchSettings(codex_cli_enabled=True, codex_cli_path="/nope/codex")
+    assert build_client(missing, "codex") is None
+
+
 def test_unknown_backend_is_an_error() -> None:
     with pytest.raises(ValueError, match="unknown LLM backend"):
         build_client(LLMResearchSettings(), "no-such-backend")

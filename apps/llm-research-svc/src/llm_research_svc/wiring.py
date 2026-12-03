@@ -58,6 +58,9 @@ def classifier_models(settings: LLMResearchSettings) -> tuple[str, str]:
     if settings.llm_backend == "cli":
         first = next(iter(settings.claude_cli_model_list), "")
         return first, first
+    if settings.llm_backend == "codex":
+        first = next(iter(settings.codex_cli_model_list), "")
+        return first, first
     return settings.ollama_model, settings.ollama_model
 
 

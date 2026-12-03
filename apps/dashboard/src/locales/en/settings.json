@@ -17,6 +17,7 @@
     "updateFailed": "update failed",
     "backendOllama": "local LLM · free",
     "backendCli": "Claude Code CLI · operator auth",
+    "backendCodex": "OpenAI Codex CLI · operator auth",
     "backendAnthropic": "Anthropic API · cloud",
     "backendOpenai": "OpenAI-compatible API · cloud or local",
     "note": "Drives news \"Analyze with AI\" and the shadow research pipeline. Only backends reachable in this environment are listed; switching resets the model to the backend's default. Changes persist and are audited."

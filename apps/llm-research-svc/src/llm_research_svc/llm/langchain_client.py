@@ -70,6 +70,9 @@ class BackendProfile:
     #: Spell the schema out in the prompt, for providers whose JSON mode does
     #: not take a schema.
     schema_in_prompt: bool = False
+    #: ``prompt`` method only: also hand the schema to the chat model as
+    #: ``output_schema``, for models that constrain output themselves (CLIs).
+    schema_kwarg: bool = False
 
 
 class LangChainClient:
@@ -176,7 +179,8 @@ class LangChainClient:
     async def _invoke(self, chat: BaseChatModel, schema: dict[str, Any], messages: list[BaseMessage]) -> dict[str, Any]:
         """Run one attempt; always returns ``{"raw", "parsed", "parsing_error"}``."""
         if self._profile.method == "prompt":
-            raw = await chat.ainvoke(messages)
+            model = chat.bind(output_schema=schema) if self._profile.schema_kwarg else chat
+            raw = await model.ainvoke(messages)
             try:
                 return {"raw": raw, "parsed": extract_json(_text_of(raw)), "parsing_error": None}
             except ValueError as exc:

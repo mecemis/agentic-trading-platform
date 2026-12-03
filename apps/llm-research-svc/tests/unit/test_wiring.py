@@ -31,6 +31,11 @@ def test_openai_and_cli_use_their_first_model_for_both_passes():
     assert classifier_models(cli) == ("opus", "opus")
 
 
+def test_codex_uses_its_first_model_for_both_passes():
+    codex = LLMResearchSettings(llm_backend="codex", codex_cli_models="default,gpt-x")
+    assert classifier_models(codex) == ("default", "default")
+
+
 def test_build_runner_disabled_when_anthropic_backend_without_key(monkeypatch: pytest.MonkeyPatch):
     """anthropic backend + no key -> None so the service boots + idles safely."""
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)

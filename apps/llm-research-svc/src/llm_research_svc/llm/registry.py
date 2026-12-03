@@ -13,6 +13,7 @@ Backend names (stable, dashboard-facing):
 * ``anthropic`` — Claude with an API key
 * ``openai``    — OpenAI or any OpenAI-compatible server
 * ``cli``       — the Claude Code CLI on the operator's own login
+* ``codex``     — the OpenAI Codex CLI on the operator's own login
 """
 
 from __future__ import annotations
@@ -86,8 +87,16 @@ def _models(settings: LLMResearchSettings, backend: str) -> tuple[str, tuple[str
     if backend == "anthropic":
         allowed = tuple(m.strip() for m in settings.anthropic_models.split(",") if m.strip())
         return settings.anthropic_default_model, allowed
-    allowed = tuple(settings.openai_model_list if backend == "openai" else settings.claude_cli_model_list)
+    allowed = tuple(_listed_models(settings, backend))
     return (allowed[0] if allowed else ""), allowed
+
+
+def _listed_models(settings: LLMResearchSettings, backend: str) -> list[str]:
+    if backend == "openai":
+        return settings.openai_model_list
+    if backend == "codex":
+        return settings.codex_cli_model_list
+    return settings.claude_cli_model_list
 
 
 def build_registry(settings: LLMResearchSettings) -> LLMBackendRegistry:
