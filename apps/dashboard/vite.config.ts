@@ -6,6 +6,11 @@ import path from "path";
 // Ports and upstreams can be moved with env vars when the defaults are taken.
 const gatewayUrl = process.env.DASHBOARD_GATEWAY_URL ?? "http://localhost:8016";
 const narrativeUrl = process.env.DASHBOARD_NARRATIVE_URL ?? "http://localhost:8080";
+// Extra hostnames the dev server answers to, comma-separated, e.g. ".ts.net"
+// when it sits behind `tailscale serve`. Unset keeps Vite's localhost-only check.
+const allowedHosts = process.env.DASHBOARD_ALLOWED_HOSTS?.split(",")
+  .map((host) => host.trim())
+  .filter(Boolean);
 
 export default defineConfig({
   plugins: [react()],
@@ -16,6 +21,7 @@ export default defineConfig({
   },
   server: {
     port: Number(process.env.DASHBOARD_PORT ?? 3000),
+    allowedHosts,
     proxy: {
       "/api": {
         target: gatewayUrl,
