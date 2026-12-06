@@ -1,11 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 
 import i18n, { readStoredLocale } from "@/i18n";
 import { Layout } from "./Layout";
-
-vi.mock("@/hooks/useWebSocket", () => ({ useWebSocket: () => {} }));
 
 function renderLayout(path = "/") {
   return render(

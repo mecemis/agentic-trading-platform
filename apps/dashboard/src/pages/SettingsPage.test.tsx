@@ -45,6 +45,10 @@ const overview: DashboardOverview = {
     disabled_symbols: ['DOGE-USDT'],
     updated_at: '2026-07-07T10:00:00+00:00',
   },
+  portfolio: { error: 'not used by the settings page' },
+  positions: [],
+  active_strategies: [],
+  snapshots: [],
 };
 
 const platformStatus: PlatformStatusResponse = {

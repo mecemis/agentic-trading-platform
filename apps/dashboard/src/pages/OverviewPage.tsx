@@ -1,142 +1,136 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { usePortfolioStore } from '@/stores/portfolioStore';
 import { MetricCard, StatusBadge, DataTable, MiniChart, SectionHeader } from '@/components/ui';
 import type { Column } from '@/components/ui';
-import type { Position, Alert, ServiceHealth } from '@/types';
-import {
-  mockPortfolioSnapshot,
-  mockPositions,
-  mockAlerts,
-  mockServiceHealth,
-  mockEquityCurve,
-  mockRecentRiskEvaluations,
-} from '@/mocks/data';
+import type { Position } from '@/types';
+import { isDownstreamError } from '@/types/overview';
+import { useDashboardOverview, useSystemHealth } from '@/hooks/useDashboardOverview';
+import { drawdownPct, equitySeries, serviceRows, toPositions } from '@/lib/overview';
+import type { ServiceRow } from '@/lib/overview';
+
+// The platform is paper-only; the overview always reads the paper book.
+const ENVIRONMENT = 'paper';
+const DASH = '—';
+const DRAWDOWN_DANGER_PCT = 5;
+const DRAWDOWN_WARNING_PCT = 2;
+
+function money(value: number): string {
+  return value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
 
 function buildPositionColumns(t: TFunction<['common', 'trading']>): ReadonlyArray<Column<Position>> {
   return [
-  { key: 'symbol', header: t('trading:cols.symbol'), sortable: true },
-  { key: 'strategyId', header: t('trading:cols.strategy'), sortable: true },
-  {
-    key: 'side',
-    header: t('trading:cols.side'),
-    render: (row) => (
-      <span className={row.side === 'long' ? 'text-green' : 'text-red'}>
-        {row.side.toUpperCase()}
-      </span>
-    ),
-  },
-  { key: 'quantity', header: t('trading:cols.qty'), align: 'right', sortable: true },
-  {
-    key: 'unrealizedPnl',
-    header: t('trading:cols.unrealizedPnl'),
-    align: 'right',
-    sortable: true,
-    render: (row) => (
-      <span className={row.unrealizedPnl >= 0 ? 'text-green' : 'text-red'}>
-        ${row.unrealizedPnl.toFixed(2)}
-      </span>
-    ),
-  },
+    { key: 'symbol', header: t('trading:cols.symbol'), sortable: true },
+    { key: 'strategyId', header: t('trading:cols.strategy'), sortable: true },
+    {
+      key: 'side',
+      header: t('trading:cols.side'),
+      render: (row) => (
+        <span className={row.side === 'long' ? 'text-green' : 'text-red'}>
+          {row.side.toUpperCase()}
+        </span>
+      ),
+    },
+    { key: 'quantity', header: t('trading:cols.qty'), align: 'right', sortable: true },
+    {
+      key: 'unrealizedPnl',
+      header: t('trading:cols.unrealizedPnl'),
+      align: 'right',
+      sortable: true,
+      render: (row) => (
+        <span className={row.unrealizedPnl >= 0 ? 'text-green' : 'text-red'}>
+          ${row.unrealizedPnl.toFixed(2)}
+        </span>
+      ),
+    },
   ];
 }
 
-function buildAlertColumns(t: TFunction<['common', 'trading']>): ReadonlyArray<Column<Alert>> {
+function buildServiceColumns(t: TFunction<['common', 'trading']>): ReadonlyArray<Column<ServiceRow>> {
   return [
-  {
-    key: 'severity',
-    header: t('common:overview.colSev'),
-    width: '60px',
-    render: (row) => <StatusBadge status={row.severity} />,
-  },
-  { key: 'title', header: t('common:overview.colAlert') },
-  {
-    key: 'status',
-    header: t('trading:cols.status'),
-    render: (row) => <StatusBadge status={row.status} />,
-  },
+    { key: 'name', header: t('common:overview.colService') },
+    {
+      key: 'status',
+      header: t('trading:cols.status'),
+      render: (row) => <StatusBadge status={row.status} pulse={row.status !== 'healthy'} />,
+    },
   ];
 }
 
-function buildServiceColumns(t: TFunction<['common', 'trading']>): ReadonlyArray<Column<ServiceHealth>> {
-  return [
-  { key: 'name', header: t('common:overview.colService') },
-  {
-    key: 'status',
-    header: t('trading:cols.status'),
-    render: (row) => <StatusBadge status={row.status} pulse={row.status !== 'healthy'} />,
-  },
-  {
-    key: 'latencyMs',
-    header: t('trading:cols.latency'),
-    align: 'right',
-    render: (row) => <span className="font-mono">{row.latencyMs ?? '\u2014'}ms</span>,
-  },
-  ];
+function drawdownVariant(pct: number): 'danger' | 'warning' | 'default' {
+  if (pct > DRAWDOWN_DANGER_PCT) return 'danger';
+  if (pct > DRAWDOWN_WARNING_PCT) return 'warning';
+  return 'default';
 }
 
 export function OverviewPage() {
   const { t } = useTranslation(['common', 'trading']);
   const positionColumns = useMemo(() => buildPositionColumns(t), [t]);
-  const alertColumns = useMemo(() => buildAlertColumns(t), [t]);
   const serviceColumns = useMemo(() => buildServiceColumns(t), [t]);
-  const storeEquity = usePortfolioStore((s) => s.totalEquity);
-  const snap = mockPortfolioSnapshot;
-  const equity = storeEquity > 0 ? storeEquity : snap.totalEquity;
 
+  const overviewQuery = useDashboardOverview(ENVIRONMENT);
+  const healthQuery = useSystemHealth();
+  const overview = overviewQuery.data;
+  const isLoading = overviewQuery.isPending;
+
+  const balance = overview && !isDownstreamError(overview.portfolio) ? overview.portfolio : null;
+  const positions = useMemo(
+    () => (overview && !isDownstreamError(overview.positions) ? toPositions(overview.positions) : []),
+    [overview],
+  );
+  const positionsKnown = overview !== undefined && !isDownstreamError(overview.positions);
+  const strategyCount =
+    overview && !isDownstreamError(overview.active_strategies) ? overview.active_strategies.length : null;
   const equityData = useMemo(
-    () => mockEquityCurve.map((p) => ({ value: p.equity })),
-    [],
+    () => (overview && !isDownstreamError(overview.snapshots) ? equitySeries(overview.snapshots) : []),
+    [overview],
   );
-
-  const activeAlerts = useMemo(
-    () => mockAlerts.filter((a) => a.status === 'active' || a.status === 'acknowledged'),
-    [],
-  );
-
-  const riskApprovalRate = useMemo(() => {
-    const total = mockRecentRiskEvaluations.length;
-    const approved = mockRecentRiskEvaluations.filter((e) => e.verdict === 'approved').length;
-    return total > 0 ? ((approved / total) * 100).toFixed(0) : '\u2014';
-  }, []);
+  const services = useMemo(() => (healthQuery.data ? serviceRows(healthQuery.data) : []), [healthQuery.data]);
+  const drawdown = balance ? drawdownPct(balance) : null;
 
   return (
     <div className="page-grid">
       <SectionHeader title={t('common:topbar.executiveOverview')} subtitle={t('common:overview.subtitle')} />
 
+      {overviewQuery.isError && (
+        <p className="text-xs" style={{ color: 'var(--color-red)' }} role="alert">
+          {overviewQuery.error.message}
+        </p>
+      )}
+
       <div className="kpi-row">
         <MetricCard
           label={t('trading:kpi.totalEquity')}
-          value={equity.toLocaleString('en-US', { maximumFractionDigits: 2 })}
-          prefix="$"
-          change={(snap.realizedPnlToday / snap.totalEquity) * 100}
+          value={balance ? money(balance.total_equity) : DASH}
+          prefix={balance ? '$' : undefined}
+          change={balance && balance.total_equity > 0 ? (balance.realized_pnl_today / balance.total_equity) * 100 : undefined}
           changePeriod={t('common:overview.today')}
+          loading={isLoading}
         />
         <MetricCard
           label={t('trading:kpi.unrealizedPnl')}
-          value={snap.unrealizedPnl.toLocaleString('en-US', { maximumFractionDigits: 2 })}
-          prefix="$"
-          variant={snap.unrealizedPnl >= 0 ? 'success' : 'danger'}
+          value={balance ? money(balance.unrealized_pnl) : DASH}
+          prefix={balance ? '$' : undefined}
+          variant={!balance ? 'default' : balance.unrealized_pnl >= 0 ? 'success' : 'danger'}
+          loading={isLoading}
         />
         <MetricCard
           label={t('trading:portfolio.drawdown')}
-          value={snap.drawdownFromPeak.toFixed(2)}
-          suffix="%"
-          variant={snap.drawdownFromPeak > 5 ? 'danger' : snap.drawdownFromPeak > 2 ? 'warning' : 'default'}
+          value={drawdown === null ? DASH : drawdown.toFixed(2)}
+          suffix={drawdown === null ? undefined : '%'}
+          variant={drawdown === null ? 'default' : drawdownVariant(drawdown)}
+          loading={isLoading}
         />
         <MetricCard
           label={t('common:overview.activePositions')}
-          value={snap.activePositions}
+          value={positionsKnown ? positions.length : DASH}
+          loading={isLoading}
         />
         <MetricCard
           label={t('common:overview.activeStrategies')}
-          value={snap.activeStrategies}
-        />
-        <MetricCard
-          label={t('common:overview.riskApprovalRate')}
-          value={riskApprovalRate}
-          suffix="%"
+          value={strategyCount ?? DASH}
+          loading={isLoading}
         />
       </div>
 
@@ -144,7 +138,11 @@ export function OverviewPage() {
         <div className="flex items-center justify-between" style={{ marginBottom: '12px' }}>
           <span className="text-sm font-semibold text-secondary">{t('common:overview.equityCurve')}</span>
         </div>
-        <MiniChart data={equityData} width={900} height={120} color="var(--color-primary)" />
+        {equityData.length > 1 ? (
+          <MiniChart data={equityData} width={900} height={120} color="var(--color-primary)" />
+        ) : (
+          <p className="text-xs text-secondary">{t('common:overview.noEquityHistory')}</p>
+        )}
       </div>
 
       <div className="section-grid section-grid--2">
@@ -154,39 +152,28 @@ export function OverviewPage() {
           </div>
           <DataTable
             columns={positionColumns}
-            data={mockPositions}
+            data={positions}
             keyExtractor={(r) => r.id}
+            loading={isLoading}
+            emptyMessage={positionsKnown ? t('common:overview.noPositions') : t('common:overview.unavailable')}
             compact
             stickyHeader
             maxHeight="320px"
           />
         </div>
 
-        <div className="flex flex-col gap-4">
-          <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-            <div style={{ padding: '16px 16px 0' }}>
-              <span className="text-sm font-semibold text-secondary">{t('common:overview.activeAlerts')}</span>
-            </div>
-            <DataTable
-              columns={alertColumns}
-              data={activeAlerts}
-              keyExtractor={(r) => r.id}
-              compact
-              emptyMessage={t('common:overview.noActiveAlerts')}
-            />
+        <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+          <div style={{ padding: '16px 16px 0' }}>
+            <span className="text-sm font-semibold text-secondary">{t('common:overview.serviceHealth')}</span>
           </div>
-
-          <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-            <div style={{ padding: '16px 16px 0' }}>
-              <span className="text-sm font-semibold text-secondary">{t('common:overview.serviceHealth')}</span>
-            </div>
-            <DataTable
-              columns={serviceColumns}
-              data={mockServiceHealth.slice(0, 5)}
-              keyExtractor={(r) => r.name}
-              compact
-            />
-          </div>
+          <DataTable
+            columns={serviceColumns}
+            data={services}
+            keyExtractor={(r) => r.name}
+            loading={healthQuery.isPending}
+            emptyMessage={t('common:overview.unavailable')}
+            compact
+          />
         </div>
       </div>
     </div>

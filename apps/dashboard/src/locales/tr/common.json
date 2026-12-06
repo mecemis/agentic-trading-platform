@@ -109,14 +109,12 @@
     "subtitle": "Tüm işlem ortamlarında gerçek zamanlı operasyon görünümü",
     "activePositions": "Aktif Pozisyonlar",
     "activeStrategies": "Aktif Stratejiler",
-    "riskApprovalRate": "Risk Onay Oranı",
-    "equityCurve": "24s Varlık Eğrisi",
-    "activeAlerts": "Aktif Uyarılar",
+    "equityCurve": "Varlık Eğrisi",
     "serviceHealth": "Servis Sağlığı",
-    "noActiveAlerts": "Aktif uyarı yok",
-    "colSev": "Önem",
-    "colAlert": "Uyarı",
     "colService": "Servis",
-    "today": "bugün"
+    "today": "bugün",
+    "noEquityHistory": "Henüz yeterli portföy anlık görüntüsü yok",
+    "noPositions": "Açık pozisyon yok",
+    "unavailable": "Erişilemiyor"
   }
 }

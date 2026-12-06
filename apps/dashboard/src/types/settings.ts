@@ -1,4 +1,10 @@
 // Types for the Settings page (gateway admin + dashboard-overview payloads).
+import type {
+  DownstreamError,
+  PortfolioBalance,
+  PortfolioSnapshotDto,
+  PositionDto,
+} from './overview';
 
 /** risk-engine state as served inside GET /api/v1/dashboard/overview. */
 export interface LiveRiskState {
@@ -14,7 +20,12 @@ export interface LiveRiskState {
 export interface DashboardOverview {
   readonly timestamp: string;
   readonly environment: string;
-  readonly risk_state: LiveRiskState | { readonly error: string };
+  readonly risk_state: LiveRiskState | DownstreamError;
+  readonly portfolio: PortfolioBalance | DownstreamError;
+  readonly positions: readonly PositionDto[] | DownstreamError;
+  readonly active_strategies: readonly unknown[] | DownstreamError;
+  /** Newest first, as portfolio-state returns them. */
+  readonly snapshots: readonly PortfolioSnapshotDto[] | DownstreamError;
 }
 
 export interface AdminActionResponse {

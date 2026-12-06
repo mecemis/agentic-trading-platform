@@ -1,6 +1,5 @@
 import { Outlet, NavLink, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useWebSocket } from "@/hooks/useWebSocket";
 import { LOCALES, setLocale, currentLocale } from "@/i18n";
 
 // Labels are catalog keys; `as const` keeps them literal so `t(...)`
@@ -82,7 +81,6 @@ function breadcrumbKey(pathname: string): NavLabel | null {
 }
 
 export function Layout() {
-  useWebSocket();
   const location = useLocation();
   const { t } = useTranslation();
   const active = currentLocale();

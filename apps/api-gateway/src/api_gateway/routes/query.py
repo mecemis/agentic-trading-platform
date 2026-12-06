@@ -62,13 +62,17 @@ async def _safe_get(url: str, *, timeout: float = 5.0) -> dict[str, Any]:
 # Dashboard overview
 # ---------------------------------------------------------------------------
 
+# Portfolio snapshots behind the overview's equity curve.
+_OVERVIEW_SNAPSHOT_LIMIT = 200
+
 
 @router.get(
     "/api/v1/dashboard/overview",
     summary="Aggregated dashboard overview",
     description=(
-        "Combines portfolio balance, active positions, risk state, and "
-        "recent orders into a single response for the dashboard overview page."
+        "Combines portfolio balance, open positions, risk state, approved "
+        "strategies and recent portfolio snapshots into a single response for "
+        "the dashboard overview page."
     ),
 )
 async def dashboard_overview(
@@ -82,9 +86,12 @@ async def dashboard_overview(
     positions_task = _safe_get(f"{_urls.portfolio_state}/api/v1/portfolio/positions?environment={environment}")
     risk_task = _safe_get(f"{_urls.risk_engine}/api/v1/risk/state?environment={environment}")
     strategies_task = _safe_get(f"{_urls.strategy_registry}/api/v1/strategies/approved")
+    snapshots_task = _safe_get(
+        f"{_urls.portfolio_state}/api/v1/portfolio/snapshots?environment={environment}&limit={_OVERVIEW_SNAPSHOT_LIMIT}"
+    )
 
-    portfolio, positions, risk_state, strategies = await asyncio.gather(
-        portfolio_task, positions_task, risk_task, strategies_task
+    portfolio, positions, risk_state, strategies, snapshots = await asyncio.gather(
+        portfolio_task, positions_task, risk_task, strategies_task, snapshots_task
     )
 
     return {
@@ -94,6 +101,7 @@ async def dashboard_overview(
         "positions": positions,
         "risk_state": risk_state,
         "active_strategies": strategies,
+        "snapshots": snapshots,
     }
 
 

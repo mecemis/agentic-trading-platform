@@ -109,14 +109,12 @@
     "subtitle": "Real-time operational snapshot across all trading environments",
     "activePositions": "Active Positions",
     "activeStrategies": "Active Strategies",
-    "riskApprovalRate": "Risk Approval Rate",
-    "equityCurve": "24h Equity Curve",
-    "activeAlerts": "Active Alerts",
+    "equityCurve": "Equity Curve",
     "serviceHealth": "Service Health",
-    "noActiveAlerts": "No active alerts",
-    "colSev": "Sev",
-    "colAlert": "Alert",
     "colService": "Service",
-    "today": "today"
+    "today": "today",
+    "noEquityHistory": "Not enough portfolio snapshots yet",
+    "noPositions": "No open positions",
+    "unavailable": "Unavailable"
   }
 }

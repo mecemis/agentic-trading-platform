@@ -1,0 +1,25 @@
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/api/client';
+
+/**
+ * Overview data is polled, not streamed: paper portfolio state changes on
+ * fills and 30 s snapshots, so a 10 s poll is fresh enough and needs no
+ * extra socket. Live candles keep their own /ws/candles stream.
+ */
+export const OVERVIEW_POLL_MS = 10_000;
+
+export function useDashboardOverview(environment: string) {
+  return useQuery({
+    queryKey: ['dashboard-overview', environment],
+    queryFn: () => api.getDashboardOverview(environment),
+    refetchInterval: OVERVIEW_POLL_MS,
+  });
+}
+
+export function useSystemHealth() {
+  return useQuery({
+    queryKey: ['system-health'],
+    queryFn: () => api.getSystemHealth(),
+    refetchInterval: OVERVIEW_POLL_MS,
+  });
+}

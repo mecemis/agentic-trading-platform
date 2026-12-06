@@ -1,3 +1,4 @@
+import type { SystemHealth } from '@/types/overview';
 import type {
   AdminActionResponse,
   DashboardOverview,
@@ -134,6 +135,9 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+
+  // Overview page — aggregated in the gateway; polled, not streamed
+  getSystemHealth: () => request<SystemHealth>("/system/health"),
 
   // Settings page — live trading guards + platform status (audited admin actions)
   getDashboardOverview: (environment: string) =>
