@@ -68,7 +68,7 @@ flowchart LR
 | audit-svc | 8014 | Append-only record of intents, verdicts, orders and governance events |
 | api-gateway | 8016 | Backend for the dashboard: proxies, aggregation, auth, rate limiting, candle WebSocket |
 | portfolio-state-svc | 8017 | Canonical positions, balances, analytics; protective-exit watchdog |
-| notification-svc | 8019 | Operator notifications |
+| notification-svc | 8019 | Operator notifications: Alertmanager webhook plus kill-switch, promotion and admin events from NATS; JSONL journal, Slack when configured |
 | llm-research-svc | 8020 | Chart and news analyses, squeeze and narrative reads, research signals; LangChain chat models (local Ollama by default; Anthropic, OpenAI-compatible or Claude CLI when added) |
 | narrative-svc | 8080 | Narrative and capital-flow snapshots from public market data |
 | dashboard | 3000 | React UI |
@@ -140,8 +140,9 @@ Subjects are defined once in `platform_events.subjects`. The ones in use:
 | `portfolio.{env}.position.updated.{symbol}` | paper-execution (outbox) | portfolio-state |
 | `portfolio.{env}.balance.updated` | paper-execution (outbox) | portfolio-state |
 | `portfolio.{env}.analytics.updated` | portfolio-state (outbox) | dashboard via gateway |
-| `gov.strategy.promoted.{strategy_id}` | strategy-registry (outbox) | audit |
-| `gov.kill_switch.engaged/released` | risk-engine | audit |
+| `gov.strategy.promoted.{strategy_id}` | strategy-registry (outbox) | audit, notification |
+| `gov.kill_switch.engaged/released` | risk-engine | audit, notification |
+| `audit.admin.{action}` | api-gateway | audit, notification |
 | `research.signal.detected.shadow.{symbol}` | llm-research | nothing in the execution path (advisory) |
 
 Every message is wrapped in `platform_events.envelope.EventEnvelope`, which
