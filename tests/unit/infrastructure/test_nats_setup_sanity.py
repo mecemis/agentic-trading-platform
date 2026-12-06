@@ -101,3 +101,31 @@ def test_no_duplicate_stream_names() -> None:
     streams = _load_streams()
     names = [s["name"] for s in streams]
     assert len(names) == len(set(names)), f"Duplicate stream names: {[n for n in set(names) if names.count(n) > 1]}"
+
+
+@pytest.mark.unit
+def test_provisioned_streams_match_the_canonical_declaration() -> None:
+    """setup_nats.py must create exactly the streams platform_events declares.
+
+    Services bind subscriptions with ``Streams.for_subject`` and publish on
+    ``Subjects``; a stream provisioned with other subjects (``governance.>``
+    where publishers use ``gov.``) makes every publish fail with "no response
+    from stream" and the kill-switch push never arrives.
+    """
+    from platform_events.streams import Streams
+
+    provisioned = {s["name"]: sorted(s["subjects"]) for s in _load_streams()}
+    declared = {s.name: sorted(s.subjects) for s in Streams.all()}
+    assert provisioned == declared
+
+
+@pytest.mark.unit
+def test_published_subjects_have_a_stream() -> None:
+    """Every subject pattern the platform publishes on is owned by a stream."""
+    from platform_events.streams import Streams
+    from platform_events.subjects import Subjects
+
+    patterns = [v.pattern for v in vars(Subjects).values() if hasattr(v, "pattern")]
+    concrete = [re.sub(r"\{\w+\}", "x", p) for p in patterns] + ["risk.audit", "audit.admin.x"]
+    orphans = [s for s in concrete if Streams.for_subject(s) is None]
+    assert orphans == []

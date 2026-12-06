@@ -98,7 +98,8 @@ class Streams:
 
     AUDIT = StreamConfig(
         name="AUDIT",
-        subjects=["audit.>"],
+        # risk.audit carries the risk engine's per-decision audit records.
+        subjects=["audit.>", "risk.audit"],
         retention="limits",
         max_age_hours=8760,
         description="Immutable audit trail of all human and system overrides.",

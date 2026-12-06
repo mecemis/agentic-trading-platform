@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Create NATS JetStream streams for the crypto platform.
 
-Creates the JetStream streams the platform uses:
-  MARKET, FEATURES, SIGNALS, ORDERS, PORTFOLIO,
-  EVALUATION, GOVERNANCE, SYSTEM, AUDIT
+Creates the JetStream streams the platform uses. Stream names and subjects
+come from ``platform_events.streams.Streams`` (the declaration services bind
+their subscriptions to); this script only adds local-dev sizing.
 
 Usage:
     uv run python scripts/setup_nats.py
@@ -17,6 +17,8 @@ import os
 import nats
 from nats.js.api import RetentionPolicy, StorageType, StreamConfig
 
+from platform_events.streams import Streams
+
 NATS_URL = os.environ.get("PLATFORM_NATS_URL", "nats://localhost:4222")
 
 STREAMS: list[dict] = [
@@ -29,15 +31,23 @@ STREAMS: list[dict] = [
         # contributing to JetStream "insufficient storage resources
         # available" errors when growing other streams.
         "name": "MARKET",
-        "subjects": ["market.>"],
+        "subjects": Streams.MARKET.subjects,
         "description": "Market data events (candles, orderbook, trades, health)",
         "retention": RetentionPolicy.LIMITS,
         "max_age": 7 * 24 * 3600,  # 7 days in nanoseconds
         "max_bytes": 2 * 1024**3,  # 2 GB
     },
     {
+        "name": "FEATURES",
+        "subjects": Streams.FEATURES.subjects,
+        "description": "Computed feature vectors and derived indicators",
+        "retention": RetentionPolicy.LIMITS,
+        "max_age": 3 * 24 * 3600,  # 3 days
+        "max_bytes": 1 * 1024**3,
+    },
+    {
         "name": "SIGNALS",
-        "subjects": ["signals.>"],
+        "subjects": Streams.SIGNALS.subjects,
         "description": "Strategy intents, sizing results, risk verdicts",
         "retention": RetentionPolicy.LIMITS,
         "max_age": 30 * 24 * 3600,  # 30 days
@@ -45,7 +55,7 @@ STREAMS: list[dict] = [
     },
     {
         "name": "ORDERS",
-        "subjects": ["orders.>"],
+        "subjects": Streams.ORDERS.subjects,
         "description": "Order lifecycle events (submitted, filled, cancelled)",
         "retention": RetentionPolicy.LIMITS,
         "max_age": 90 * 24 * 3600,  # 90 days
@@ -53,7 +63,7 @@ STREAMS: list[dict] = [
     },
     {
         "name": "PORTFOLIO",
-        "subjects": ["portfolio.>"],
+        "subjects": Streams.PORTFOLIO.subjects,
         "description": "Position, balance, and allocation state changes",
         "retention": RetentionPolicy.LIMITS,
         "max_age": 90 * 24 * 3600,
@@ -61,7 +71,7 @@ STREAMS: list[dict] = [
     },
     {
         "name": "EVALUATION",
-        "subjects": ["evaluation.>"],
+        "subjects": Streams.EVALUATION.subjects,
         "description": "Strategy evaluation results and metrics",
         "retention": RetentionPolicy.LIMITS,
         "max_age": 180 * 24 * 3600,  # 180 days
@@ -69,16 +79,16 @@ STREAMS: list[dict] = [
     },
     {
         "name": "GOVERNANCE",
-        "subjects": ["governance.>"],
-        "description": "Strategy promotion, retirement, and policy events",
+        "subjects": Streams.GOVERNANCE.subjects,
+        "description": "Strategy promotions and kill-switch transitions",
         "retention": RetentionPolicy.LIMITS,
         "max_age": 365 * 24 * 3600,  # 1 year
         "max_bytes": 1 * 1024**3,
     },
     {
         "name": "SYSTEM",
-        "subjects": ["system.>"],
-        "description": "Admin commands, kill switch, heartbeats, health",
+        "subjects": Streams.SYSTEM.subjects,
+        "description": "Agent heartbeats, health checks and operational events",
         "retention": RetentionPolicy.LIMITS,
         "max_age": 7 * 24 * 3600,
         "max_bytes": 1 * 1024**3,
@@ -89,7 +99,7 @@ STREAMS: list[dict] = [
         # single supervised testnet run produces (a few hundred KB).
         # See the MARKET note above for the same tuning rationale.
         "name": "AUDIT",
-        "subjects": ["audit.>", "risk.audit"],
+        "subjects": Streams.AUDIT.subjects,
         "description": "Audit trail events (append-only, long retention)",
         "retention": RetentionPolicy.LIMITS,
         "max_age": 365 * 24 * 3600,  # 1 year
@@ -103,7 +113,7 @@ STREAMS: list[dict] = [
         # ensures this stream at startup — provisioning it here keeps setup
         # canonical.
         "name": "RESEARCH",
-        "subjects": ["research.>"],
+        "subjects": Streams.RESEARCH.subjects,
         "description": "Advisory LLM event-risk signals (shadow-mode) from llm-research-svc.",
         "retention": RetentionPolicy.LIMITS,
         "max_age": 30 * 24 * 3600,  # 30 days
@@ -131,29 +141,26 @@ async def main() -> None:
             num_replicas=1,
         )
 
+        # Look the stream up by NAME: a lookup by subject misses a stream
+        # whose subjects are being changed, and the add that follows then
+        # fails because the name is taken.
         try:
-            info = await js.find_stream_name_by_subject(stream_def["subjects"][0])
-            await js.update_stream(config)
-            print(f"  [~] Updated stream: {stream_def['name']}")
+            await js.stream_info(stream_def["name"])
         except nats.js.errors.NotFoundError:
-            # Bug fix: previously a failure inside add_stream here
-            # (e.g. "insufficient storage resources available") would
-            # propagate out of the loop and skip every subsequent
-            # stream. Catch + report so the loop continues and the
-            # operator sees the FULL set of failing streams in one
-            # output, not just the first.
-            try:
+            exists = False
+        else:
+            exists = True
+        # Report and continue on failure so the operator sees every failing
+        # stream in one run (e.g. "insufficient storage resources available").
+        try:
+            if exists:
+                await js.update_stream(config)
+                print(f"  [~] Updated stream: {stream_def['name']}")
+            else:
                 await js.add_stream(config)
                 print(f"  [+] Created stream: {stream_def['name']}")
-            except Exception as add_exc:  # noqa: BLE001
-                print(f"  [!] Stream {stream_def['name']}: {add_exc}")
-        except Exception as e:
-            # Stream may already exist with these subjects
-            try:
-                await js.add_stream(config)
-                print(f"  [+] Created stream: {stream_def['name']}")
-            except Exception:
-                print(f"  [!] Stream {stream_def['name']}: {e}")
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [!] Stream {stream_def['name']}: {exc}")
 
     # Print stream summary
     print("\nStream summary:")
