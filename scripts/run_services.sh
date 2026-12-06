@@ -1,8 +1,17 @@
 #!/usr/bin/env bash
 # Start (or stop) every backend service on the host with uvicorn.
 #
-#   scripts/run_services.sh          start all services, logs in .run/logs/
-#   scripts/run_services.sh --stop   stop the services started by this script
+#   scripts/run_services.sh               start all services, logs in .run/logs/
+#   scripts/run_services.sh --stop        stop the services started by this script
+#   scripts/run_services.sh --foreground  supervise: (re)start all services, stay
+#                                         in the foreground, restart any service
+#                                         that exits, stop them all on SIGTERM
+#
+# --foreground is for a process supervisor such as launchd or systemd. To
+# restart one supervised service (e.g. after a code change), kill its pid
+# (.run/pids/<name>.pid); it comes back within SUPERVISE_INTERVAL_S. A service
+# that keeps exiting is retried at most once per RESTART_BACKOFF_S.
+# Written for bash 3.2 (macOS /bin/bash): no associative arrays, no wait -n.
 #
 # PORT_OFFSET (default 0) shifts every service port, e.g. PORT_OFFSET=10000
 # runs market-data-svc on 18001. Inter-service URLs follow the offset, so a
@@ -23,6 +32,8 @@ if [[ -f "$ROOT/.env" ]]; then
 fi
 
 OFFSET="${PORT_OFFSET:-0}"
+SUPERVISE_INTERVAL_S="${SUPERVISE_INTERVAL_S:-5}"
+RESTART_BACKOFF_S="${RESTART_BACKOFF_S:-30}"
 port() { echo $(( $1 + OFFSET )); }
 
 # name | uvicorn target | base port | factory (1 = --factory)
@@ -75,14 +86,56 @@ export LLM_RESEARCH_MARKET_DATA_URL="http://localhost:$(port 8001)"
 export API_GATEWAY_CORS_ORIGINS="[\"http://localhost:$(port 3000)\"]"
 export PYTHONPATH="$(printf '%s:' "$ROOT"/apps/*/src "$ROOT"/libs/*/src)${PYTHONPATH:-}"
 
-cd "$ROOT"
-for entry in "${SERVICES[@]}"; do
-  IFS='|' read -r name target base factory <<<"$entry"
+start_one() {
+  local name target base factory p
+  IFS='|' read -r name target base factory <<<"$1"
   p="$(port "$base")"
-  flags=()
+  local flags=()
   [[ "$factory" == "1" ]] && flags+=(--factory)
   "$ROOT/.venv/bin/uvicorn" "$target" ${flags[@]+"${flags[@]}"} --host 127.0.0.1 --port "$p" --log-level info \
-    >"$LOG_DIR/$name.log" 2>&1 &
+    >>"$LOG_DIR/$name.log" 2>&1 &
   echo $! >"$PID_DIR/$name.pid"
-  echo "started $name on :$p"
+  echo "$(date -u +%FT%TZ) started $name on :$p (pid $!)"
+}
+
+is_running() {
+  local pidfile="$PID_DIR/$1.pid"
+  [[ -f "$pidfile" ]] && kill -0 "$(cat "$pidfile")" 2>/dev/null
+}
+
+supervise() {
+  local restart_dir="$RUN_DIR/restarts" entry name now last
+  mkdir -p "$restart_dir"
+  # Wait for the services to finish their graceful shutdown before exiting:
+  # a supervisor kills whatever is left of the job once this shell is gone.
+  trap 'echo "$(date -u +%FT%TZ) stopping"; stop_all; wait; exit 0' TERM INT
+  while true; do
+    for entry in "${SERVICES[@]}"; do
+      name="${entry%%|*}"
+      is_running "$name" && continue
+      now="$(date +%s)"
+      last="$(cat "$restart_dir/$name" 2>/dev/null || echo 0)"
+      if (( now - last >= RESTART_BACKOFF_S )); then
+        echo "$(date -u +%FT%TZ) $name is not running; restarting"
+        echo "$now" >"$restart_dir/$name"
+        start_one "$entry"
+      fi
+    done
+    # Backgrounded so a SIGTERM is handled at once, not after the sleep.
+    sleep "$SUPERVISE_INTERVAL_S" &
+    wait $! || true
+  done
+}
+
+cd "$ROOT"
+if [[ "${1:-}" == "--foreground" ]]; then
+  stop_all
+  for entry in "${SERVICES[@]}"; do
+    start_one "$entry"
+  done
+  supervise
+fi
+
+for entry in "${SERVICES[@]}"; do
+  start_one "$entry"
 done

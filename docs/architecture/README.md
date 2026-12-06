@@ -74,7 +74,9 @@ flowchart LR
 | dashboard | 3000 | React UI |
 
 `scripts/run_services.sh` starts every service; `PORT_OFFSET` shifts all
-ports at once. Trade intents reach the gate over HTTP
+ports at once. `--foreground` keeps it attached for a process supervisor
+(launchd, systemd): it restarts any service that exits and stops them all on
+SIGTERM. Trade intents reach the gate over HTTP
 (`POST /api/v1/risk/evaluate`), and the watchdog uses the same path for
 protective exits.
 
