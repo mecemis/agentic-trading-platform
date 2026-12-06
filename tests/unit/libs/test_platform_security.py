@@ -74,6 +74,32 @@ class TestRBAC:
     def test_operator_can_promote_strategy(self) -> None:
         assert has_permission((Role.OPERATOR.value,), Permission.PROMOTE_STRATEGY)
 
+    def test_gateway_holds_exactly_what_it_proxies(self) -> None:
+        # The gateway forwards the dashboard's reads and operator controls.
+        proxied = {
+            Permission.READ_DASHBOARD,
+            Permission.READ_TRADES,
+            Permission.READ_STRATEGIES,
+            Permission.READ_AUDIT,
+            Permission.ACTIVATE_KILL_SWITCH,
+            Permission.OVERRIDE_RISK,
+            Permission.RUN_BACKFILL,
+            Permission.RUN_BACKTEST,
+        }
+        granted = {p for p in Permission if has_permission((Role.GATEWAY.value,), p)}
+        assert granted == proxied
+
+    def test_gateway_cannot_manage_users_config_or_strategy_lifecycle(self) -> None:
+        for p in (
+            Permission.MANAGE_USERS,
+            Permission.UPDATE_CONFIG,
+            Permission.PROMOTE_STRATEGY,
+            Permission.APPROVE_STRATEGY,
+            Permission.PLACE_MANUAL_ORDER,
+            Permission.PUBLISH_INTENT,
+        ):
+            assert not has_permission((Role.GATEWAY.value,), p)
+
     def test_service_token_cannot_activate_kill_switch(self) -> None:
         assert not has_permission((Role.SERVICE.value,), Permission.ACTIVATE_KILL_SWITCH)
 

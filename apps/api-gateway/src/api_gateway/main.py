@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
-import httpx
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -32,6 +31,7 @@ from api_gateway.routes.squeeze_analysis import init_squeeze_analysis_routes
 from api_gateway.routes.squeeze_analysis import router as squeeze_analysis_router
 from api_gateway.routes.watchlist import init_watchlist_routes
 from api_gateway.routes.watchlist import router as watchlist_router
+from api_gateway.service_auth import build_downstream_client
 from api_gateway.service_urls import ServiceURLs
 from api_gateway.ws_candles import router as ws_candles_router
 from api_gateway.ws_candles import start_candle_stream
@@ -61,7 +61,7 @@ async def lifespan(app: FastAPI):
 
     Initializes:
       1. Platform infrastructure (NATS) via service_lifespan
-      2. httpx.AsyncClient for downstream service calls
+      2. httpx.AsyncClient for downstream service calls, signed as the gateway
       3. Route dependencies for admin and query routers
     """
     settings = ApiGatewaySettings()
@@ -74,8 +74,9 @@ async def lifespan(app: FastAPI):
         setup_db=False,
         setup_nats=True,
     ):
-        # Create a shared HTTP client for all downstream calls
-        async with httpx.AsyncClient() as http_client:
+        # One shared HTTP client for all downstream calls, signed with the
+        # gateway's own service token (see service_auth).
+        async with build_downstream_client() as http_client:
             # Wire up route dependencies
             init_admin_routes(urls, http_client)
             init_query_routes(urls, http_client)

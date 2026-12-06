@@ -66,7 +66,7 @@ flowchart LR
 | strategy-registry-svc | 8012 | Strategy definitions, parameters and bounds, lifecycle stage, family exit defaults |
 | backtest-engine-svc | 8013 | Bar replay, walk-forward validation, parameter sweeps, queued backtest jobs |
 | audit-svc | 8014 | Append-only record of intents, verdicts, orders and governance events |
-| api-gateway | 8016 | Backend for the dashboard: proxies, aggregation, auth, rate limiting, candle WebSocket |
+| api-gateway | 8016 | Backend for the dashboard: proxies, aggregation, rate limiting, candle WebSocket; calls downstream services with its own service token |
 | portfolio-state-svc | 8017 | Canonical positions, balances, analytics; protective-exit watchdog |
 | notification-svc | 8019 | Operator notifications: Alertmanager webhook plus kill-switch, promotion and admin events from NATS; JSONL journal, Slack when configured |
 | llm-research-svc | 8020 | Chart and news analyses, squeeze and narrative reads, research signals; LangChain chat models (local Ollama by default; Anthropic, OpenAI-compatible or Claude CLI when added) |
@@ -148,6 +148,22 @@ Subjects are defined once in `platform_events.subjects`. The ones in use:
 Every message is wrapped in `platform_events.envelope.EventEnvelope`, which
 carries the environment, correlation and causation ids, and a schema version.
 Streams are created by `scripts/setup_nats.py`.
+
+## Authentication
+
+Services that expose sensitive endpoints check a JWT bearer token against the
+role → permission map in `platform_security.rbac` (for example `/risk/state`
+needs `read:strategies`, the kill switch `control:kill_switch`). All services
+share the `SECURITY_JWT_*` settings.
+
+The api-gateway has no user login. It signs every downstream call with a
+short-lived token it mints for itself (subject `api-gateway`, role `gateway`),
+and that role holds only what the dashboard can ask the gateway to proxy:
+reads, the kill switch, risk overrides, backfills and backtests. Operator
+names reach the audit trail through the gateway's `audit.admin.*` events.
+Because the gateway does not authenticate its callers, anyone who can reach
+it can use those permissions: it binds to `127.0.0.1`; put it behind your own
+authentication before exposing it beyond a private network.
 
 ## Data
 

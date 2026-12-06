@@ -20,6 +20,9 @@ class Role(StrEnum):
     OPERATOR = "operator"
     ADMIN = "admin"
     SERVICE = "service"
+    #: The api-gateway's own identity on downstream calls. It has no user
+    #: login, so it holds exactly what the dashboard can ask it to proxy.
+    GATEWAY = "gateway"
 
 
 class Permission(StrEnum):
@@ -104,6 +107,21 @@ _ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
         {
             Permission.PUBLISH_INTENT,
             Permission.CONSUME_EVENTS,
+        }
+    ),
+    # Reads behind the dashboard plus the operator controls it proxies (kill
+    # switch, risk overrides, paper reset, backfill/backtest jobs). Nothing
+    # that changes users, config or a strategy's lifecycle.
+    Role.GATEWAY: frozenset(
+        {
+            Permission.READ_DASHBOARD,
+            Permission.READ_TRADES,
+            Permission.READ_STRATEGIES,
+            Permission.READ_AUDIT,
+            Permission.ACTIVATE_KILL_SWITCH,
+            Permission.OVERRIDE_RISK,
+            Permission.RUN_BACKFILL,
+            Permission.RUN_BACKTEST,
         }
     ),
 }

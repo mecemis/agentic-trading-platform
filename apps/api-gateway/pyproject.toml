@@ -10,6 +10,7 @@ dependencies = [
     "platform-events",
     "platform-models",
     "platform-observability",
+    "platform-security",
     "nats-py>=2.0",
     "redis>=5.0",
     "httpx>=0.27",
@@ -21,3 +22,4 @@ platform-config = { workspace = true }
 platform-events = { workspace = true }
 platform-models = { workspace = true }
 platform-observability = { workspace = true }
+platform-security = { workspace = true }

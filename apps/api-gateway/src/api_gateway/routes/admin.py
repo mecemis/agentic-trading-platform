@@ -4,7 +4,9 @@ The admin API is the operator's control plane for the crypto trading platform.
 All endpoints proxy to the appropriate downstream service and publish audit
 events to NATS for the audit trail.
 
-For MVP, no auth enforcement -- just structured logging of every action.
+The gateway does not authenticate its callers; downstream calls carry the
+gateway's own service token (see ``api_gateway.service_auth``) and every
+action is logged and published as an ``audit.admin.*`` event.
 """
 
 from __future__ import annotations
