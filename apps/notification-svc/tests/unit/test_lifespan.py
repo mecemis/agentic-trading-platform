@@ -6,12 +6,34 @@ service never touches NATS. ``/status`` reports which of the two it is.
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Iterator
 from typing import Any
 
 import pytest
+import structlog
 from fastapi.testclient import TestClient
 from notification_svc.config import NotificationSettings
 from notification_svc.main import create_app
+
+
+@pytest.fixture(autouse=True)
+def _restore_logging() -> Iterator[None]:
+    """Undo the global logging setup the app lifespan performs.
+
+    The lifespan calls ``setup_logging``, which reconfigures structlog and
+    binds the root handler to the ``sys.stdout`` of the moment. Left in
+    place, later tests in the same run log to that stale stream and their
+    ``capsys`` sees nothing.
+    """
+    structlog_config = structlog.get_config()
+    root = logging.getLogger()
+    handlers, level = list(root.handlers), root.level
+    yield
+    structlog.configure(**structlog_config)
+    root.handlers[:] = handlers
+    root.setLevel(level)
+    structlog.contextvars.clear_contextvars()
 
 
 class _Bus:
