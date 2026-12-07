@@ -47,6 +47,18 @@ def _accumulate_daily_pnl(current: Decimal | float, delta: float) -> Decimal:
     return current_d + delta_d
 
 
+def drawdown_update(peak_equity: float, current_equity: float) -> tuple[float, float]:
+    """Return ``(new_peak, drawdown_pct)`` after an equity reading.
+
+    The peak only ratchets up; drawdown is measured from it in percent.
+    With no positive peak yet there is nothing to draw down from.
+    """
+    peak = max(float(peak_equity), float(current_equity))
+    if peak <= 0:
+        return peak, 0.0
+    return peak, (1.0 - float(current_equity) / peak) * 100.0
+
+
 def _redis_key(environment: str) -> str:
     """Build the Redis key for a given trading environment."""
     return f"{_REDIS_KEY_PREFIX}{environment}"
@@ -315,6 +327,34 @@ class RiskStateManager:
         except Exception as exc:
             logger.error(
                 "update_from_fill_failed",
+                environment=environment,
+                error=str(exc),
+            )
+
+    async def refresh_drawdown(self, environment: str, current_equity: float) -> None:
+        """Record an equity reading: ratchet ``peak_equity`` and recompute drawdown.
+
+        Called by ``DrawdownTracker`` on every poll. Failures are logged,
+        not raised, so a bad tick never kills the poll loop.
+        """
+        try:
+            async with get_session() as session:
+                result = await session.execute(select(RiskState).where(RiskState.environment == environment))
+                state = result.scalar_one_or_none()
+                if state is None:
+                    state = _default_state(environment)
+                    session.add(state)
+
+                peak, drawdown_pct = drawdown_update(float(state.peak_equity or 0.0), current_equity)
+                state.peak_equity = peak
+                state.current_drawdown_pct = drawdown_pct
+                state.updated_at = get_clock().now()
+
+                await session.flush()
+                await self._cache_state(state)
+        except Exception as exc:
+            logger.error(
+                "refresh_drawdown_failed",
                 environment=environment,
                 error=str(exc),
             )

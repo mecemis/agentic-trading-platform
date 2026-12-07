@@ -43,6 +43,7 @@ def _make_state(**overrides) -> MagicMock:
         "maintenance_mode": False,
         "disabled_symbols": [],
         "daily_pnl": 0.0,
+        "peak_equity": 100_000.0,
         "current_drawdown_pct": 0.0,
         "open_position_count": 0,
         "gross_exposure": 0.0,
@@ -262,7 +263,11 @@ class TestCheckMaxPositionSize:
 
 
 class TestCheckMaxDailyLoss:
-    """Tests for check_max_daily_loss."""
+    """Tests for check_max_daily_loss.
+
+    The limit is a percentage of equity (peak equity from the drawdown
+    tracker), so 5 % of a 100k book is a $5,000 loss, not $5.
+    """
 
     @pytest.mark.unit
     def test_passes_when_profitable(self) -> None:
@@ -272,18 +277,54 @@ class TestCheckMaxDailyLoss:
         assert result.passed is True
 
     @pytest.mark.unit
-    def test_passes_within_loss_limit(self) -> None:
-        state = _make_state(daily_pnl=-3.0)
+    def test_pct_limit_scales_with_equity(self) -> None:
+        state = _make_state(daily_pnl=-3_000.0, peak_equity=100_000.0)
+        config = _make_config(max_daily_loss_pct=5.0)
+        result = check_max_daily_loss(state, config)
+        assert result.passed is True
+        assert result.current_value == pytest.approx(-3_000.0)
+        assert result.threshold_value == pytest.approx(-5_000.0)
+
+    @pytest.mark.unit
+    def test_small_loss_is_not_read_as_percent(self) -> None:
+        # $10 of a 100k book is 0.01 %; the old code treated 5 as $5 and rejected.
+        state = _make_state(daily_pnl=-10.0, peak_equity=100_000.0)
         config = _make_config(max_daily_loss_pct=5.0)
         result = check_max_daily_loss(state, config)
         assert result.passed is True
 
     @pytest.mark.unit
     def test_fails_beyond_loss_limit(self) -> None:
-        state = _make_state(daily_pnl=-10.0)
+        state = _make_state(daily_pnl=-6_000.0, peak_equity=100_000.0)
         config = _make_config(max_daily_loss_pct=5.0)
         result = check_max_daily_loss(state, config)
         assert result.passed is False
+        assert result.threshold_value == pytest.approx(-5_000.0)
+
+    @pytest.mark.unit
+    def test_operator_multiplier_tightens_limit(self) -> None:
+        state = _make_state(daily_pnl=-3_000.0, peak_equity=100_000.0)
+        config = _make_config(max_daily_loss_pct=5.0, global_risk_multiplier=0.5)
+        result = check_max_daily_loss(state, config)
+        assert result.passed is False
+        assert result.threshold_value == pytest.approx(-2_500.0)
+
+    @pytest.mark.unit
+    def test_loss_without_known_equity_fails_closed(self) -> None:
+        state = _make_state(daily_pnl=-1.0, peak_equity=0.0)
+        config = _make_config(max_daily_loss_pct=5.0)
+        result = check_max_daily_loss(state, config)
+        assert result.passed is False
+        assert result.threshold_value is None
+        assert "equity" in (result.reason or "")
+
+    @pytest.mark.unit
+    def test_no_loss_passes_without_known_equity(self) -> None:
+        state = _make_state(daily_pnl=0.0, peak_equity=0.0)
+        config = _make_config(max_daily_loss_pct=5.0)
+        result = check_max_daily_loss(state, config)
+        assert result.passed is True
+        assert result.threshold_value is None
 
 
 class TestCheckMaxDrawdown:

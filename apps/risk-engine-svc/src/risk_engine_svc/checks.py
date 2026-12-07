@@ -204,26 +204,47 @@ def check_max_notional(request: RiskRequest, config: RiskEngineSettings) -> Risk
 
 
 def check_max_daily_loss(state: RiskState, config: RiskEngineSettings) -> RiskCheckResult:
-    """TIER 1: Reject if daily loss exceeds threshold.
+    """TIER 1: Reject if today's loss exceeds ``max_daily_loss_pct`` of equity.
 
-    When the cumulative daily P&L drops below the loss threshold,
-    all new trades are blocked until the next daily reset.
+    The limit is a percentage, so it is turned into dollars against
+    ``peak_equity``, which the DrawdownTracker keeps current from
+    portfolio-state-svc. During a drawdown the peak overstates today's
+    equity, so the dollar limit is slightly looser than the exact
+    day-start figure; ``check_max_drawdown`` bounds that gap.
+
+    A day without a loss always passes. A loss with no equity on record
+    yet (fresh state, tracker not synced) cannot be sized, so it fails
+    closed.
     """
     daily_pnl = float(state.daily_pnl)
     threshold_pct = config.max_daily_loss_pct * config.global_risk_multiplier
-    # Negative P&L = loss. We check if the loss exceeds the threshold.
-    # Using absolute comparison: if daily_pnl is negative and its magnitude
-    # exceeds threshold_pct (treated as a percentage, but we compare raw values
-    # since we don't have starting equity here — the state tracks running P&L).
-    # In production, daily_pnl would be compared against starting_equity * threshold_pct/100.
-    # For now we use the threshold as an absolute USD value for simplicity.
-    loss_threshold = -(threshold_pct)  # Negative value representing max allowed loss
+    equity = float(state.peak_equity) if state.peak_equity else 0.0
 
+    if equity <= 0:
+        if daily_pnl < 0:
+            return RiskCheckResult(
+                check_name="max_daily_loss",
+                passed=False,
+                reason=f"Daily P&L ${daily_pnl:,.2f} cannot be sized: equity not yet known",
+                current_value=daily_pnl,
+                threshold_value=None,
+            )
+        return RiskCheckResult(
+            check_name="max_daily_loss",
+            passed=True,
+            current_value=daily_pnl,
+            threshold_value=None,
+        )
+
+    loss_threshold = -(equity * threshold_pct / 100.0)
     if daily_pnl < loss_threshold:
         return RiskCheckResult(
             check_name="max_daily_loss",
             passed=False,
-            reason=(f"Daily P&L ${daily_pnl:,.2f} exceeds max daily loss threshold ${loss_threshold:,.2f}"),
+            reason=(
+                f"Daily P&L ${daily_pnl:,.2f} exceeds max daily loss ${loss_threshold:,.2f} "
+                f"({threshold_pct:.2f}% of ${equity:,.0f} equity)"
+            ),
             current_value=daily_pnl,
             threshold_value=loss_threshold,
         )

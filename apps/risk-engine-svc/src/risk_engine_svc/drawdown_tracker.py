@@ -76,7 +76,7 @@ class DrawdownTracker:
         self,
         state_manager: RiskStateManager,
         portfolio_url: str,
-        poll_interval_s: int = 30,
+        poll_interval_s: float = 30,
         http_timeout_s: float = 5.0,
     ) -> None:
         self._state_manager = state_manager

@@ -16,6 +16,7 @@ Architecture:
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from typing import TYPE_CHECKING
 
 import redis.asyncio as aioredis
 from fastapi import FastAPI
@@ -24,8 +25,30 @@ from platform_security import JWTSettings
 from platform_observability import get_logger
 from platform_observability.app_scaffold import apply_standard_hardening
 from risk_engine_svc.config import RiskEngineSettings
+from risk_engine_svc.drawdown_tracker import DrawdownTracker
+
+if TYPE_CHECKING:
+    from risk_engine_svc.state import RiskStateManager
 
 logger = get_logger(__name__)
+
+# The risk engine gates paper orders only.
+_TRACKED_ENVIRONMENTS = ["paper"]
+
+
+async def start_drawdown_tracker(state_manager: RiskStateManager, cfg: RiskEngineSettings) -> DrawdownTracker:
+    """Start polling portfolio-state-svc so peak equity and drawdown stay current.
+
+    Without it ``peak_equity`` stays 0: the drawdown gate never binds and
+    the daily-loss gate cannot size its percentage limit.
+    """
+    tracker = DrawdownTracker(
+        state_manager,
+        portfolio_url=cfg.portfolio_state_url,
+        poll_interval_s=cfg.drawdown_poll_interval_s,
+    )
+    await tracker.start(_TRACKED_ENVIRONMENTS)
+    return tracker
 
 
 def create_app(
@@ -103,7 +126,7 @@ def create_app(
             # here is cheap.
             exposure_tracker = ExposureTracker(state_manager=state_manager)
             try:
-                await exposure_tracker.start(["paper"])
+                await exposure_tracker.start(_TRACKED_ENVIRONMENTS)
             except Exception as exc:  # noqa: BLE001
                 logger.error(
                     "exposure_tracker_start_failed",
@@ -111,6 +134,9 @@ def create_app(
                     note=("Risk engine will continue operating but exposure-related caps may not bind. Investigate."),
                 )
             app.state.exposure_tracker = exposure_tracker
+
+            drawdown_tracker = await start_drawdown_tracker(state_manager, cfg)
+            app.state.drawdown_tracker = drawdown_tracker
 
             logger.info(
                 "risk_engine_initialized",
@@ -123,6 +149,7 @@ def create_app(
 
             yield
 
+            await drawdown_tracker.stop()
             if redis_client is not None:
                 await redis_client.close()
                 logger.info("redis_disconnected")
