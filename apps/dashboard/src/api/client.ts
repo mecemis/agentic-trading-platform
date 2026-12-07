@@ -12,7 +12,6 @@ import type {
   Position,
   Order,
   Strategy,
-  ServiceHealth,
   AuditEntry,
   BacktestResult,
 } from '@/types';
@@ -73,10 +72,6 @@ export const api = {
     const qs = params ? `?${new URLSearchParams(params)}` : "";
     return request<readonly Order[]>(`/orders${qs}`);
   },
-
-
-  // Services / Health
-  getServiceHealth: () => request<readonly ServiceHealth[]>("/health/services"),
 
 
   // Audit

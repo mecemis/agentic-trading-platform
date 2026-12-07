@@ -130,16 +130,6 @@ export interface RiskEvaluation {
   direction: string;
 }
 
-export interface ServiceHealth {
-  name: string;
-  status: ServiceStatus;
-  port: number;
-  latencyMs: number | null;
-  lastCheckedAt: string;
-  version: string;
-  uptime: string;
-}
-
 export interface AuditEntry {
   id: string;
   eventType: string;

@@ -2,7 +2,6 @@ import type {
   Position,
   Order,
   RiskState,
-  ServiceHealth,
   AuditEntry,
   BacktestResult,
 } from '../types';
@@ -332,23 +331,6 @@ export const mockRiskState: RiskState = {
   globalRiskMultiplier: 1.0,
   disabledSymbols: [],
 };
-
-// ---------------------------------------------------------------------------
-// Service Health
-// ---------------------------------------------------------------------------
-
-export const mockServiceHealth: readonly ServiceHealth[] = [
-  { name: 'api-gateway', status: 'healthy', port: 3000, latencyMs: 12, lastCheckedAt: isoAgo(1), version: '1.4.2', uptime: '14d 6h 23m' },
-  { name: 'market-data', status: 'healthy', port: 3001, latencyMs: 8, lastCheckedAt: isoAgo(1), version: '1.2.0', uptime: '14d 6h 23m' },
-  { name: 'strategy-engine', status: 'healthy', port: 3002, latencyMs: 15, lastCheckedAt: isoAgo(1), version: '2.1.1', uptime: '7d 2h 10m' },
-  { name: 'risk-manager', status: 'healthy', port: 3003, latencyMs: 6, lastCheckedAt: isoAgo(1), version: '1.5.0', uptime: '14d 6h 23m' },
-  { name: 'order-executor', status: 'healthy', port: 3004, latencyMs: 22, lastCheckedAt: isoAgo(1), version: '1.3.3', uptime: '14d 6h 23m' },
-  { name: 'portfolio-tracker', status: 'healthy', port: 3005, latencyMs: 18, lastCheckedAt: isoAgo(1), version: '1.1.0', uptime: '14d 6h 23m' },
-  { name: 'alerting-service', status: 'degraded', port: 3006, latencyMs: 245, lastCheckedAt: isoAgo(1), version: '1.0.4', uptime: '2d 11h 45m' },
-  { name: 'audit-logger', status: 'healthy', port: 3007, latencyMs: 10, lastCheckedAt: isoAgo(1), version: '1.2.1', uptime: '14d 6h 23m' },
-  { name: 'backtest-runner', status: 'healthy', port: 3008, latencyMs: 35, lastCheckedAt: isoAgo(1), version: '1.4.0', uptime: '14d 6h 23m' },
-  { name: 'websocket-hub', status: 'healthy', port: 3009, latencyMs: 4, lastCheckedAt: isoAgo(1), version: '1.1.2', uptime: '14d 6h 23m' },
-];
 
 // ---------------------------------------------------------------------------
 // Audit Entries

@@ -35,7 +35,12 @@ _FIELD_TO_PROCESS = {
     "llm_research": "llm-research-svc",
     "audit": "audit-svc",
     "notification": "notification-svc",
+    "promotion": "promotion-svc",
+    "narrative": "narrative-svc",
 }
+
+#: Started by the runner but not called through ``ServiceURLs``: the gateway itself.
+_NOT_A_DOWNSTREAM = frozenset({"api-gateway"})
 
 #: ``  "evaluation-svc|evaluation_svc.main:app|8009|0"``
 _RUNNER_ENTRY = re.compile(r'"([a-z0-9-]+)\|[^|]+\|(\d+)\|[01]"')
@@ -79,3 +84,12 @@ def test_no_two_services_share_a_port() -> None:
         seen[port] = field
 
     assert not clashes, "\n  ".join(clashes)
+
+
+def test_every_process_the_runner_starts_has_a_service_url() -> None:
+    """The gateway's health page pings ``ServiceURLs``; a process with no field is never seen."""
+    started = set(_runner_ports()) - _NOT_A_DOWNSTREAM
+    mapped = set(_FIELD_TO_PROCESS.values())
+
+    assert started <= mapped, f"no ServiceURLs field for: {sorted(started - mapped)}"
+    assert set(_FIELD_TO_PROCESS) == set(ServiceURLs.model_fields)

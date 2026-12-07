@@ -47,7 +47,7 @@ export interface ServiceRow {
   readonly status: ServiceStatus;
 }
 
-function normaliseStatus(status: string): ServiceStatus {
+export function normaliseStatus(status: string): ServiceStatus {
   if (HEALTHY.has(status)) return 'healthy';
   if (DOWN.has(status)) return 'down';
   return 'degraded';

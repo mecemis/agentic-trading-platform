@@ -8,6 +8,7 @@ import {
   fmtPrice,
   fmtPriceAuto,
   fmtQty,
+  fmtDuration,
   fmtRelative,
   priceScaleDigits,
 } from "./format";
@@ -81,6 +82,25 @@ describe("fmtRelative (mirrors backend age style)", () => {
 
   test("future timestamps clamp to zero like the backend", () => {
     expect(fmtRelative(new Date(T0 + 3_600_000), T0)).toBe("0m ago");
+  });
+});
+
+describe("fmtDuration (uptime)", () => {
+  test("en picks the two largest units", () => {
+    expect(fmtDuration(42 * 60_000)).toBe("42m");
+    expect(fmtDuration((3 * 60 + 5) * 60_000)).toBe("3h 5m");
+    expect(fmtDuration((2 * 24 + 4) * 3_600_000 + 30 * 60_000)).toBe("2d 4h");
+  });
+
+  test("tr units", async () => {
+    await i18n.changeLanguage("tr");
+    expect(fmtDuration((3 * 60 + 5) * 60_000)).toBe("3 sa 5 dk");
+    expect(fmtDuration((2 * 24 + 4) * 3_600_000)).toBe("2 gün 4 sa");
+  });
+
+  test("unknown or negative durations render a dash", () => {
+    expect(fmtDuration(null)).toBe("–");
+    expect(fmtDuration(-1)).toBe("–");
   });
 });
 

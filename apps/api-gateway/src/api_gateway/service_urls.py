@@ -36,3 +36,5 @@ class ServiceURLs(BaseSettings):
     llm_research: str = "http://localhost:8020"
     audit: str = "http://localhost:8014"
     notification: str = "http://localhost:8019"
+    promotion: str = "http://localhost:8011"
+    narrative: str = "http://localhost:8080"

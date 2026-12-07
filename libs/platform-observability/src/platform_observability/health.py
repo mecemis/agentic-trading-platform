@@ -120,6 +120,9 @@ def register_health_endpoints(
     registry: HealthRegistry,
 ) -> None:
     """Attach ``/health``, ``/ready``, and ``/startup`` to ``app``."""
+    # Registration happens while the app is built, i.e. at process start, so
+    # this is the process's start time; readers derive uptime from it.
+    started_at = get_clock().now().isoformat()
 
     @app.get("/health", include_in_schema=False)
     async def liveness() -> dict[str, Any]:
@@ -127,6 +130,7 @@ def register_health_endpoints(
             "status": "ok",
             "service": registry.service_name,
             "version": registry.version,
+            "started_at": started_at,
             "timestamp": get_clock().now().isoformat(),
         }
 

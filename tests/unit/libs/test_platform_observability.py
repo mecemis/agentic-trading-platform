@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -72,6 +74,18 @@ class TestHealth:
             assert r.status_code == 200
             assert r.json()["service"] == "svc-x"
             assert r.json()["version"] == "1.2.3"
+
+    def test_health_reports_a_stable_start_time(self) -> None:
+        # Uptime on the ops page is derived from this; it must not move per call.
+        app = FastAPI()
+        register_health_endpoints(app, HealthRegistry(service_name="svc-x"))
+
+        with TestClient(app) as client:
+            first = client.get("/health").json()
+            second = client.get("/health").json()
+
+        assert first["started_at"] == second["started_at"]
+        assert datetime.fromisoformat(first["started_at"]) <= datetime.fromisoformat(second["timestamp"])
 
     def test_ready_passes_with_ok_check(self) -> None:
         app = FastAPI()

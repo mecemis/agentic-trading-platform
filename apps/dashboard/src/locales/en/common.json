@@ -28,7 +28,7 @@
       "opportunities": "Opportunities",
       "suggestedPortfolios": "Suggested Portfolios",
       "riskGovernance": "Risk & Governance",
-      "agentHealth": "Agent Health",
+      "agentHealth": "Service Health",
       "incidentsAlerts": "Alerts & Notifications",
       "adminPanel": "Admin Panel",
       "settings": "Settings",
@@ -98,7 +98,10 @@
   "time": {
     "minutesAgo": "{{n}}m ago",
     "hoursAgo": "{{n}}h ago",
-    "daysAgo": "{{n}}d ago"
+    "daysAgo": "{{n}}d ago",
+    "durationDays": "{{d}}d {{h}}h",
+    "durationHours": "{{h}}h {{m}}m",
+    "durationMinutes": "{{m}}m"
   },
   "relevance": {
     "direct": "direct",

@@ -39,8 +39,8 @@
     "confirmEnterMaintenanceMsg": "New order submission will be paused. Existing positions will continue to be monitored."
   },
   "health": {
-    "title": "Agent Health & Platform Ops",
-    "subtitle": "Service status, latency, uptime, and version tracking",
+    "title": "Service Health",
+    "subtitle": "Liveness, latency, version and uptime of every platform service, pinged by the gateway",
     "totalServices": "Total Services",
     "healthy": "Healthy",
     "degraded": "Degraded",
@@ -52,11 +52,11 @@
     "serviceDetails": "Service Details",
     "colService": "Service",
     "colStatus": "Status",
-    "colPort": "Port",
     "colLatency": "Latency",
     "colVersion": "Version",
     "colUptime": "Uptime",
-    "colLastCheck": "Last Check"
+    "colError": "Error",
+    "checkedAt": "Checked at {{time}}"
   },
   "incidents": {
     "title": "Alerts & Notifications",

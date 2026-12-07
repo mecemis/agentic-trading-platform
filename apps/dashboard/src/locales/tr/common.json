@@ -28,7 +28,7 @@
       "opportunities": "Fırsatlar",
       "suggestedPortfolios": "Önerilen Portföyler",
       "riskGovernance": "Risk & Yönetişim",
-      "agentHealth": "Agent Sağlığı",
+      "agentHealth": "Servis Sağlığı",
       "incidentsAlerts": "Uyarılar & Bildirimler",
       "adminPanel": "Yönetim Paneli",
       "settings": "Ayarlar",
@@ -98,7 +98,10 @@
   "time": {
     "minutesAgo": "{{n}} dk önce",
     "hoursAgo": "{{n}} sa önce",
-    "daysAgo": "{{n}} gün önce"
+    "daysAgo": "{{n}} gün önce",
+    "durationDays": "{{d}} gün {{h}} sa",
+    "durationHours": "{{h}} sa {{m}} dk",
+    "durationMinutes": "{{m}} dk"
   },
   "relevance": {
     "direct": "doğrudan",

@@ -7,6 +7,7 @@ into single responses optimized for the dashboard frontend.
 from __future__ import annotations
 
 import asyncio
+import time
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlencode
@@ -671,31 +672,31 @@ async def system_health() -> dict[str, Any]:
     """Check the health of all platform services."""
     clock = get_clock()
 
-    services = {
-        "risk_engine": _urls.risk_engine,
-        "strategy_registry": _urls.strategy_registry,
-        "paper_execution": _urls.paper_execution,
-        "portfolio_state": _urls.portfolio_state,
-        "market_data": _urls.market_data,
-        "evaluation": _urls.evaluation,
-    }
+    # Every downstream the gateway knows; a test pins ServiceURLs to the runner.
+    services = {name: getattr(_urls, name) for name in ServiceURLs.model_fields}
 
     async def _ping(name: str, base_url: str) -> dict[str, Any]:
+        started = time.perf_counter()
         try:
             client = _get_client()
             resp = await client.get(f"{base_url}/health", timeout=3.0)
             resp.raise_for_status()
+            latency_ms = round((time.perf_counter() - started) * 1000, 1)
             data = resp.json()
             return {
                 "service": name,
                 "status": data.get("status", "ok"),
                 "timestamp": data.get("timestamp"),
+                "version": data.get("version"),
+                "started_at": data.get("started_at"),
+                "latency_ms": latency_ms,
             }
         except Exception as exc:
             return {
                 "service": name,
                 "status": "unhealthy",
                 "error": str(exc),
+                "latency_ms": None,
             }
 
     tasks = [_ping(name, url) for name, url in services.items()]

@@ -39,8 +39,8 @@
     "confirmEnterMaintenanceMsg": "Yeni emir girişi duraklatılır. Mevcut pozisyonlar izlenmeye devam eder."
   },
   "health": {
-    "title": "Agent Sağlığı ve Platform Operasyonları",
-    "subtitle": "Servis durumu, gecikme, çalışma süresi ve sürüm takibi",
+    "title": "Servis Sağlığı",
+    "subtitle": "Gateway'in pinglediği tüm platform servislerinin canlılığı, gecikmesi, sürümü ve çalışma süresi",
     "totalServices": "Toplam Servis",
     "healthy": "Sağlıklı",
     "degraded": "Bozulmuş",
@@ -52,11 +52,11 @@
     "serviceDetails": "Servis Ayrıntıları",
     "colService": "Servis",
     "colStatus": "Durum",
-    "colPort": "Port",
     "colLatency": "Gecikme",
     "colVersion": "Sürüm",
     "colUptime": "Çalışma süresi",
-    "colLastCheck": "Son Kontrol"
+    "colError": "Hata",
+    "checkedAt": "Son kontrol: {{time}}"
   },
   "incidents": {
     "title": "Uyarılar & Bildirimler",

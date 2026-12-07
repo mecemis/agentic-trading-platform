@@ -92,3 +92,63 @@ def test_total_outage_reports_unhealthy() -> None:
     # Assert
     assert body["status"] == "unhealthy"
     assert body["healthy_count"] == 0
+
+
+def test_every_configured_service_is_pinged() -> None:
+    # A service missing from the ping set is invisible on the ops page, so the
+    # set is every ServiceURLs field rather than a hand-kept list.
+    pinged: set[str] = set()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        pinged.add(request.url.netloc.decode())
+        return httpx.Response(200, json={"status": "ok"})
+
+    client = _client(handler)
+
+    # Act
+    body = client.get(HEALTH_PATH).json()
+
+    # Assert
+    assert set(body["services"]) == set(ServiceURLs.model_fields)
+    assert body["total_count"] == len(ServiceURLs.model_fields)
+
+
+def test_each_service_carries_version_start_time_and_latency() -> None:
+    # Arrange
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "status": "ok",
+                "version": "1.2.3",
+                "started_at": "2026-12-07T10:00:00+00:00",
+                "timestamp": "2026-12-07T12:00:00+00:00",
+            },
+        )
+
+    client = _client(handler)
+
+    # Act
+    risk = client.get(HEALTH_PATH).json()["services"]["risk_engine"]
+
+    # Assert
+    assert risk["version"] == "1.2.3"
+    assert risk["started_at"] == "2026-12-07T10:00:00+00:00"
+    assert isinstance(risk["latency_ms"], float)
+    assert risk["latency_ms"] >= 0
+
+
+def test_unreachable_service_has_no_latency() -> None:
+    # Arrange
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("connection refused", request=request)
+
+    client = _client(handler)
+
+    # Act
+    risk = client.get(HEALTH_PATH).json()["services"]["risk_engine"]
+
+    # Assert
+    assert risk["status"] == "unhealthy"
+    assert risk["latency_ms"] is None
+    assert "connection refused" in risk["error"]

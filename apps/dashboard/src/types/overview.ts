@@ -50,6 +50,11 @@ export interface ServicePing {
   readonly service: string;
   readonly status: string;
   readonly error?: string;
+  /** Round trip measured by the gateway; null when the service did not answer. */
+  readonly latency_ms?: number | null;
+  readonly version?: string | null;
+  /** When the service process started (absent on services without the shared health helper). */
+  readonly started_at?: string | null;
 }
 
 /** gateway GET /system/health */

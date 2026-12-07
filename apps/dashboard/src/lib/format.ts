@@ -172,3 +172,17 @@ export function fmtRelative(value: DateInput, nowMs: number = Date.now()): strin
   }
   return i18n.t("time.daysAgo", { n: (hours / 24).toFixed(1) });
 }
+
+/** Elapsed time as its two largest units ("2d 4h", "3h 5m", "42m"); for uptime.
+ * Unit labels come from the catalog (`time.duration*`). */
+export function fmtDuration(ms: Numeric): string {
+  const v = num(ms);
+  if (v === null || v < 0) return DASH;
+  const totalMinutes = Math.floor(v / 60_000);
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+  if (days > 0) return i18n.t("time.durationDays", { d: days, h: hours });
+  if (hours > 0) return i18n.t("time.durationHours", { h: hours, m: minutes });
+  return i18n.t("time.durationMinutes", { m: minutes });
+}
