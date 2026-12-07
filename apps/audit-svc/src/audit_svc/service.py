@@ -38,6 +38,8 @@ class AuditService:
         "signals.*.intent.rejected.*",
         "orders.*.filled.*",
         "system.>",
+        # The risk engine's per-decision records (risk.evaluation.completed).
+        "risk.audit",
     )
 
     def __init__(self, settings: AuditSettings) -> None:
