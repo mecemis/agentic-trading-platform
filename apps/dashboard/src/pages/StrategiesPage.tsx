@@ -1,188 +1,174 @@
 import { useState, useMemo } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { MetricCard, StatusBadge, DataTable, FilterBar, SectionHeader } from '@/components/ui';
 import type { Column } from '@/components/ui';
-import type { Strategy, BacktestResult } from '@/types';
-import { mockStrategies, mockBacktestResults, mockPnlAttribution } from '@/mocks/data';
-import { fmtDate } from '@/lib/format';
+import { isDownstreamError } from '@/types/overview';
+import type { DownstreamError } from '@/types/overview';
+import { STRATEGY_STAGES } from '@/types/strategies';
+import type { StrategyStage } from '@/types/strategies';
+import type { BacktestJob } from '@/types/ops';
+import { useDashboardStrategies } from '@/hooks/useDashboardOverview';
+import { useBacktestJobs } from '@/hooks/useOps';
+import { combinedPnl, familyOptions, filterStrategies, stageCounts, strategyRows } from '@/lib/strategies';
+import type { StrategyFilters, StrategyRow } from '@/lib/strategies';
+import { fmtDate, fmtUsd } from '@/lib/format';
 
-const STAGE_ORDER = ['proposed', 'sandbox', 'shadow', 'paper_trial', 'approved', 'live', 'suspended', 'retired'] as const;
+// The platform is paper-only; PnL contributions come from the paper book.
+const ENVIRONMENT = 'paper';
+const DASH = '—';
+const NO_FILTERS: StrategyFilters = { family: '', stage: '' };
+/** Stages where a strategy trades on paper or shadow before approval. */
+const TRIAL_STAGES: readonly StrategyStage[] = ['sandbox', 'sb_validated', 'shadow', 'sh_validated'];
 
-function buildStrategyColumns(t: TFunction<'strategy'>): ReadonlyArray<Column<Strategy>> {
+type Tr = TFunction<['strategy', 'common']>;
+
+function known<T>(value: T | DownstreamError | undefined): T | null {
+  return value === undefined || isDownstreamError(value) ? null : value;
+}
+
+function signedUsd(value: number | null): ReactNode {
+  if (value === null) return <span className="text-secondary">{DASH}</span>;
+  return <span className={`font-mono ${value >= 0 ? 'text-green' : 'text-red'}`}>{fmtUsd(value)}</span>;
+}
+
+function buildStrategyColumns(t: Tr): ReadonlyArray<Column<StrategyRow>> {
   return [
     { key: 'name', header: t('registry.colName'), sortable: true },
     { key: 'family', header: t('registry.colFamily'), sortable: true },
-    {
-      key: 'version',
-      header: t('registry.colVersion'),
-      render: (row) => (
-        <span className="font-mono">v{row.versionMajor}.{row.versionMinor}.{row.versionPatch}</span>
-      ),
-    },
-    {
-      key: 'currentStage',
-      header: t('registry.colStage'),
-      sortable: true,
-      render: (row) => <StatusBadge status={row.currentStage} />,
-    },
-    {
-      key: 'symbols',
-      header: t('registry.colSymbols'),
-      render: (row) => row.symbols.join(', '),
-    },
+    { key: 'version', header: t('registry.colVersion'), render: (row) => <span className="font-mono">{row.version}</span> },
+    { key: 'stage', header: t('registry.colStage'), sortable: true, render: (row) => <StatusBadge status={row.stage} /> },
+    { key: 'symbols', header: t('registry.colSymbols') },
     {
       key: 'maxAllocationPct',
       header: t('registry.colMaxAlloc'),
       align: 'right',
       render: (row) => <span className="font-mono">{row.maxAllocationPct}%</span>,
     },
+    { key: 'pnl', header: t('registry.colPnl'), align: 'right', sortable: true, render: (row) => signedUsd(row.pnl) },
     {
       key: 'isActive',
       header: t('registry.colActive'),
       align: 'center',
-      render: (row) => (
-        <span className={row.isActive ? 'text-green' : 'text-red'}>
-          {row.isActive ? t('registry.yes') : t('registry.no')}
-        </span>
-      ),
+      render: (row) => {
+        if (row.isActive) return <span className="text-green">{t('registry.yes')}</span>;
+        const label = row.deactivationReason
+          ? t('registry.noWithReason', { reason: row.deactivationReason })
+          : t('registry.no');
+        return <span className="text-red">{label}</span>;
+      },
     },
   ];
 }
 
-function buildBacktestColumns(t: TFunction<'strategy'>): ReadonlyArray<Column<BacktestResult>> {
+function buildBacktestColumns(t: Tr): ReadonlyArray<Column<BacktestJob>> {
   return [
-    { key: 'strategyId', header: t('evaluation.colStrategy'), sortable: true },
+    { key: 'strategy_id', header: t('registry.colStrategy'), sortable: true, render: (row) => row.strategy_id ?? row.strategy_family },
+    { key: 'symbol', header: t('registry.colSymbol'), sortable: true },
+    { key: 'interval', header: t('registry.colInterval') },
     {
-      key: 'periodStart',
-      header: t('evaluation.colPeriod'),
-      render: (row) => (
-        <span className="font-mono text-xs">{fmtDate(row.periodStart)} — {fmtDate(row.periodEnd)}</span>
-      ),
+      key: 'start',
+      header: t('registry.colPeriod'),
+      render: (row) => <span className="font-mono text-xs">{`${fmtDate(row.start)} — ${fmtDate(row.end)}`}</span>,
     },
-    { key: 'totalTrades', header: t('evaluation.colTrades'), align: 'right', sortable: true },
+    { key: 'status', header: t('registry.colStatus'), render: (row) => <StatusBadge status={row.status} /> },
     {
-      key: 'winRate',
-      header: t('evaluation.colWinRate'),
+      key: 'progress_pct',
+      header: t('registry.colProgress'),
       align: 'right',
-      sortable: true,
-      render: (row) => (
-        <span className={`font-mono ${row.winRate > 0.5 ? 'text-green' : 'text-red'}`}>
-          {(row.winRate * 100).toFixed(1)}%
-        </span>
-      ),
+      render: (row) => <span className="font-mono">{`${Math.round(row.progress_pct)}%`}</span>,
     },
-    {
-      key: 'sharpeRatio',
-      header: t('evaluation.colSharpe'),
-      align: 'right',
-      sortable: true,
-      render: (row) => (
-        <span className={`font-mono ${row.sharpeRatio > 1.5 ? 'text-green' : row.sharpeRatio > 1 ? 'text-yellow' : 'text-red'}`}>
-          {row.sharpeRatio.toFixed(2)}
-        </span>
-      ),
-    },
-    {
-      key: 'maxDrawdown',
-      header: t('evaluation.colMaxDd'),
-      align: 'right',
-      render: (row) => (
-        <span className={`font-mono ${row.maxDrawdown > 0.1 ? 'text-red' : 'text-secondary'}`}>
-          {(row.maxDrawdown * 100).toFixed(1)}%
-        </span>
-      ),
-    },
-    {
-      key: 'profitFactor',
-      header: t('evaluation.colPf'),
-      align: 'right',
-      render: (row) => <span className="font-mono">{row.profitFactor.toFixed(2)}</span>,
-    },
-    {
-      key: 'totalPnl',
-      header: t('evaluation.colTotalPnl'),
-      align: 'right',
-      sortable: true,
-      render: (row) => (
-        <span className={`font-mono font-semibold ${row.totalPnl >= 0 ? 'text-green' : 'text-red'}`}>
-          ${row.totalPnl.toLocaleString('en-US')}
-        </span>
-      ),
-    },
+    { key: 'requested_by', header: t('registry.colRequestedBy') },
   ];
+}
+
+function TabButton(props: { readonly active: boolean; readonly onClick: () => void; readonly children: ReactNode }) {
+  return (
+    <button className={`tabs__tab ${props.active ? 'tabs__tab--active' : ''}`} onClick={props.onClick}>
+      {props.children}
+    </button>
+  );
 }
 
 export function StrategiesPage() {
-  const { t } = useTranslation('strategy');
-  const [filters, setFilters] = useState<Record<string, string>>({ family: '', stage: '' });
+  const { t } = useTranslation(['strategy', 'common']);
+  const [filters, setFilters] = useState<StrategyFilters>(NO_FILTERS);
   const [tab, setTab] = useState<'registry' | 'backtests'>('registry');
+
+  const query = useDashboardStrategies(ENVIRONMENT);
+  const backtests = useBacktestJobs();
+  const data = query.data;
+  const isLoading = query.isPending;
 
   const strategyColumns = useMemo(() => buildStrategyColumns(t), [t]);
   const backtestColumns = useMemo(() => buildBacktestColumns(t), [t]);
 
-  const filteredStrategies = useMemo(() => {
-    let result = [...mockStrategies];
-    if (filters.family) result = result.filter((s) => s.family === filters.family);
-    if (filters.stage) result = result.filter((s) => s.currentStage === filters.stage);
-    return result;
-  }, [filters]);
+  const registry = known(data?.strategies);
+  const analytics = known(data?.analytics);
+  const rows = useMemo(() => (registry ? strategyRows(registry.items, analytics) : []), [registry, analytics]);
+  const counts = stageCounts(rows);
+  const visibleRows = filterStrategies(rows, filters);
 
-  const liveCount = mockStrategies.filter((s) => s.currentStage === 'live').length;
-  const trialCount = mockStrategies.filter((s) => s.currentStage === 'paper_trial' || s.currentStage === 'shadow').length;
-
-  const livePnl = useMemo(() => {
-    return mockPnlAttribution.byStrategy.reduce((sum, s) => sum + s.total, 0);
-  }, []);
+  const unavailable = t('common:overview.unavailable');
+  const registryEmpty = data !== undefined && registry === null ? unavailable : t('registry.noStrategies');
+  const backtestsEmpty = backtests.isError ? unavailable : t('registry.noBacktests');
+  const trialCount = TRIAL_STAGES.reduce((sum, stage) => sum + counts[stage], 0);
+  const pnl = analytics ? combinedPnl(analytics) : null;
 
   return (
     <div className="page-grid">
       <SectionHeader title={t('registry.title')} subtitle={t('registry.subtitle')} />
 
+      {query.isError && (
+        <p className="text-xs" style={{ color: 'var(--color-red)' }} role="alert">
+          {query.error.message}
+        </p>
+      )}
+
       <div className="kpi-row">
-        <MetricCard label={t('registry.totalStrategies')} value={mockStrategies.length} />
-        <MetricCard label={t('registry.live')} value={liveCount} variant="success" />
-        <MetricCard label={t('registry.inTrial')} value={trialCount} variant="warning" />
+        <MetricCard label={t('registry.totalStrategies')} value={registry ? registry.total : DASH} loading={isLoading} />
+        <MetricCard
+          label={t('registry.live')}
+          value={registry ? counts.live : DASH}
+          variant={registry ? 'success' : 'default'}
+          loading={isLoading}
+        />
+        <MetricCard
+          label={t('registry.inTrial')}
+          value={registry ? trialCount : DASH}
+          variant={registry ? 'warning' : 'default'}
+          loading={isLoading}
+        />
         <MetricCard
           label={t('registry.combinedPnl')}
-          value={livePnl.toFixed(2)}
-          prefix="$"
-          variant={livePnl >= 0 ? 'success' : 'danger'}
+          value={pnl === null ? DASH : fmtUsd(pnl)}
+          variant={pnl === null ? 'default' : pnl >= 0 ? 'success' : 'danger'}
+          loading={isLoading}
         />
       </div>
 
-      {/* Promotion Pipeline */}
       <div className="card">
         <span className="text-sm font-semibold text-secondary" style={{ display: 'block', marginBottom: 12 }}>
           {t('registry.promotionPipeline')}
         </span>
-        <div className="flex gap-2" style={{ overflowX: 'auto' }}>
-          {STAGE_ORDER.map((stage) => {
-            const count = mockStrategies.filter((s) => s.currentStage === stage).length;
-            return (
-              <div key={stage} className="flex flex-col items-center gap-1" style={{ minWidth: 90 }}>
-                <StatusBadge status={stage} />
-                <span className="font-mono text-lg font-bold text-primary">{count}</span>
-              </div>
-            );
-          })}
+        <div className="flex gap-2" style={{ flexWrap: 'wrap' }}>
+          {STRATEGY_STAGES.map((stage) => (
+            <div key={stage} className="flex flex-col items-center gap-1" style={{ minWidth: 90 }}>
+              <StatusBadge status={stage} />
+              <span className="font-mono text-lg font-bold text-primary">{registry ? counts[stage] : DASH}</span>
+            </div>
+          ))}
         </div>
       </div>
 
-      {/* Tabs */}
       <div className="tabs">
-        <button
-          className={`tabs__tab ${tab === 'registry' ? 'tabs__tab--active' : ''}`}
-          onClick={() => setTab('registry')}
-        >
+        <TabButton active={tab === 'registry'} onClick={() => setTab('registry')}>
           {t('registry.tabRegistry')}
-        </button>
-        <button
-          className={`tabs__tab ${tab === 'backtests' ? 'tabs__tab--active' : ''}`}
-          onClick={() => setTab('backtests')}
-        >
+        </TabButton>
+        <TabButton active={tab === 'backtests'} onClick={() => setTab('backtests')}>
           {t('registry.tabBacktests')}
-        </button>
+        </TabButton>
       </div>
 
       {tab === 'registry' && (
@@ -193,28 +179,25 @@ export function StrategiesPage() {
                 {
                   key: 'family',
                   label: t('registry.filterFamily'),
-                  options: [
-                    { value: 'momentum', label: t('registry.famMomentum') },
-                    { value: 'mean_reversion', label: t('registry.famMeanReversion') },
-                    { value: 'breakout', label: t('registry.famBreakout') },
-                    { value: 'trend_following', label: t('registry.famTrendFollowing') },
-                  ],
+                  options: familyOptions(rows).map((f) => ({ value: f, label: f.replaceAll('_', ' ') })),
                 },
                 {
                   key: 'stage',
                   label: t('registry.filterStage'),
-                  options: STAGE_ORDER.map((s) => ({ value: s, label: s.replace('_', ' ') })),
+                  options: STRATEGY_STAGES.map((s) => ({ value: s, label: s.replaceAll('_', ' ') })),
                 },
               ]}
               values={filters}
               onChange={(key, value) => setFilters((prev) => ({ ...prev, [key]: value }))}
-              onReset={() => setFilters({ family: '', stage: '' })}
+              onReset={() => setFilters(NO_FILTERS)}
             />
           </div>
           <DataTable
             columns={strategyColumns}
-            data={filteredStrategies}
+            data={visibleRows}
             keyExtractor={(r) => r.id}
+            loading={isLoading}
+            emptyMessage={registryEmpty}
             compact
             stickyHeader
           />
@@ -223,10 +206,15 @@ export function StrategiesPage() {
 
       {tab === 'backtests' && (
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+          <div style={{ padding: '16px 16px 0' }}>
+            <p className="text-xs text-secondary">{t('registry.backtestsHint')}</p>
+          </div>
           <DataTable
             columns={backtestColumns}
-            data={mockBacktestResults}
-            keyExtractor={(r) => r.id}
+            data={backtests.data?.jobs ?? []}
+            keyExtractor={(r) => r.job_id}
+            loading={backtests.isPending}
+            emptyMessage={backtestsEmpty}
             compact
             stickyHeader
           />

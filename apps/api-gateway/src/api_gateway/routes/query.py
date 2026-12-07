@@ -155,6 +155,42 @@ async def dashboard_portfolio(
 
 
 # ---------------------------------------------------------------------------
+# Dashboard strategies
+# ---------------------------------------------------------------------------
+
+# The registry's page-size cap; the registry is small enough for one page.
+_STRATEGY_REGISTRY_LIMIT = 200
+
+
+@router.get(
+    "/api/v1/dashboard/strategies",
+    summary="Aggregated strategies view",
+    description=(
+        "Combines the strategy registry (every stage, active or not) with "
+        "portfolio analytics (per-strategy PnL contribution) for the "
+        "dashboard strategies page."
+    ),
+)
+async def dashboard_strategies(
+    environment: TradingEnvironment = Query(default=TradingEnvironment.PAPER, description="Trading environment"),
+) -> dict[str, Any]:
+    """Aggregate registry and portfolio reads; a failing part becomes an error slot."""
+    env = {"environment": environment.value}
+
+    strategies, analytics = await asyncio.gather(
+        _safe_get(f"{_urls.strategy_registry}/api/v1/strategies/?{urlencode({'limit': _STRATEGY_REGISTRY_LIMIT})}"),
+        _safe_get(f"{_urls.portfolio_state}/api/v1/portfolio/analytics?{urlencode(env)}"),
+    )
+
+    return {
+        "timestamp": get_clock().now().isoformat(),
+        "environment": environment.value,
+        "strategies": strategies,
+        "analytics": analytics,
+    }
+
+
+# ---------------------------------------------------------------------------
 # Dashboard risk
 # ---------------------------------------------------------------------------
 

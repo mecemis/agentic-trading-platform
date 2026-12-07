@@ -1,6 +1,7 @@
 import type { SystemHealth } from '@/types/overview';
 import type { DashboardPortfolio } from '@/types/portfolio';
 import type { DashboardRisk } from '@/types/risk';
+import type { DashboardStrategies } from '@/types/strategies';
 import type {
   AdminActionResponse,
   DashboardOverview,
@@ -128,6 +129,8 @@ export const api = {
     request<DashboardOverview>(`/dashboard/overview?environment=${encodeURIComponent(environment)}`),
   getDashboardPortfolio: (environment: string) =>
     request<DashboardPortfolio>(`/dashboard/portfolio?environment=${encodeURIComponent(environment)}`),
+  getDashboardStrategies: (environment: string) =>
+    request<DashboardStrategies>(`/dashboard/strategies?environment=${encodeURIComponent(environment)}`),
   getDashboardRisk: (environment: string) =>
     request<DashboardRisk>(`/dashboard/risk?environment=${encodeURIComponent(environment)}`),
   getPlatformStatus: () => request<PlatformStatusResponse>("/admin/status"),

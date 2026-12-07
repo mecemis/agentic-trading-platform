@@ -1,0 +1,72 @@
+// Pure mapping from the gateway's strategies payload to what the Strategies
+// page renders.
+import { STRATEGY_STAGES } from '@/types/strategies';
+import type { RegistryStrategyDto, StrategyStage } from '@/types/strategies';
+import type { PortfolioAnalyticsDto } from '@/types/portfolio';
+
+export interface StrategyRow {
+  readonly id: string;
+  readonly strategyId: string;
+  readonly name: string;
+  readonly family: string;
+  readonly version: string;
+  readonly stage: string;
+  readonly symbols: string;
+  readonly maxAllocationPct: number;
+  readonly isActive: boolean;
+  readonly deactivationReason: string | null;
+  /** PnL contribution in the book; null when the strategy holds nothing. */
+  readonly pnl: number | null;
+}
+
+// A type alias (not an interface) so it fits FilterBar's string record.
+export type StrategyFilters = {
+  readonly family: string;
+  readonly stage: string;
+};
+
+function pnlByStrategy(analytics: PortfolioAnalyticsDto | null): ReadonlyMap<string, number> {
+  return new Map((analytics?.strategy_exposures ?? []).map((s) => [s.strategy_id, Number(s.pnl_contribution)]));
+}
+
+export function strategyRows(
+  items: readonly RegistryStrategyDto[],
+  analytics: PortfolioAnalyticsDto | null,
+): StrategyRow[] {
+  const pnl = pnlByStrategy(analytics);
+  return items.map((s) => ({
+    id: s.id,
+    strategyId: s.strategy_id,
+    name: s.name,
+    family: s.family,
+    version: `v${s.version_major}.${s.version_minor}.${s.version_patch}`,
+    stage: s.current_stage,
+    symbols: s.symbols.join(', '),
+    maxAllocationPct: s.max_allocation_pct,
+    isActive: s.is_active,
+    deactivationReason: s.deactivation_reason ?? null,
+    pnl: pnl.get(s.strategy_id) ?? null,
+  }));
+}
+
+export function stageCounts(rows: readonly StrategyRow[]): Readonly<Record<StrategyStage, number>> {
+  const counts = Object.fromEntries(STRATEGY_STAGES.map((s) => [s, 0])) as Record<StrategyStage, number>;
+  return rows.reduce(
+    (acc, r) => (r.stage in acc ? { ...acc, [r.stage]: acc[r.stage as StrategyStage] + 1 } : acc),
+    counts,
+  );
+}
+
+export function combinedPnl(analytics: PortfolioAnalyticsDto): number {
+  return analytics.strategy_exposures.reduce((sum, s) => sum + Number(s.pnl_contribution), 0);
+}
+
+export function familyOptions(rows: readonly StrategyRow[]): string[] {
+  return [...new Set(rows.map((r) => r.family))].sort();
+}
+
+export function filterStrategies(rows: readonly StrategyRow[], filters: StrategyFilters): StrategyRow[] {
+  return rows.filter(
+    (r) => (filters.family === '' || r.family === filters.family) && (filters.stage === '' || r.stage === filters.stage),
+  );
+}

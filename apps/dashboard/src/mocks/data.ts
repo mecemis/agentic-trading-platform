@@ -1,13 +1,11 @@
 import type {
   Position,
   Order,
-  Strategy,
   RiskState,
   ServiceHealth,
   Alert,
   Incident,
   AuditEntry,
-  PnlAttribution,
   BacktestResult,
 } from '../types';
 
@@ -22,10 +20,6 @@ function isoAgo(minutesAgo: number): string {
 function isoDate(daysAgo: number): string {
   return new Date(Date.now() - daysAgo * 86_400_000).toISOString();
 }
-
-// ---------------------------------------------------------------------------
-// Portfolio Snapshot
-// ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
 // Positions
@@ -322,93 +316,6 @@ export const mockOrders: readonly Order[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// Strategies
-// ---------------------------------------------------------------------------
-
-export const mockStrategies: readonly Strategy[] = [
-  {
-    id: 'strat-001',
-    strategyId: 'example-momentum-v1',
-    name: 'BTC Momentum Alpha',
-    family: 'momentum',
-    versionMajor: 1,
-    versionMinor: 3,
-    versionPatch: 0,
-    description: 'Momentum-based strategy targeting BTC trending periods with adaptive lookback windows.',
-    parameters: { lookbackPeriod: 20, momentumThreshold: 0.02, trailingStopPct: 0.015 },
-    parameterBounds: { lookbackPeriod: [10, 50], momentumThreshold: [0.005, 0.05] },
-    symbols: ['BTCUSDT'],
-    intervals: ['15m', '1h', '4h'],
-    regimeCompatibility: ['trending', 'volatile'],
-    currentStage: 'live',
-    maxAllocationPct: 30,
-    isActive: true,
-    createdAt: isoDate(45),
-    updatedAt: isoDate(2),
-  },
-  {
-    id: 'strat-002',
-    strategyId: 'example-meanrev-v1',
-    name: 'ETH Mean Reversion',
-    family: 'mean_reversion',
-    versionMajor: 1,
-    versionMinor: 1,
-    versionPatch: 2,
-    description: 'Mean reversion strategy for ETH using Bollinger Band deviation and RSI confirmation.',
-    parameters: { bbPeriod: 20, bbStdDev: 2.0, rsiPeriod: 14, rsiOversold: 30, rsiOverbought: 70 },
-    parameterBounds: { bbStdDev: [1.5, 3.0], rsiOversold: [20, 40] },
-    symbols: ['ETHUSDT'],
-    intervals: ['5m', '15m'],
-    regimeCompatibility: ['ranging', 'low_volatility'],
-    currentStage: 'paper_trial',
-    maxAllocationPct: 25,
-    isActive: true,
-    createdAt: isoDate(30),
-    updatedAt: isoDate(1),
-  },
-  {
-    id: 'strat-003',
-    strategyId: 'example-breakout-v1',
-    name: 'SOL Breakout Hunter',
-    family: 'breakout',
-    versionMajor: 1,
-    versionMinor: 0,
-    versionPatch: 4,
-    description: 'Identifies and trades SOL breakouts from consolidation zones using volume confirmation.',
-    parameters: { consolidationBars: 30, volumeMultiplier: 1.8, breakoutConfirmBars: 3 },
-    parameterBounds: { consolidationBars: [15, 60], volumeMultiplier: [1.2, 3.0] },
-    symbols: ['SOLUSDT'],
-    intervals: ['15m', '1h'],
-    regimeCompatibility: ['volatile', 'trending'],
-    currentStage: 'approved',
-    maxAllocationPct: 20,
-    isActive: true,
-    createdAt: isoDate(20),
-    updatedAt: isoDate(3),
-  },
-  {
-    id: 'strat-004',
-    strategyId: 'example-trend-v1',
-    name: 'Multi-Asset Trend Follower',
-    family: 'trend_following',
-    versionMajor: 2,
-    versionMinor: 0,
-    versionPatch: 1,
-    description: 'Cross-asset trend following using EMA crossovers and ADX filtering across BTC, ETH, and SOL.',
-    parameters: { emaFast: 12, emaSlow: 26, adxPeriod: 14, adxThreshold: 25 },
-    parameterBounds: { emaFast: [5, 20], emaSlow: [20, 50], adxThreshold: [15, 40] },
-    symbols: ['BTCUSDT', 'ETHUSDT', 'SOLUSDT'],
-    intervals: ['1h', '4h'],
-    regimeCompatibility: ['trending'],
-    currentStage: 'live',
-    maxAllocationPct: 35,
-    isActive: true,
-    createdAt: isoDate(60),
-    updatedAt: isoDate(1),
-  },
-];
-
-// ---------------------------------------------------------------------------
 // Risk State
 // ---------------------------------------------------------------------------
 
@@ -427,10 +334,6 @@ export const mockRiskState: RiskState = {
   globalRiskMultiplier: 1.0,
   disabledSymbols: [],
 };
-
-// ---------------------------------------------------------------------------
-// Risk Evaluations
-// ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
 // Service Health
@@ -627,36 +530,6 @@ export const mockAuditEntries: readonly AuditEntry[] = [
     createdAt: isoAgo(45),
   },
 ];
-
-// ---------------------------------------------------------------------------
-// Allocations
-// ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
-// Exposure Breakdown
-// ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
-// PnL Attribution
-// ---------------------------------------------------------------------------
-
-export const mockPnlAttribution: PnlAttribution = {
-  byStrategy: [
-    { strategyId: 'example-momentum-v1', realized: 210.40, unrealized: 630.38, total: 840.78 },
-    { strategyId: 'example-meanrev-v1', realized: 45.60, unrealized: 110.08, total: 155.68 },
-    { strategyId: 'example-breakout-v1', realized: 0, unrealized: 293.25, total: 293.25 },
-    { strategyId: 'example-trend-v1', realized: 112.80, unrealized: 215.15, total: 327.95 },
-  ],
-  byAsset: [
-    { symbol: 'BTCUSDT', realized: 112.80, unrealized: 222.73, total: 335.53 },
-    { symbol: 'ETHUSDT', realized: 45.60, unrealized: 150.88, total: 196.48 },
-    { symbol: 'SOLUSDT', realized: 210.40, unrealized: 875.25, total: 1_085.65 },
-  ],
-};
-
-// ---------------------------------------------------------------------------
-// Equity Curve (24h of 15-min data points = 96 points)
-// ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
 // Backtest Results

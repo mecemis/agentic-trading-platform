@@ -41,3 +41,12 @@ export function useDashboardRisk(environment: string) {
     refetchInterval: OVERVIEW_POLL_MS,
   });
 }
+
+/** Strategies page data, on the same cadence as the overview. */
+export function useDashboardStrategies(environment: string) {
+  return useQuery({
+    queryKey: ['dashboard-strategies', environment],
+    queryFn: () => api.getDashboardStrategies(environment),
+    refetchInterval: OVERVIEW_POLL_MS,
+  });
+}

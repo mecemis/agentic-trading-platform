@@ -1,0 +1,156 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { StrategiesPage } from './StrategiesPage';
+import type { DashboardStrategies, RegistryStrategyDto } from '@/types/strategies';
+import type { BacktestJob } from '@/types/ops';
+
+vi.mock('@/api/client', () => ({
+  api: {
+    getDashboardStrategies: vi.fn(),
+  },
+}));
+vi.mock('@/api/ops', () => ({
+  opsApi: {
+    listBacktests: vi.fn(),
+  },
+}));
+
+import { api } from '@/api/client';
+import { opsApi } from '@/api/ops';
+
+function strategy(id: string, over: Partial<RegistryStrategyDto> = {}): RegistryStrategyDto {
+  return {
+    id: `uuid-${id}`,
+    strategy_id: id,
+    name: `${id} name`,
+    family: 'momentum',
+    version_major: 1,
+    version_minor: 0,
+    version_patch: 2,
+    symbols: ['BTC-USDT'],
+    intervals: ['1h'],
+    current_stage: 'sandbox',
+    is_active: true,
+    deactivation_reason: null,
+    max_allocation_pct: 10,
+    ...over,
+  };
+}
+
+const payload: DashboardStrategies = {
+  timestamp: '2026-12-07T12:00:00+00:00',
+  environment: 'paper',
+  strategies: {
+    items: [
+      strategy('sma-cross'),
+      strategy('donchian', { family: 'breakout', current_stage: 'live' }),
+      strategy('old-rsi', { current_stage: 'retired', is_active: false, deactivation_reason: 'drawdown' }),
+    ],
+    total: 3,
+  },
+  analytics: {
+    gross_exposure: '0',
+    net_exposure: '0',
+    concentration_hhi: 0,
+    asset_exposures: [],
+    strategy_exposures: [
+      { strategy_id: 'sma-cross', allocated_weight: 0, current_weight: 0, position_count: 1, pnl_contribution: '-25.5' },
+    ],
+  },
+};
+
+const job = {
+  job_id: 'job-1',
+  strategy_id: 'sma-cross',
+  strategy_family: 'momentum',
+  strategy_version: '1.0.2',
+  symbol: 'ETH-USDT',
+  exchange: 'binance',
+  market_type: 'spot',
+  interval: '4h',
+  start: '2026-10-01T00:00:00+00:00',
+  end: '2026-11-01T00:00:00+00:00',
+  status: 'completed',
+  progress_pct: 100,
+  error: null,
+  requested_by: 'operator-1',
+} as unknown as BacktestJob;
+
+function renderPage() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <StrategiesPage />
+    </QueryClientProvider>,
+  );
+}
+
+describe('StrategiesPage', () => {
+  beforeEach(() => {
+    vi.mocked(api.getDashboardStrategies).mockReset();
+    vi.mocked(opsApi.listBacktests).mockReset();
+    vi.mocked(opsApi.listBacktests).mockResolvedValue({ jobs: [job] });
+  });
+
+  test('renders the registry with stage counts and combined PnL', async () => {
+    vi.mocked(api.getDashboardStrategies).mockResolvedValue(payload);
+
+    renderPage();
+
+    const row = (await screen.findByText('sma-cross name')).closest('tr');
+    const cells = within(row as HTMLElement);
+    expect(cells.getByText('v1.0.2')).toBeInTheDocument();
+    expect(cells.getByText('-$25.50')).toBeInTheDocument();
+    expect(screen.getByText('-$25.50', { selector: '.metric-card__value' })).toBeInTheDocument();
+    expect(screen.getByText('donchian name')).toBeInTheDocument();
+    expect(api.getDashboardStrategies).toHaveBeenCalledWith('paper');
+  });
+
+  test('an inactive strategy says why', async () => {
+    vi.mocked(api.getDashboardStrategies).mockResolvedValue(payload);
+
+    renderPage();
+
+    const row = (await screen.findByText('old-rsi name')).closest('tr');
+    expect(within(row as HTMLElement).getByText(/drawdown/)).toBeInTheDocument();
+  });
+
+  test('an empty registry says so', async () => {
+    vi.mocked(api.getDashboardStrategies).mockResolvedValue({ ...payload, strategies: { items: [], total: 0 } });
+
+    renderPage();
+
+    expect(await screen.findByText('No strategies registered yet')).toBeInTheDocument();
+  });
+
+  test('a failed registry read shows Unavailable and no counts', async () => {
+    vi.mocked(api.getDashboardStrategies).mockResolvedValue({ ...payload, strategies: { error: 'connection refused' } });
+
+    renderPage();
+
+    expect(await screen.findByText('Unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('sma-cross name')).not.toBeInTheDocument();
+  });
+
+  test('the backtests tab lists recent runs', async () => {
+    vi.mocked(api.getDashboardStrategies).mockResolvedValue(payload);
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Backtest Runs' }));
+
+    const row = (await screen.findByText('ETH-USDT')).closest('tr');
+    const cells = within(row as HTMLElement);
+    expect(cells.getByText('sma-cross')).toBeInTheDocument();
+    expect(cells.getByText('4h')).toBeInTheDocument();
+    expect(cells.getByText('operator-1')).toBeInTheDocument();
+  });
+
+  test('a failed request shows the error state', async () => {
+    vi.mocked(api.getDashboardStrategies).mockRejectedValue(new Error('API error: 502'));
+
+    renderPage();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('API error: 502');
+  });
+});
