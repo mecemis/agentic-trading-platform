@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import urlencode
 
 import httpx
 from fastapi import APIRouter, HTTPException, Query
@@ -16,6 +17,7 @@ from fastapi.responses import JSONResponse
 
 from api_gateway.service_urls import ServiceURLs
 from platform_config import get_clock
+from platform_models.enums import TradingEnvironment
 from platform_observability import get_logger
 
 logger = get_logger(__name__)
@@ -105,6 +107,49 @@ async def dashboard_overview(
         "positions": positions,
         "risk_state": risk_state,
         "active_strategies": strategies,
+        "snapshots": snapshots,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Dashboard portfolio
+# ---------------------------------------------------------------------------
+
+# Snapshots behind the portfolio page's equity and drawdown history.
+_PORTFOLIO_SNAPSHOT_LIMIT = 500
+
+
+@router.get(
+    "/api/v1/dashboard/portfolio",
+    summary="Aggregated portfolio view",
+    description=(
+        "Combines balance, analytics (exposure by asset and strategy, "
+        "concentration), positions, capital allocation and recent snapshots "
+        "from portfolio-state-svc for the dashboard portfolio page."
+    ),
+)
+async def dashboard_portfolio(
+    environment: TradingEnvironment = Query(default=TradingEnvironment.PAPER, description="Trading environment"),
+) -> dict[str, Any]:
+    """Aggregate portfolio-state reads; a failing part becomes an error slot."""
+    base = f"{_urls.portfolio_state}/api/v1/portfolio"
+    env = {"environment": environment.value}
+
+    balance, analytics, positions, allocations, snapshots = await asyncio.gather(
+        _safe_get(f"{base}/balance?{urlencode(env)}"),
+        _safe_get(f"{base}/analytics?{urlencode(env)}"),
+        _safe_get(f"{base}/positions?{urlencode(env)}"),
+        _safe_get(f"{base}/allocation?{urlencode(env)}"),
+        _safe_get(f"{base}/snapshots?{urlencode({**env, 'limit': _PORTFOLIO_SNAPSHOT_LIMIT})}"),
+    )
+
+    return {
+        "timestamp": get_clock().now().isoformat(),
+        "environment": environment.value,
+        "balance": balance,
+        "analytics": analytics,
+        "positions": positions,
+        "allocations": allocations,
         "snapshots": snapshots,
     }
 

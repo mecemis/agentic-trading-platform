@@ -1,280 +1,299 @@
 import { useMemo } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { MetricCard, DataTable, MiniChart, SectionHeader } from '@/components/ui';
 import type { Column } from '@/components/ui';
+import { isDownstreamError } from '@/types/overview';
+import type { DownstreamError } from '@/types/overview';
+import { useDashboardPortfolio } from '@/hooks/useDashboardOverview';
+import { drawdownPct, equitySeries } from '@/lib/overview';
 import {
-  mockPortfolioSnapshot,
-  mockExposure,
-  mockPnlAttribution,
-  mockAllocations,
-  mockEquityCurve,
-} from '@/mocks/data';
+  allocationRows,
+  assetRows,
+  drawdownSeries,
+  pnlByStrategy,
+  strategyExposureRows,
+} from '@/lib/portfolio';
+import type { AllocationRow, AssetRow, PnlRow, StrategyExposureRow } from '@/lib/portfolio';
+import { fmtPct, fmtPrice } from '@/lib/format';
 
-interface AssetExposure {
-  readonly symbol: string;
-  readonly long: number;
-  readonly short: number;
-  readonly net: number;
-  readonly pct: number;
+// The platform is paper-only; the portfolio page reads the paper book.
+const ENVIRONMENT = 'paper';
+const DASH = '—';
+const HHI_WARNING = 0.35;
+const DRAWDOWN_DANGER_PCT = 5;
+const DRIFT_WARNING_PCT = 10;
+
+type Tr = TFunction<['trading', 'common']>;
+
+/** The slot's value, or null when the gateway reported that part as failed. */
+function known<T>(value: T | DownstreamError | undefined): T | null {
+  return value === undefined || isDownstreamError(value) ? null : value;
 }
 
-interface StrategyExposure {
-  readonly strategyId: string;
-  readonly notional: number;
-  readonly pct: number;
-  readonly positionCount: number;
+/** Signed dollars: -$25.50, $100.00. */
+function usd(value: number): string {
+  return `${value < 0 ? '-' : ''}$${fmtPrice(Math.abs(value))}`;
 }
 
-interface PnlRow {
-  readonly strategyId: string;
-  readonly realized: number;
-  readonly unrealized: number;
-  readonly total: number;
+function signedUsd(value: number, className = ''): ReactNode {
+  return <span className={`${value >= 0 ? 'text-green' : 'text-red'} font-mono ${className}`}>{usd(value)}</span>;
 }
 
-interface AllocRow {
-  readonly strategyId: string;
-  readonly allocatedWeight: number;
-  readonly currentWeight: number;
-  readonly maxWeight: number;
-}
-
-function buildAssetExposureCols(t: TFunction<'trading'>): ReadonlyArray<Column<AssetExposure>> {
+function buildAssetCols(t: Tr): ReadonlyArray<Column<AssetRow>> {
   return [
-  { key: 'symbol', header: t('portfolio.colAsset'), sortable: true },
-  {
-    key: 'long',
-    header: t('portfolio.colLong'),
-    align: 'right',
-    render: (row) => <span className="text-green font-mono">${row.long.toLocaleString()}</span>,
-  },
-  {
-    key: 'short',
-    header: t('portfolio.colShort'),
-    align: 'right',
-    render: (row) => (
-      <span className={row.short > 0 ? 'text-red font-mono' : 'font-mono'}>
-        {row.short > 0 ? `$${row.short.toLocaleString()}` : '\u2014'}
-      </span>
-    ),
-  },
-  {
-    key: 'net',
-    header: t('portfolio.colNet'),
-    align: 'right',
-    sortable: true,
-    render: (row) => (
-      <span className={`${row.net >= 0 ? 'text-green' : 'text-red'} font-mono`}>
-        ${row.net.toLocaleString()}
-      </span>
-    ),
-  },
-  {
-    key: 'pct',
-    header: t('portfolio.colPctPortfolio'),
-    align: 'right',
-    render: (row) => <span className="font-mono">{row.pct.toFixed(1)}%</span>,
-  },
-  ];
-}
-
-function buildStrategyExposureCols(t: TFunction<'trading'>): ReadonlyArray<Column<StrategyExposure>> {
-  return [
-  { key: 'strategyId', header: t('cols.strategy'), sortable: true },
-  {
-    key: 'notional',
-    header: t('portfolio.colNotional'),
-    align: 'right',
-    sortable: true,
-    render: (row) => <span className="font-mono">${row.notional.toLocaleString()}</span>,
-  },
-  {
-    key: 'pct',
-    header: t('portfolio.colPctExposure'),
-    align: 'right',
-    render: (row) => <span className="font-mono">{row.pct.toFixed(1)}%</span>,
-  },
-  { key: 'positionCount', header: t('portfolio.colPositions'), align: 'right' },
-  ];
-}
-
-function buildPnlCols(t: TFunction<'trading'>): ReadonlyArray<Column<PnlRow>> {
-  return [
-  { key: 'strategyId', header: t('cols.strategy'), sortable: true },
-  {
-    key: 'realized',
-    header: t('portfolio.colRealized'),
-    align: 'right',
-    render: (row) => (
-      <span className={`${row.realized >= 0 ? 'text-green' : 'text-red'} font-mono`}>
-        ${row.realized.toFixed(2)}
-      </span>
-    ),
-  },
-  {
-    key: 'unrealized',
-    header: t('portfolio.colUnrealized'),
-    align: 'right',
-    render: (row) => (
-      <span className={`${row.unrealized >= 0 ? 'text-green' : 'text-red'} font-mono`}>
-        ${row.unrealized.toFixed(2)}
-      </span>
-    ),
-  },
-  {
-    key: 'total',
-    header: t('portfolio.colTotal'),
-    align: 'right',
-    sortable: true,
-    render: (row) => (
-      <span className={`${row.total >= 0 ? 'text-green' : 'text-red'} font-mono font-semibold`}>
-        ${row.total.toFixed(2)}
-      </span>
-    ),
-  },
-  ];
-}
-
-function buildAllocCols(t: TFunction<'trading'>): ReadonlyArray<Column<AllocRow>> {
-  return [
-  { key: 'strategyId', header: t('cols.strategy') },
-  {
-    key: 'allocatedWeight',
-    header: t('portfolio.colTarget'),
-    align: 'right',
-    render: (row) => <span className="font-mono">{(row.allocatedWeight * 100).toFixed(0)}%</span>,
-  },
-  {
-    key: 'currentWeight',
-    header: t('portfolio.colCurrent'),
-    align: 'right',
-    render: (row) => <span className="font-mono">{(row.currentWeight * 100).toFixed(0)}%</span>,
-  },
-  {
-    key: 'maxWeight',
-    header: t('portfolio.colMax'),
-    align: 'right',
-    render: (row) => <span className="font-mono">{(row.maxWeight * 100).toFixed(0)}%</span>,
-  },
-  {
-    key: 'drift',
-    header: t('portfolio.colDrift'),
-    align: 'right',
-    render: (row) => {
-      const drift = ((row.currentWeight - row.allocatedWeight) / row.allocatedWeight) * 100;
-      return (
-        <span className={`font-mono ${Math.abs(drift) > 10 ? 'text-yellow' : 'text-secondary'}`}>
-          {drift > 0 ? '+' : ''}{drift.toFixed(1)}%
-        </span>
-      );
+    { key: 'symbol', header: t('portfolio.colAsset'), sortable: true },
+    {
+      key: 'netNotional',
+      header: t('portfolio.colNetNotional'),
+      align: 'right',
+      sortable: true,
+      render: (row) => signedUsd(row.netNotional),
     },
-  },
+    {
+      key: 'weightPct',
+      header: t('portfolio.colPctPortfolio'),
+      align: 'right',
+      render: (row) => <span className="font-mono">{fmtPct(row.weightPct, 1)}</span>,
+    },
+    { key: 'strategyCount', header: t('portfolio.colStrategies'), align: 'right' },
   ];
+}
+
+function buildStrategyCols(t: Tr): ReadonlyArray<Column<StrategyExposureRow>> {
+  return [
+    { key: 'strategyId', header: t('cols.strategy'), sortable: true },
+    {
+      key: 'currentWeightPct',
+      header: t('portfolio.colPctPortfolio'),
+      align: 'right',
+      sortable: true,
+      render: (row) => <span className="font-mono">{fmtPct(row.currentWeightPct, 1)}</span>,
+    },
+    { key: 'positionCount', header: t('portfolio.colPositions'), align: 'right' },
+    {
+      key: 'pnlContribution',
+      header: t('portfolio.colPnlContribution'),
+      align: 'right',
+      render: (row) => signedUsd(row.pnlContribution),
+    },
+  ];
+}
+
+function buildPnlCols(t: Tr): ReadonlyArray<Column<PnlRow>> {
+  return [
+    { key: 'strategyId', header: t('cols.strategy'), sortable: true },
+    { key: 'realized', header: t('portfolio.colRealized'), align: 'right', render: (row) => signedUsd(row.realized) },
+    {
+      key: 'unrealized',
+      header: t('portfolio.colUnrealized'),
+      align: 'right',
+      render: (row) => signedUsd(row.unrealized),
+    },
+    {
+      key: 'total',
+      header: t('portfolio.colTotal'),
+      align: 'right',
+      sortable: true,
+      render: (row) => signedUsd(row.total, 'font-semibold'),
+    },
+  ];
+}
+
+function buildAllocCols(t: Tr): ReadonlyArray<Column<AllocationRow>> {
+  const pctCell = (value: number) => <span className="font-mono">{fmtPct(value, 0)}</span>;
+  return [
+    { key: 'strategyId', header: t('cols.strategy') },
+    { key: 'allocatedPct', header: t('portfolio.colTarget'), align: 'right', render: (row) => pctCell(row.allocatedPct) },
+    { key: 'currentPct', header: t('portfolio.colCurrent'), align: 'right', render: (row) => pctCell(row.currentPct) },
+    { key: 'maxPct', header: t('portfolio.colMax'), align: 'right', render: (row) => pctCell(row.maxPct) },
+    {
+      key: 'driftPct',
+      header: t('portfolio.colDrift'),
+      align: 'right',
+      render: (row) =>
+        row.driftPct === null ? (
+          <span className="font-mono text-secondary">{DASH}</span>
+        ) : (
+          <span
+            className={`font-mono ${Math.abs(row.driftPct) > DRIFT_WARNING_PCT ? 'text-yellow' : 'text-secondary'}`}
+          >
+            {fmtPct(row.driftPct, 2, { signed: true })}
+          </span>
+        ),
+    },
+  ];
+}
+
+function TableCard({ title, children }: { readonly title: string; readonly children: ReactNode }) {
+  return (
+    <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+      <div style={{ padding: '16px 16px 0' }}>
+        <span className="text-sm font-semibold text-secondary">{title}</span>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function HistoryCard(props: {
+  readonly title: string;
+  readonly data: ReadonlyArray<{ value: number }>;
+  readonly color: string;
+  readonly emptyText: string;
+}) {
+  return (
+    <div className="card">
+      <span className="text-sm font-semibold text-secondary" style={{ display: 'block', marginBottom: 12 }}>
+        {props.title}
+      </span>
+      {props.data.length > 1 ? (
+        <MiniChart data={props.data} width={420} height={100} color={props.color} />
+      ) : (
+        <p className="text-xs text-secondary">{props.emptyText}</p>
+      )}
+    </div>
+  );
 }
 
 export function PortfolioPage() {
-  const { t } = useTranslation('trading');
-  const assetExposureCols = useMemo(() => buildAssetExposureCols(t), [t]);
-  const strategyExposureCols = useMemo(() => buildStrategyExposureCols(t), [t]);
-  const pnlCols = useMemo(() => buildPnlCols(t), [t]);
-  const allocCols = useMemo(() => buildAllocCols(t), [t]);
-  const snap = mockPortfolioSnapshot;
+  const { t } = useTranslation(['trading', 'common']);
+  const query = useDashboardPortfolio(ENVIRONMENT);
+  const data = query.data;
+  const isLoading = query.isPending;
 
-  const equityData = useMemo(
-    () => mockEquityCurve.map((p) => ({ value: p.equity })),
-    [],
+  const cols = useMemo(
+    () => ({ asset: buildAssetCols(t), strategy: buildStrategyCols(t), pnl: buildPnlCols(t), alloc: buildAllocCols(t) }),
+    [t],
   );
 
-  const drawdownData = useMemo(
-    () => mockEquityCurve.map((p) => ({ value: p.drawdown })),
-    [],
+  const balance = known(data?.balance);
+  const analytics = known(data?.analytics);
+  const positions = known(data?.positions);
+  const allocations = known(data?.allocations);
+  const snapshots = known(data?.snapshots);
+
+  const view = useMemo(
+    () => ({
+      assets: analytics ? assetRows(analytics) : [],
+      strategies: analytics ? strategyExposureRows(analytics) : [],
+      pnl: positions ? pnlByStrategy(positions) : [],
+      allocations: allocations ? allocationRows(allocations) : [],
+      equity: snapshots ? equitySeries(snapshots) : [],
+      drawdown: snapshots ? drawdownSeries(snapshots) : [],
+    }),
+    [analytics, positions, allocations, snapshots],
   );
+
+  const unavailable = t('common:overview.unavailable');
+  const emptyOr = (part: unknown) => (data !== undefined && part === null ? unavailable : undefined);
+  const drawdown = balance ? drawdownPct(balance) : null;
+  const hhi = analytics?.concentration_hhi ?? null;
 
   return (
     <div className="page-grid">
       <SectionHeader title={t('portfolio.title')} subtitle={t('portfolio.subtitle')} />
 
+      {query.isError && (
+        <p className="text-xs" style={{ color: 'var(--color-red)' }} role="alert">
+          {query.error.message}
+        </p>
+      )}
+
       <div className="kpi-row">
-        <MetricCard label={t('kpi.totalEquity')} value={snap.totalEquity.toLocaleString('en-US')} prefix="$" />
-        <MetricCard label={t('kpi.availableBalance')} value={snap.availableBalance.toLocaleString('en-US')} prefix="$" />
-        <MetricCard label={t('kpi.marginUsed')} value={snap.marginUsed.toLocaleString('en-US')} prefix="$" />
+        <MetricCard
+          label={t('kpi.totalEquity')}
+          value={balance ? fmtPrice(balance.total_equity) : DASH}
+          prefix={balance ? '$' : undefined}
+          loading={isLoading}
+        />
+        <MetricCard
+          label={t('kpi.availableBalance')}
+          value={balance ? fmtPrice(balance.available_balance) : DASH}
+          prefix={balance ? '$' : undefined}
+          loading={isLoading}
+        />
+        <MetricCard
+          label={t('kpi.marginUsed')}
+          value={balance ? fmtPrice(balance.margin_used) : DASH}
+          prefix={balance ? '$' : undefined}
+          loading={isLoading}
+        />
         <MetricCard
           label={t('portfolio.concentration')}
-          value={snap.concentrationHhi.toFixed(2)}
-          variant={snap.concentrationHhi > 0.35 ? 'warning' : 'default'}
+          value={hhi === null ? DASH : hhi.toFixed(2)}
+          variant={hhi !== null && hhi > HHI_WARNING ? 'warning' : 'default'}
+          loading={isLoading}
         />
         <MetricCard
           label={t('portfolio.drawdown')}
-          value={snap.drawdownFromPeak.toFixed(2)}
-          suffix="%"
-          variant={snap.drawdownFromPeak > 5 ? 'danger' : 'default'}
+          value={drawdown === null ? DASH : drawdown.toFixed(2)}
+          suffix={drawdown === null ? undefined : '%'}
+          variant={drawdown !== null && drawdown > DRAWDOWN_DANGER_PCT ? 'danger' : 'default'}
+          loading={isLoading}
         />
       </div>
 
       <div className="section-grid section-grid--2">
-        <div className="card">
-          <span className="text-sm font-semibold text-secondary" style={{ display: 'block', marginBottom: 12 }}>
-            {t('portfolio.equity24h')}
-          </span>
-          <MiniChart data={equityData} width={420} height={100} color="var(--color-primary)" />
-        </div>
-        <div className="card">
-          <span className="text-sm font-semibold text-secondary" style={{ display: 'block', marginBottom: 12 }}>
-            {t('portfolio.drawdown24h')}
-          </span>
-          <MiniChart data={drawdownData} width={420} height={100} color="var(--color-red)" />
-        </div>
+        <HistoryCard
+          title={t('portfolio.equityHistory')}
+          data={view.equity}
+          color="var(--color-primary)"
+          emptyText={t('common:overview.noEquityHistory')}
+        />
+        <HistoryCard
+          title={t('portfolio.drawdownHistory')}
+          data={view.drawdown}
+          color="var(--color-red)"
+          emptyText={t('common:overview.noEquityHistory')}
+        />
       </div>
 
       <div className="section-grid section-grid--2">
-        <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-          <div style={{ padding: '16px 16px 0' }}>
-            <span className="text-sm font-semibold text-secondary">{t('portfolio.exposureByAsset')}</span>
-          </div>
+        <TableCard title={t('portfolio.exposureByAsset')}>
           <DataTable
-            columns={assetExposureCols}
-            data={mockExposure.byAsset}
+            columns={cols.asset}
+            data={view.assets}
             keyExtractor={(r) => r.symbol}
+            loading={isLoading}
+            emptyMessage={emptyOr(analytics)}
             compact
           />
-        </div>
-        <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-          <div style={{ padding: '16px 16px 0' }}>
-            <span className="text-sm font-semibold text-secondary">{t('portfolio.exposureByStrategy')}</span>
-          </div>
+        </TableCard>
+        <TableCard title={t('portfolio.exposureByStrategy')}>
           <DataTable
-            columns={strategyExposureCols}
-            data={mockExposure.byStrategy}
+            columns={cols.strategy}
+            data={view.strategies}
             keyExtractor={(r) => r.strategyId}
+            loading={isLoading}
+            emptyMessage={emptyOr(analytics)}
             compact
           />
-        </div>
+        </TableCard>
       </div>
 
       <div className="section-grid section-grid--2">
-        <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-          <div style={{ padding: '16px 16px 0' }}>
-            <span className="text-sm font-semibold text-secondary">{t('portfolio.pnlAttribution')}</span>
-          </div>
+        <TableCard title={t('portfolio.pnlAttribution')}>
           <DataTable
-            columns={pnlCols}
-            data={mockPnlAttribution.byStrategy}
+            columns={cols.pnl}
+            data={view.pnl}
             keyExtractor={(r) => r.strategyId}
+            loading={isLoading}
+            emptyMessage={emptyOr(positions)}
             compact
           />
-        </div>
-        <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-          <div style={{ padding: '16px 16px 0' }}>
-            <span className="text-sm font-semibold text-secondary">{t('portfolio.capitalAllocation')}</span>
-          </div>
+        </TableCard>
+        <TableCard title={t('portfolio.capitalAllocation')}>
           <DataTable
-            columns={allocCols}
-            data={mockAllocations}
+            columns={cols.alloc}
+            data={view.allocations}
             keyExtractor={(r) => r.strategyId}
+            loading={isLoading}
+            emptyMessage={emptyOr(allocations)}
             compact
           />
-        </div>
+        </TableCard>
       </div>
     </div>
   );

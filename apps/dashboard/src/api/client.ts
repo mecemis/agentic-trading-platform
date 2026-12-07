@@ -1,11 +1,11 @@
 import type { SystemHealth } from '@/types/overview';
+import type { DashboardPortfolio } from '@/types/portfolio';
 import type {
   AdminActionResponse,
   DashboardOverview,
   PlatformStatusResponse,
 } from '@/types/settings';
 import type {
-  PortfolioSnapshot,
   Position,
   Order,
   Strategy,
@@ -15,10 +15,6 @@ import type {
   Alert,
   Incident,
   AuditEntry,
-  AllocationState,
-  ExposureBreakdown,
-  PnlAttribution,
-  EquityCurvePoint,
   BacktestResult,
 } from '@/types';
 
@@ -64,15 +60,10 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 
 export const api = {
   // Portfolio
-  getPortfolioSnapshot: () => request<PortfolioSnapshot>("/portfolio/snapshot"),
   getPositions: (env?: string) => {
     const qs = env ? `?environment=${env}` : "";
     return request<readonly Position[]>(`/portfolio/positions${qs}`);
   },
-  getExposure: () => request<ExposureBreakdown>("/portfolio/exposure"),
-  getAllocations: () => request<readonly AllocationState[]>("/portfolio/allocations"),
-  getEquityCurve: () => request<readonly EquityCurvePoint[]>("/portfolio/equity-curve"),
-  getPnlAttribution: () => request<PnlAttribution>("/portfolio/pnl-attribution"),
 
   // Strategies
   getStrategies: () => request<readonly Strategy[]>("/strategies"),
@@ -142,6 +133,8 @@ export const api = {
   // Settings page — live trading guards + platform status (audited admin actions)
   getDashboardOverview: (environment: string) =>
     request<DashboardOverview>(`/dashboard/overview?environment=${encodeURIComponent(environment)}`),
+  getDashboardPortfolio: (environment: string) =>
+    request<DashboardPortfolio>(`/dashboard/portfolio?environment=${encodeURIComponent(environment)}`),
   getPlatformStatus: () => request<PlatformStatusResponse>("/admin/status"),
   setMaintenanceMode: (active: boolean, environment: string) =>
     request<AdminActionResponse>("/admin/maintenance", {

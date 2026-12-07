@@ -23,3 +23,12 @@ export function useSystemHealth() {
     refetchInterval: OVERVIEW_POLL_MS,
   });
 }
+
+/** Portfolio page data, on the same cadence as the overview. */
+export function useDashboardPortfolio(environment: string) {
+  return useQuery({
+    queryKey: ['dashboard-portfolio', environment],
+    queryFn: () => api.getDashboardPortfolio(environment),
+    refetchInterval: OVERVIEW_POLL_MS,
+  });
+}
