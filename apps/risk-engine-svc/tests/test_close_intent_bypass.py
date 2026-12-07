@@ -38,6 +38,7 @@ class _State:
     open_position_count: int = 0
     gross_exposure: float = 0.0
     net_exposure: float = 0.0
+    global_risk_multiplier: float = 1.0
 
 
 def _open_request(direction: str = "long", notional: float = 100.0) -> RiskRequest:

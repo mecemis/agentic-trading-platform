@@ -46,6 +46,18 @@ if TYPE_CHECKING:
 logger = get_logger(__name__)
 
 
+def effective_config(config: RiskEngineSettings, state: RiskState) -> RiskEngineSettings:
+    """The settings the checks apply for this state.
+
+    The operator's multiplier (``PUT /multiplier``, stored on the risk state)
+    compounds with the static ``global_risk_multiplier`` setting, so a static
+    tightening survives a neutral operator multiplier and vice versa. Returns
+    a copy; the base settings are never mutated.
+    """
+    multiplier = config.global_risk_multiplier * float(state.global_risk_multiplier)
+    return config.model_copy(update={"global_risk_multiplier": multiplier})
+
+
 class RiskEngine:
     """Deterministic risk evaluation engine.
 
@@ -97,7 +109,8 @@ class RiskEngine:
 
         try:
             # --- Tier 1: Per-intent checks ---
-            tier1_results = self._run_tier1(request, state, exchange_health)
+            config = effective_config(self._config, state)
+            tier1_results = self._run_tier1(request, state, config, exchange_health)
 
             for result in tier1_results:
                 if result.passed:
@@ -107,7 +120,7 @@ class RiskEngine:
 
             # --- Tier 2: Portfolio composition (only if all Tier 1 passed) ---
             if not checks_failed:
-                tier2_results = self._run_tier2(request, state)
+                tier2_results = self._run_tier2(request, state, config)
                 for result in tier2_results:
                     if result.passed:
                         checks_passed.append(result)
@@ -171,6 +184,7 @@ class RiskEngine:
         self,
         request: RiskRequest,
         state: RiskState,
+        config: RiskEngineSettings,
         exchange_health: str,
     ) -> list[RiskCheckResult]:
         """Execute all Tier 1 per-intent risk checks.
@@ -190,7 +204,7 @@ class RiskEngine:
         results: list[RiskCheckResult] = [
             check_kill_switch(request, state),
             check_maintenance_mode(request, state),
-            check_stale_data(request, self._config),
+            check_stale_data(request, config),
             check_exchange_health(exchange_health),
         ]
         if not is_close_intent(request.direction):
@@ -198,14 +212,14 @@ class RiskEngine:
             results.extend(
                 [
                     check_disabled_symbol(request, state),
-                    check_max_notional(request, self._config),
-                    check_max_position_size(request, self._config),
-                    check_max_daily_loss(state, self._config),
-                    check_max_drawdown(state, self._config),
-                    check_max_concurrent_positions(state, self._config),
-                    check_per_intent_leverage(request, self._config),
-                    check_portfolio_aggregate_leverage(state, request, self._config),
-                    check_drawdown_conditional_leverage(state, request, self._config),
+                    check_max_notional(request, config),
+                    check_max_position_size(request, config),
+                    check_max_daily_loss(state, config),
+                    check_max_drawdown(state, config),
+                    check_max_concurrent_positions(state, config),
+                    check_per_intent_leverage(request, config),
+                    check_portfolio_aggregate_leverage(state, request, config),
+                    check_drawdown_conditional_leverage(state, request, config),
                 ]
             )
         return results
@@ -214,6 +228,7 @@ class RiskEngine:
         self,
         request: RiskRequest,
         state: RiskState,
+        config: RiskEngineSettings,
     ) -> list[RiskCheckResult]:
         """Execute all Tier 2 portfolio composition checks.
 
@@ -224,8 +239,8 @@ class RiskEngine:
         if is_close_intent(request.direction):
             return []
         return [
-            check_gross_exposure(state, request, self._config),
-            check_net_exposure(state, request, self._config),
+            check_gross_exposure(state, request, config),
+            check_net_exposure(state, request, config),
         ]
 
     def _update_utilization_metrics(self, state: RiskState) -> None:

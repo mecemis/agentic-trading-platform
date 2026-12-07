@@ -28,6 +28,7 @@ class _State:
     kill_switch_reason: str | None = None
     maintenance_mode: bool = False
     disabled_symbols: list[str] | None = None
+    global_risk_multiplier: float = 1.0
 
 
 def _req(direction: str) -> RiskRequest:
