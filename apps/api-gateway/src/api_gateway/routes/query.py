@@ -46,8 +46,12 @@ def _get_client() -> httpx.AsyncClient:
     return _http_client
 
 
-async def _safe_get(url: str, *, timeout: float = 5.0) -> dict[str, Any]:
-    """GET from a downstream service, returning an error dict on failure."""
+async def _safe_get(url: str, *, timeout: float = 5.0) -> Any:
+    """GET from a downstream service, returning an error dict on failure.
+
+    The parsed JSON is passed through as-is: an object or, for list
+    endpoints (positions, snapshots, strategies), an array.
+    """
     client = _get_client()
     try:
         resp = await client.get(url, timeout=timeout)

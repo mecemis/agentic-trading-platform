@@ -174,8 +174,8 @@ async def _forward_request(
     *,
     json_body: dict[str, Any] | None = None,
     params: dict[str, Any] | None = None,
-) -> dict[str, Any]:
-    """Forward a request to a downstream service and return parsed JSON."""
+) -> Any:
+    """Forward a request to a downstream service and return its parsed JSON (object or array)."""
     client = _get_client()
     try:
         response = await client.request(
@@ -744,7 +744,7 @@ async def get_platform_status() -> AdminActionResponse:
     summary="Get LLM research control state",
     description="Current on/off + model of the advisory research service, plus the allow-list.",
 )
-async def get_research_control() -> dict[str, Any]:
+async def get_research_control() -> Any:
     """Proxy the research service's current control state to the dashboard."""
     return await _forward_request("GET", f"{_urls.llm_research}/control")
 
@@ -754,7 +754,7 @@ async def get_research_control() -> dict[str, Any]:
     summary="Set LLM research control (on/off + model)",
     description="Enable/disable the advisory research service or switch its model (allow-listed).",
 )
-async def set_research_control(body: ResearchControlRequest) -> dict[str, Any]:
+async def set_research_control(body: ResearchControlRequest) -> Any:
     """Proxy a control update to the research service + audit it."""
     payload = body.model_dump(exclude_none=True)
     result = await _forward_request(

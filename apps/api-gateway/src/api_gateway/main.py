@@ -7,11 +7,12 @@ data for dashboard views, and publishes audit events for all admin actions.
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from platform_security import InMemoryRateLimiter, RateLimitExceeded
 
 from api_gateway.config import ApiGatewaySettings
@@ -56,7 +57,7 @@ logger = get_logger(__name__)
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Service startup and shutdown.
 
     Initializes:
@@ -133,7 +134,7 @@ def create_app() -> FastAPI:
     )
 
     @app.middleware("http")
-    async def rate_limit_and_metrics(request: Request, call_next):
+    async def rate_limit_and_metrics(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
         # Skip limiter for health/readiness probes — they must never fail.
         path = request.url.path
         if path in {"/health", "/ready", "/startup", "/metrics"}:
