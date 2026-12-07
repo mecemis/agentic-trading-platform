@@ -18,9 +18,6 @@ export type RiskVerdict = 'approved' | 'rejected' | 'modified';
 export type ExchangeHealthStatus = 'healthy' | 'degraded' | 'down' | 'unknown';
 
 // Alert/Incident
-export type AlertSeverity = 'critical' | 'high' | 'medium' | 'low' | 'info';
-export type AlertStatus = 'active' | 'acknowledged' | 'resolved' | 'muted';
-export type IncidentStatus = 'open' | 'investigating' | 'mitigating' | 'resolved' | 'postmortem';
 
 // Service health
 export type ServiceStatus = 'healthy' | 'degraded' | 'down' | 'unknown';
@@ -141,37 +138,6 @@ export interface ServiceHealth {
   lastCheckedAt: string;
   version: string;
   uptime: string;
-}
-
-export interface Alert {
-  id: string;
-  severity: AlertSeverity;
-  status: AlertStatus;
-  title: string;
-  message: string;
-  source: string;
-  createdAt: string;
-  acknowledgedAt: string | null;
-  acknowledgedBy: string | null;
-  resolvedAt: string | null;
-}
-
-export interface Incident {
-  id: string;
-  title: string;
-  status: IncidentStatus;
-  severity: AlertSeverity;
-  description: string;
-  timeline: IncidentEvent[];
-  createdAt: string;
-  resolvedAt: string | null;
-}
-
-export interface IncidentEvent {
-  timestamp: string;
-  actor: string;
-  action: string;
-  detail: string;
 }
 
 export interface AuditEntry {

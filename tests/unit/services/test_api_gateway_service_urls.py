@@ -34,6 +34,7 @@ _FIELD_TO_PROCESS = {
     "backtest_engine": "backtest-engine-svc",
     "llm_research": "llm-research-svc",
     "audit": "audit-svc",
+    "notification": "notification-svc",
 }
 
 #: ``  "evaluation-svc|evaluation_svc.main:app|8009|0"``

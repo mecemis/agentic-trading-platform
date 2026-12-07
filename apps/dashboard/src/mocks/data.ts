@@ -3,8 +3,6 @@ import type {
   Order,
   RiskState,
   ServiceHealth,
-  Alert,
-  Incident,
   AuditEntry,
   BacktestResult,
 } from '../types';
@@ -350,82 +348,6 @@ export const mockServiceHealth: readonly ServiceHealth[] = [
   { name: 'audit-logger', status: 'healthy', port: 3007, latencyMs: 10, lastCheckedAt: isoAgo(1), version: '1.2.1', uptime: '14d 6h 23m' },
   { name: 'backtest-runner', status: 'healthy', port: 3008, latencyMs: 35, lastCheckedAt: isoAgo(1), version: '1.4.0', uptime: '14d 6h 23m' },
   { name: 'websocket-hub', status: 'healthy', port: 3009, latencyMs: 4, lastCheckedAt: isoAgo(1), version: '1.1.2', uptime: '14d 6h 23m' },
-];
-
-// ---------------------------------------------------------------------------
-// Alerts
-// ---------------------------------------------------------------------------
-
-export const mockAlerts: readonly Alert[] = [
-  {
-    id: 'alert-001',
-    severity: 'high',
-    status: 'active',
-    title: 'Alerting service response time elevated',
-    message: 'alerting-service p95 latency exceeded 200ms threshold (current: 245ms). Service may have degraded connectivity to notification providers.',
-    source: 'monitoring',
-    createdAt: isoAgo(35),
-    acknowledgedAt: null,
-    acknowledgedBy: null,
-    resolvedAt: null,
-  },
-  {
-    id: 'alert-002',
-    severity: 'medium',
-    status: 'acknowledged',
-    title: 'BTC funding rate anomaly detected',
-    message: 'BTC perpetual funding rate spiked to 0.08% (3-sigma deviation from 30d mean). Consider reducing long exposure.',
-    source: 'risk-manager',
-    createdAt: isoAgo(120),
-    acknowledgedAt: isoAgo(110),
-    acknowledgedBy: 'operator-1',
-    resolvedAt: null,
-  },
-  {
-    id: 'alert-003',
-    severity: 'low',
-    status: 'resolved',
-    title: 'Backtest queue depth above normal',
-    message: 'Backtest runner queue depth reached 12 jobs (threshold: 10). Queue has since cleared.',
-    source: 'backtest-runner',
-    createdAt: isoAgo(360),
-    acknowledgedAt: isoAgo(350),
-    acknowledgedBy: 'operator-1',
-    resolvedAt: isoAgo(300),
-  },
-  {
-    id: 'alert-004',
-    severity: 'critical',
-    status: 'resolved',
-    title: 'Order executor connection lost to exchange',
-    message: 'Lost WebSocket connection to Binance futures API. Reconnection succeeded after 4 retries (total downtime: 18s).',
-    source: 'order-executor',
-    createdAt: isoAgo(1440),
-    acknowledgedAt: isoAgo(1438),
-    acknowledgedBy: 'system',
-    resolvedAt: isoAgo(1435),
-  },
-];
-
-// ---------------------------------------------------------------------------
-// Incidents
-// ---------------------------------------------------------------------------
-
-export const mockIncidents: readonly Incident[] = [
-  {
-    id: 'inc-001',
-    title: 'Alerting service degraded performance',
-    status: 'investigating',
-    severity: 'high',
-    description: 'The alerting service is experiencing elevated response times, impacting notification delivery. Investigating root cause related to upstream notification provider.',
-    timeline: [
-      { timestamp: isoAgo(35), actor: 'monitoring', action: 'detected', detail: 'P95 latency exceeded 200ms threshold' },
-      { timestamp: isoAgo(30), actor: 'operator-1', action: 'acknowledged', detail: 'Investigating alerting-service pod logs' },
-      { timestamp: isoAgo(20), actor: 'operator-1', action: 'update', detail: 'Root cause appears to be upstream Slack webhook rate limiting. Evaluating fallback to email delivery.' },
-    ],
-    createdAt: isoAgo(35),
-    resolvedAt: null,
-  },
 ];
 
 // ---------------------------------------------------------------------------

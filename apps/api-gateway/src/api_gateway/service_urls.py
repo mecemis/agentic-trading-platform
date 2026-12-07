@@ -35,3 +35,4 @@ class ServiceURLs(BaseSettings):
     backtest_engine: str = "http://localhost:8013"
     llm_research: str = "http://localhost:8020"
     audit: str = "http://localhost:8014"
+    notification: str = "http://localhost:8019"

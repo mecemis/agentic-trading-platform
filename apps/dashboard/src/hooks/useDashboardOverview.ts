@@ -50,3 +50,12 @@ export function useDashboardStrategies(environment: string) {
     refetchInterval: OVERVIEW_POLL_MS,
   });
 }
+
+/** Alerts page feed, on the same cadence as the overview. */
+export function useDashboardNotifications() {
+  return useQuery({
+    queryKey: ['dashboard-notifications'],
+    queryFn: () => api.getDashboardNotifications(),
+    refetchInterval: OVERVIEW_POLL_MS,
+  });
+}

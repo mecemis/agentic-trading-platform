@@ -2,6 +2,7 @@ import type { SystemHealth } from '@/types/overview';
 import type { DashboardPortfolio } from '@/types/portfolio';
 import type { DashboardRisk } from '@/types/risk';
 import type { DashboardStrategies } from '@/types/strategies';
+import type { DashboardNotifications } from '@/types/notifications';
 import type {
   AdminActionResponse,
   DashboardOverview,
@@ -12,8 +13,6 @@ import type {
   Order,
   Strategy,
   ServiceHealth,
-  Alert,
-  Incident,
   AuditEntry,
   BacktestResult,
 } from '@/types';
@@ -79,11 +78,6 @@ export const api = {
   // Services / Health
   getServiceHealth: () => request<readonly ServiceHealth[]>("/health/services"),
 
-  // Alerts & Incidents
-  getAlerts: () => request<readonly Alert[]>("/alerts"),
-  acknowledgeAlert: (id: string) =>
-    request<void>(`/alerts/${id}/acknowledge`, { method: "POST" }),
-  getIncidents: () => request<readonly Incident[]>("/incidents"),
 
   // Audit
   getAuditLog: (params?: Record<string, string>) => {
@@ -129,6 +123,7 @@ export const api = {
     request<DashboardOverview>(`/dashboard/overview?environment=${encodeURIComponent(environment)}`),
   getDashboardPortfolio: (environment: string) =>
     request<DashboardPortfolio>(`/dashboard/portfolio?environment=${encodeURIComponent(environment)}`),
+  getDashboardNotifications: () => request<DashboardNotifications>('/dashboard/notifications'),
   getDashboardStrategies: (environment: string) =>
     request<DashboardStrategies>(`/dashboard/strategies?environment=${encodeURIComponent(environment)}`),
   getDashboardRisk: (environment: string) =>

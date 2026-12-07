@@ -12,9 +12,11 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI
+from platform_security import JWTSettings
 
 from notification_svc.config import NotificationSettings
 from notification_svc.event_consumer import EventConsumer
+from notification_svc.feed_routes import build_feed_router
 from notification_svc.routes import router as alerts_router
 from platform_config import get_clock
 from platform_config.service import service_lifespan
@@ -46,7 +48,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             app.state.event_consumer = None
 
 
-def create_app(settings: NotificationSettings | None = None) -> FastAPI:
+def create_app(settings: NotificationSettings | None = None, jwt_settings: JWTSettings | None = None) -> FastAPI:
     """Create the FastAPI application with standard hardening."""
     cfg = settings or NotificationSettings()
 
@@ -69,6 +71,7 @@ def create_app(settings: NotificationSettings | None = None) -> FastAPI:
     app.state.settings = cfg
     app.state.event_consumer = None
     app.include_router(alerts_router)
+    app.include_router(build_feed_router(jwt_settings=jwt_settings or JWTSettings(), auth_required=cfg.auth_required))
 
     @app.get("/status")
     async def status() -> dict[str, Any]:

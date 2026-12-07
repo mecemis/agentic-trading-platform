@@ -155,6 +155,31 @@ async def dashboard_portfolio(
 
 
 # ---------------------------------------------------------------------------
+# Dashboard notifications
+# ---------------------------------------------------------------------------
+
+# Most recent notifications shown on the alerts page.
+_NOTIFICATION_LIMIT = 200
+
+
+@router.get(
+    "/api/v1/dashboard/notifications",
+    summary="Operator notifications",
+    description=(
+        "Relays notification-svc's feed (Alertmanager alerts and operator "
+        "events such as kill switch, promotions and admin actions), newest "
+        "first, for the dashboard alerts page."
+    ),
+)
+async def dashboard_notifications() -> dict[str, Any]:
+    """Read the notification feed; a failing read becomes an error slot."""
+    notifications = await _safe_get(
+        f"{_urls.notification}/api/v1/notifications?{urlencode({'limit': _NOTIFICATION_LIMIT})}"
+    )
+    return {"timestamp": get_clock().now().isoformat(), "notifications": notifications}
+
+
+# ---------------------------------------------------------------------------
 # Dashboard strategies
 # ---------------------------------------------------------------------------
 
