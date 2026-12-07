@@ -115,11 +115,9 @@
     "utilizationTitle": "Risk Utilization vs Limits",
     "evaluationsTitle": "Recent Risk Evaluations",
     "disabledSymbols": "Disabled Symbols",
-    "metricGrossExposure": "Gross Exposure",
     "metricDailyLoss": "Daily P&L Loss",
     "metricDrawdown": "Drawdown",
     "metricOpenPositions": "Open Positions",
-    "metricConcentration": "Concentration (HHI)",
     "colMetric": "Metric",
     "colCurrent": "Current",
     "colLimit": "Limit",
@@ -129,7 +127,9 @@
     "colDirection": "Direction",
     "colVerdict": "Verdict",
     "colPassed": "Passed",
-    "colFailed": "Failed",
-    "colTrace": "Trace"
+    "colTrace": "Trace",
+    "noEvaluations": "No risk decisions recorded yet",
+    "colFailedChecks": "Failed checks",
+    "limitsHint": "Thresholds as the risk gate applies them now, operator multiplier included."
   }
 }

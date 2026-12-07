@@ -38,6 +38,13 @@ export function fmtPrice(value: Numeric, digits = 2): string {
   return v.toLocaleString(NUM_LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
+/** Dollars with the sign in front: -$25.50, $100.00. */
+export function fmtUsd(value: Numeric, digits = 2): string {
+  const v = num(value);
+  if (v === null) return DASH;
+  return `${v < 0 ? "-" : ""}$${fmtPrice(Math.abs(v), digits)}`;
+}
+
 /** Fraction digits actually used by a number, including exponential form.
  *
  * JS switches to exponential notation below 1e-6, so `String(1e-7)` is "1e-7"

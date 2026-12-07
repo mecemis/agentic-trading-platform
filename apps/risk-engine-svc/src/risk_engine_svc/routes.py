@@ -38,6 +38,12 @@ from platform_events.subjects import Subjects
 from platform_observability import get_logger
 from platform_observability.metrics import risk_check_duration
 from platform_risk.contracts import RiskRequest, RiskResponse
+from risk_engine_svc.checks import (
+    check_max_concurrent_positions,
+    check_max_daily_loss,
+    check_max_drawdown,
+)
+from risk_engine_svc.engine import effective_config
 
 logger = get_logger(__name__)
 
@@ -240,6 +246,7 @@ def build_router(
     Scope map:
         * /evaluate          — NO AUTH (internal service-to-service hot path)
         * /state             — READ_STRATEGIES
+        * /limits            — READ_STRATEGIES
         * /kill-switch       — ACTIVATE_KILL_SWITCH
         * /maintenance       — OVERRIDE_RISK
         * /multiplier        — OVERRIDE_RISK
@@ -371,6 +378,33 @@ def build_router(
             "global_risk_multiplier": state.global_risk_multiplier,
             "disabled_symbols": state.disabled_symbols or [],
             "updated_at": (state.updated_at.isoformat() if state.updated_at else None),
+        }
+
+    @router.get(
+        "/limits",
+        summary="Thresholds the gate applies now",
+        description=(
+            "Runs the state-level checks (daily loss, drawdown, open positions) "
+            "with the effective settings, operator multiplier included, so the "
+            "reported thresholds are exactly the ones the gate enforces."
+        ),
+    )
+    async def get_risk_limits(
+        http_request: Request,
+        environment: str = "paper",
+        _principal: AuthenticatedPrincipal | None = read_guard,
+    ) -> dict[str, Any]:
+        state = await _get_state_manager(http_request).get_state(environment)
+        config = effective_config(_get_risk_settings(http_request), state)
+        checks = [
+            check_max_daily_loss(state, config),
+            check_max_drawdown(state, config),
+            check_max_concurrent_positions(state, config),
+        ]
+        return {
+            "environment": environment,
+            "global_risk_multiplier": config.global_risk_multiplier,
+            "checks": [c.model_dump(mode="json") for c in checks],
         }
 
     # -----------------------------------------------------------------

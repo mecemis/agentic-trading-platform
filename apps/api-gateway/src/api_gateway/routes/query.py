@@ -155,6 +155,46 @@ async def dashboard_portfolio(
 
 
 # ---------------------------------------------------------------------------
+# Dashboard risk
+# ---------------------------------------------------------------------------
+
+# Recent risk decisions shown on the risk page.
+_RISK_EVALUATION_LIMIT = 50
+_RISK_EVALUATION_EVENT = "risk.evaluation.completed"
+
+
+@router.get(
+    "/api/v1/dashboard/risk",
+    summary="Aggregated risk view",
+    description=(
+        "Combines the live risk state, the thresholds the gate applies now "
+        "(risk-engine /limits) and recent risk decisions from the audit log "
+        "for the dashboard risk page."
+    ),
+)
+async def dashboard_risk(
+    environment: TradingEnvironment = Query(default=TradingEnvironment.PAPER, description="Trading environment"),
+) -> dict[str, Any]:
+    """Aggregate risk-engine and audit reads; a failing part becomes an error slot."""
+    env = {"environment": environment.value}
+    evaluations_query = {**env, "event_type": _RISK_EVALUATION_EVENT, "limit": _RISK_EVALUATION_LIMIT}
+
+    state, limits, evaluations = await asyncio.gather(
+        _safe_get(f"{_urls.risk_engine}/api/v1/risk/state?{urlencode(env)}"),
+        _safe_get(f"{_urls.risk_engine}/api/v1/risk/limits?{urlencode(env)}"),
+        _safe_get(f"{_urls.audit}/api/v1/audit/events?{urlencode(evaluations_query)}"),
+    )
+
+    return {
+        "timestamp": get_clock().now().isoformat(),
+        "environment": environment.value,
+        "state": state,
+        "limits": limits,
+        "evaluations": evaluations,
+    }
+
+
+# ---------------------------------------------------------------------------
 # Signal chain
 # ---------------------------------------------------------------------------
 

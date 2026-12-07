@@ -32,3 +32,12 @@ export function useDashboardPortfolio(environment: string) {
     refetchInterval: OVERVIEW_POLL_MS,
   });
 }
+
+/** Risk page data, on the same cadence as the overview. */
+export function useDashboardRisk(environment: string) {
+  return useQuery({
+    queryKey: ['dashboard-risk', environment],
+    queryFn: () => api.getDashboardRisk(environment),
+    refetchInterval: OVERVIEW_POLL_MS,
+  });
+}

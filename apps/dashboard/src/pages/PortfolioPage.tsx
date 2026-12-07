@@ -16,7 +16,7 @@ import {
   strategyExposureRows,
 } from '@/lib/portfolio';
 import type { AllocationRow, AssetRow, PnlRow, StrategyExposureRow } from '@/lib/portfolio';
-import { fmtPct, fmtPrice } from '@/lib/format';
+import { fmtPct, fmtPrice, fmtUsd } from '@/lib/format';
 
 // The platform is paper-only; the portfolio page reads the paper book.
 const ENVIRONMENT = 'paper';
@@ -32,13 +32,8 @@ function known<T>(value: T | DownstreamError | undefined): T | null {
   return value === undefined || isDownstreamError(value) ? null : value;
 }
 
-/** Signed dollars: -$25.50, $100.00. */
-function usd(value: number): string {
-  return `${value < 0 ? '-' : ''}$${fmtPrice(Math.abs(value))}`;
-}
-
 function signedUsd(value: number, className = ''): ReactNode {
-  return <span className={`${value >= 0 ? 'text-green' : 'text-red'} font-mono ${className}`}>{usd(value)}</span>;
+  return <span className={`${value >= 0 ? 'text-green' : 'text-red'} font-mono ${className}`}>{fmtUsd(value)}</span>;
 }
 
 function buildAssetCols(t: Tr): ReadonlyArray<Column<AssetRow>> {

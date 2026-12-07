@@ -115,11 +115,9 @@
     "utilizationTitle": "Risk Kullanımı / Limitler",
     "evaluationsTitle": "Son Risk Değerlendirmeleri",
     "disabledSymbols": "Devre Dışı Semboller",
-    "metricGrossExposure": "Brüt Maruziyet",
     "metricDailyLoss": "Günlük K/Z Zararı",
     "metricDrawdown": "Drawdown",
     "metricOpenPositions": "Açık Pozisyonlar",
-    "metricConcentration": "Yoğunlaşma (HHI)",
     "colMetric": "Metrik",
     "colCurrent": "Mevcut",
     "colLimit": "Limit",
@@ -129,7 +127,9 @@
     "colDirection": "Yön",
     "colVerdict": "Karar",
     "colPassed": "Geçen",
-    "colFailed": "Kalan",
-    "colTrace": "Trace"
+    "colTrace": "Trace",
+    "noEvaluations": "Henüz kayıtlı risk kararı yok",
+    "colFailedChecks": "Başarısız kontroller",
+    "limitsHint": "Eşikler, risk kapısının şu an uyguladığı haliyle (operatör çarpanı dahil)."
   }
 }

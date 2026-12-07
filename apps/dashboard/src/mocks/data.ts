@@ -1,18 +1,13 @@
 import type {
-  PortfolioSnapshot,
   Position,
   Order,
   Strategy,
   RiskState,
-  RiskEvaluation,
   ServiceHealth,
   Alert,
   Incident,
   AuditEntry,
-  AllocationState,
-  ExposureBreakdown,
   PnlAttribution,
-  EquityCurvePoint,
   BacktestResult,
 } from '../types';
 
@@ -31,21 +26,6 @@ function isoDate(daysAgo: number): string {
 // ---------------------------------------------------------------------------
 // Portfolio Snapshot
 // ---------------------------------------------------------------------------
-
-export const mockPortfolioSnapshot: PortfolioSnapshot = {
-  totalEquity: 102_347.82,
-  availableBalance: 61_520.14,
-  marginUsed: 40_827.68,
-  unrealizedPnl: 1_283.46,
-  realizedPnlToday: 874.19,
-  peakEquity: 104_112.00,
-  grossExposure: 78_640.30,
-  netExposure: 34_218.55,
-  concentrationHhi: 0.28,
-  activePositions: 6,
-  activeStrategies: 3,
-  drawdownFromPeak: 1.69,
-};
 
 // ---------------------------------------------------------------------------
 // Positions
@@ -452,75 +432,6 @@ export const mockRiskState: RiskState = {
 // Risk Evaluations
 // ---------------------------------------------------------------------------
 
-export const mockRecentRiskEvaluations: readonly RiskEvaluation[] = [
-  {
-    verdict: 'approved',
-    checksPassed: [
-      { checkName: 'max_position_size', passed: true, reason: null, currentValue: 0.15, thresholdValue: 0.5 },
-      { checkName: 'daily_loss_limit', passed: true, reason: null, currentValue: 874.19, thresholdValue: 5000 },
-      { checkName: 'concentration_limit', passed: true, reason: null, currentValue: 0.28, thresholdValue: 0.4 },
-    ],
-    checksFailed: [],
-    utilization: { positionSize: 0.30, dailyLoss: 0.17, concentration: 0.70 },
-    evaluatedAt: isoAgo(2),
-    traceId: 'tr-a1b2c3',
-    symbol: 'BTCUSDT',
-    direction: 'long',
-  },
-  {
-    verdict: 'approved',
-    checksPassed: [
-      { checkName: 'max_position_size', passed: true, reason: null, currentValue: 3.2, thresholdValue: 10.0 },
-      { checkName: 'correlation_limit', passed: true, reason: null, currentValue: 0.45, thresholdValue: 0.8 },
-    ],
-    checksFailed: [],
-    utilization: { positionSize: 0.32, correlation: 0.56 },
-    evaluatedAt: isoAgo(15),
-    traceId: 'tr-d4e5f6',
-    symbol: 'ETHUSDT',
-    direction: 'long',
-  },
-  {
-    verdict: 'rejected',
-    checksPassed: [
-      { checkName: 'daily_loss_limit', passed: true, reason: null, currentValue: 874.19, thresholdValue: 5000 },
-    ],
-    checksFailed: [
-      { checkName: 'max_gross_exposure', passed: false, reason: 'Gross exposure would exceed 85% of equity', currentValue: 87_200.00, thresholdValue: 85_000.00 },
-    ],
-    utilization: { grossExposure: 1.03 },
-    evaluatedAt: isoAgo(5),
-    traceId: 'tr-b2c3d4',
-    symbol: 'SOLUSDT',
-    direction: 'long',
-  },
-  {
-    verdict: 'approved',
-    checksPassed: [
-      { checkName: 'max_position_size', passed: true, reason: null, currentValue: 85, thresholdValue: 200 },
-      { checkName: 'daily_loss_limit', passed: true, reason: null, currentValue: 874.19, thresholdValue: 5000 },
-    ],
-    checksFailed: [],
-    utilization: { positionSize: 0.425, dailyLoss: 0.17 },
-    evaluatedAt: isoAgo(30),
-    traceId: 'tr-g7h8i9',
-    symbol: 'SOLUSDT',
-    direction: 'long',
-  },
-  {
-    verdict: 'rejected',
-    checksPassed: [],
-    checksFailed: [
-      { checkName: 'kill_switch_check', passed: false, reason: 'Kill switch was temporarily active during maintenance window', currentValue: null, thresholdValue: null },
-    ],
-    utilization: {},
-    evaluatedAt: isoAgo(90),
-    traceId: 'tr-x9y0z1',
-    symbol: 'BTCUSDT',
-    direction: 'short',
-  },
-];
-
 // ---------------------------------------------------------------------------
 // Service Health
 // ---------------------------------------------------------------------------
@@ -721,38 +632,9 @@ export const mockAuditEntries: readonly AuditEntry[] = [
 // Allocations
 // ---------------------------------------------------------------------------
 
-export const mockAllocations: readonly AllocationState[] = [
-  {
-    strategyId: 'example-momentum-v1',
-    allocatedWeight: 0.30,
-    currentWeight: 0.28,
-    maxWeight: 0.30,
-  },
-  {
-    strategyId: 'example-trend-v1',
-    allocatedWeight: 0.35,
-    currentWeight: 0.31,
-    maxWeight: 0.35,
-  },
-];
-
 // ---------------------------------------------------------------------------
 // Exposure Breakdown
 // ---------------------------------------------------------------------------
-
-export const mockExposure: ExposureBreakdown = {
-  byAsset: [
-    { symbol: 'BTCUSDT', long: 24_048.38, short: 0, net: 24_048.38, pct: 30.58 },
-    { symbol: 'ETHUSDT', long: 11_240.96, short: 5_269.20, net: 5_971.76, pct: 20.98 },
-    { symbol: 'SOLUSDT', long: 31_087.75, short: 0, net: 31_087.75, pct: 39.53 },
-  ],
-  byStrategy: [
-    { strategyId: 'example-momentum-v1', notional: 27_969.38, pct: 35.56, positionCount: 2 },
-    { strategyId: 'example-meanrev-v1', notional: 11_240.96, pct: 14.30, positionCount: 1 },
-    { strategyId: 'example-breakout-v1', notional: 12_890.25, pct: 16.39, positionCount: 1 },
-    { strategyId: 'example-trend-v1', notional: 19_600.51, pct: 24.92, positionCount: 2 },
-  ],
-};
 
 // ---------------------------------------------------------------------------
 // PnL Attribution
@@ -775,33 +657,6 @@ export const mockPnlAttribution: PnlAttribution = {
 // ---------------------------------------------------------------------------
 // Equity Curve (24h of 15-min data points = 96 points)
 // ---------------------------------------------------------------------------
-
-function generateEquityCurve(): readonly EquityCurvePoint[] {
-  const points: EquityCurvePoint[] = [];
-  const baseEquity = 100_800;
-  const peakEquity = 104_112;
-  let equity = baseEquity;
-
-  for (let i = 95; i >= 0; i--) {
-    const minutesAgo = i * 15;
-    const noise = (Math.sin(i * 0.3) * 400) + (Math.cos(i * 0.17) * 250);
-    const trend = ((95 - i) / 95) * 1_547.82;
-    equity = baseEquity + trend + noise;
-    equity = Math.round(equity * 100) / 100;
-
-    const drawdown = Math.max(0, ((peakEquity - equity) / peakEquity) * 100);
-
-    points.push({
-      timestamp: isoAgo(minutesAgo),
-      equity,
-      drawdown: Math.round(drawdown * 100) / 100,
-    });
-  }
-
-  return points;
-}
-
-export const mockEquityCurve: readonly EquityCurvePoint[] = generateEquityCurve();
 
 // ---------------------------------------------------------------------------
 // Backtest Results

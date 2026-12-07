@@ -1,5 +1,6 @@
 import type { SystemHealth } from '@/types/overview';
 import type { DashboardPortfolio } from '@/types/portfolio';
+import type { DashboardRisk } from '@/types/risk';
 import type {
   AdminActionResponse,
   DashboardOverview,
@@ -9,8 +10,6 @@ import type {
   Position,
   Order,
   Strategy,
-  RiskState,
-  RiskEvaluation,
   ServiceHealth,
   Alert,
   Incident,
@@ -75,12 +74,6 @@ export const api = {
     return request<readonly Order[]>(`/orders${qs}`);
   },
 
-  // Risk
-  getRiskState: (env?: string) => {
-    const qs = env ? `?environment=${env}` : "";
-    return request<RiskState>(`/risk/state${qs}`);
-  },
-  getRiskEvaluations: () => request<readonly RiskEvaluation[]>("/risk/evaluations"),
 
   // Services / Health
   getServiceHealth: () => request<readonly ServiceHealth[]>("/health/services"),
@@ -135,6 +128,8 @@ export const api = {
     request<DashboardOverview>(`/dashboard/overview?environment=${encodeURIComponent(environment)}`),
   getDashboardPortfolio: (environment: string) =>
     request<DashboardPortfolio>(`/dashboard/portfolio?environment=${encodeURIComponent(environment)}`),
+  getDashboardRisk: (environment: string) =>
+    request<DashboardRisk>(`/dashboard/risk?environment=${encodeURIComponent(environment)}`),
   getPlatformStatus: () => request<PlatformStatusResponse>("/admin/status"),
   setMaintenanceMode: (active: boolean, environment: string) =>
     request<AdminActionResponse>("/admin/maintenance", {
