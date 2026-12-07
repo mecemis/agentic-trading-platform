@@ -161,132 +161,130 @@ export function WatchlistPage() {
     );
   };
 
-  const columns: ReadonlyArray<Column<WatchlistEntry>> = useMemo(
-    () => [
-      {
-        key: 'select',
-        header: (
-          <input
-            type="checkbox"
-            aria-label={t('watchlist.selectAll')}
-            checked={allVisibleSelected}
-            onChange={toggleAllVisible}
-          />
-        ),
-        render: (row) => (
-          <input
-            type="checkbox"
-            aria-label={t('watchlist.selectOne', { symbol: row.symbol })}
-            checked={selected.has(row.entry_id)}
-            onChange={() => toggleRow(row.entry_id)}
-          />
-        ),
-      },
-      {
-        key: 'symbol',
-        header: t('watchlist.colPair'),
-        render: (row) => (
-          <div className="watchlist__pair-cell">
-            <Link
-              to={`/markets?symbol=${encodeURIComponent(row.symbol)}&exchange=${encodeURIComponent(row.exchange)}`}
-              className="watchlist__pair-link font-mono"
-              title={t('watchlist.openChart', { symbol: row.symbol })}
-            >
-              {row.symbol}
-              {row.exchange !== 'binance' && (
-                <span className="watchlist__exchange-tag">{row.exchange}</span>
-              )}
-              {/* A row tracked on daily bars updates once a session. Saying so
-                  is the difference between "slow by design" and "stale". */}
-              {trackingIntervalOf(row) === '1d' && (
-                <span className="watchlist__exchange-tag" title={t('watchlist.dailyTrackedHint')}>
-                  {t('watchlist.dailyTracked')}
-                </span>
-              )}
-            </Link>
-            <WatchlistNoteCell entryId={row.entry_id} note={row.note} />
-          </div>
-        ),
-      },
-      {
-        key: 'added_at',
-        header: t('watchlist.colAdded'),
-        render: (row) => <span className="watchlist__time">{formatTimestamp(row.added_at)}</span>,
-      },
-      {
-        key: 'entry_price',
-        header: t('watchlist.colEntryPrice'),
-        align: 'right',
-        render: (row) => <span className="font-mono">{formatPrice(row.entry_price)}</span>,
-      },
-      {
-        key: 'last_price',
-        header: t('watchlist.colLastPrice'),
-        align: 'right',
-        render: (row) => <span className="font-mono">{formatPrice(row.last_price)}</span>,
-      },
-      {
-        key: 'current_change_pct',
-        header: t('watchlist.colChange'),
-        align: 'right',
-        render: (row) => <PctCell pct={row.current_change_pct} />,
-      },
-      {
-        key: 'max_gain_pct',
-        header: t('watchlist.colHighMaxGain'),
-        align: 'right',
-        render: (row) => (
-          <span className="watchlist__extreme">
-            <span className="font-mono">{formatPrice(row.highest_price_since_added)}</span>
-            <PctCell pct={row.max_gain_pct} />
-          </span>
-        ),
-      },
-      {
-        key: 'max_drawdown_pct',
-        header: t('watchlist.colLowMaxDrawdown'),
-        align: 'right',
-        render: (row) => (
-          <span className="watchlist__extreme">
-            <span className="font-mono">{formatPrice(row.lowest_price_since_added)}</span>
-            <PctCell pct={row.max_drawdown_pct} />
-          </span>
-        ),
-      },
-      {
-        key: 'last_price_at',
-        header: t('watchlist.colUpdated'),
-        render: (row) => <span className="watchlist__time">{formatTimestamp(row.last_price_at)}</span>,
-      },
-      {
-        key: 'actions',
-        header: '',
-        align: 'right',
-        render: (row) => (
-          <span className="watchlist__actions">
-            <button
-              type="button"
-              className="watchlist__action-btn"
-              onClick={() => refreshEntry.mutate(row.entry_id)}
-              disabled={refreshEntry.isPending}
-              title={t('watchlist.refreshNow')}
-            >
-              ↻
-            </button>
-            <button
-              type="button"
-              className="watchlist__action-btn watchlist__action-btn--danger"
-              onClick={() => setPendingRemove(row)}
-              title={t('watchlist.removeTitle', { symbol: row.symbol })}
-            >
-              ✕
-            </button>
-          </span>
-        ),
-      },
-    ],
-    [refreshEntry, t],
-  );
+  // Rebuilt every render on purpose: the cells read the live selection.
+  const columns: ReadonlyArray<Column<WatchlistEntry>> = [
+    {
+      key: 'select',
+      header: (
+        <input
+          type="checkbox"
+          aria-label={t('watchlist.selectAll')}
+          checked={allVisibleSelected}
+          onChange={toggleAllVisible}
+        />
+      ),
+      render: (row) => (
+        <input
+          type="checkbox"
+          aria-label={t('watchlist.selectOne', { symbol: row.symbol })}
+          checked={selected.has(row.entry_id)}
+          onChange={() => toggleRow(row.entry_id)}
+        />
+      ),
+    },
+    {
+      key: 'symbol',
+      header: t('watchlist.colPair'),
+      render: (row) => (
+        <div className="watchlist__pair-cell">
+          <Link
+            to={`/markets?symbol=${encodeURIComponent(row.symbol)}&exchange=${encodeURIComponent(row.exchange)}`}
+            className="watchlist__pair-link font-mono"
+            title={t('watchlist.openChart', { symbol: row.symbol })}
+          >
+            {row.symbol}
+            {row.exchange !== 'binance' && (
+              <span className="watchlist__exchange-tag">{row.exchange}</span>
+            )}
+            {/* A row tracked on daily bars updates once a session. Saying so
+                is the difference between "slow by design" and "stale". */}
+            {trackingIntervalOf(row) === '1d' && (
+              <span className="watchlist__exchange-tag" title={t('watchlist.dailyTrackedHint')}>
+                {t('watchlist.dailyTracked')}
+              </span>
+            )}
+          </Link>
+          <WatchlistNoteCell entryId={row.entry_id} note={row.note} />
+        </div>
+      ),
+    },
+    {
+      key: 'added_at',
+      header: t('watchlist.colAdded'),
+      render: (row) => <span className="watchlist__time">{formatTimestamp(row.added_at)}</span>,
+    },
+    {
+      key: 'entry_price',
+      header: t('watchlist.colEntryPrice'),
+      align: 'right',
+      render: (row) => <span className="font-mono">{formatPrice(row.entry_price)}</span>,
+    },
+    {
+      key: 'last_price',
+      header: t('watchlist.colLastPrice'),
+      align: 'right',
+      render: (row) => <span className="font-mono">{formatPrice(row.last_price)}</span>,
+    },
+    {
+      key: 'current_change_pct',
+      header: t('watchlist.colChange'),
+      align: 'right',
+      render: (row) => <PctCell pct={row.current_change_pct} />,
+    },
+    {
+      key: 'max_gain_pct',
+      header: t('watchlist.colHighMaxGain'),
+      align: 'right',
+      render: (row) => (
+        <span className="watchlist__extreme">
+          <span className="font-mono">{formatPrice(row.highest_price_since_added)}</span>
+          <PctCell pct={row.max_gain_pct} />
+        </span>
+      ),
+    },
+    {
+      key: 'max_drawdown_pct',
+      header: t('watchlist.colLowMaxDrawdown'),
+      align: 'right',
+      render: (row) => (
+        <span className="watchlist__extreme">
+          <span className="font-mono">{formatPrice(row.lowest_price_since_added)}</span>
+          <PctCell pct={row.max_drawdown_pct} />
+        </span>
+      ),
+    },
+    {
+      key: 'last_price_at',
+      header: t('watchlist.colUpdated'),
+      render: (row) => <span className="watchlist__time">{formatTimestamp(row.last_price_at)}</span>,
+    },
+    {
+      key: 'actions',
+      header: '',
+      align: 'right',
+      render: (row) => (
+        <span className="watchlist__actions">
+          <button
+            type="button"
+            className="watchlist__action-btn"
+            onClick={() => refreshEntry.mutate(row.entry_id)}
+            disabled={refreshEntry.isPending}
+            title={t('watchlist.refreshNow')}
+          >
+            ↻
+          </button>
+          <button
+            type="button"
+            className="watchlist__action-btn watchlist__action-btn--danger"
+            onClick={() => setPendingRemove(row)}
+            title={t('watchlist.removeTitle', { symbol: row.symbol })}
+          >
+            ✕
+          </button>
+        </span>
+      ),
+    },
+  ];
 
   return (
     <div className="watchlist-page">

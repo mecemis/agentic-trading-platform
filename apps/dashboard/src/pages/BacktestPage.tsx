@@ -47,7 +47,7 @@ export function BacktestPage() {
       return [...prev, id];
     });
 
-  const strategies = catalog.data?.strategies ?? [];
+  const strategies = useMemo(() => catalog.data?.strategies ?? [], [catalog.data]);
   const grouped = useMemo(() => groupByStatus(strategies), [strategies]);
 
   const toggle = (id: string) =>

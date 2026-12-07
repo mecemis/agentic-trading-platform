@@ -36,6 +36,32 @@ jobs:
       - name: check-clock (ban datetime.now in service code)
         run: make check-clock
 
+  dashboard:
+    name: Dashboard lint, types, tests & build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/dashboard/package-lock.json
+      - run: npm ci
+      - name: eslint
+        run: npm run lint
+      - name: tsc
+        run: npm run type-check
+      - name: vitest
+        run: npm test
+      - name: check-i18n (no Turkish literals outside the locale catalogs)
+        working-directory: .
+        run: make check-i18n
+      - name: vite build
+        run: npm run build
+
   correctness:
     # Blocking job: enforces safety invariants that must NEVER regress
     # (event-schema-version compatibility, point-in-time feature

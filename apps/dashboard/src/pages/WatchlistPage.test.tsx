@@ -225,4 +225,30 @@ describe('WatchlistPage bulk removal', () => {
     expect(await screen.findByText('2 selected')).toBeInTheDocument();
   });
 
+  test('a ticked row shows as checked', async () => {
+    vi.mocked(watchlistApi.list).mockResolvedValue(listResponse([btc, eth]));
+
+    renderPage();
+    await screen.findByText('BTC-USDT');
+
+    fireEvent.click(screen.getByLabelText('Select BTC-USDT'));
+
+    expect(screen.getByLabelText('Select BTC-USDT')).toBeChecked();
+    expect(screen.getByLabelText('Select ETH-USDT')).not.toBeChecked();
+  });
+
+  test('select-all a second time clears the selection', async () => {
+    vi.mocked(watchlistApi.list).mockResolvedValue(listResponse([btc, eth]));
+
+    renderPage();
+    await screen.findByText('BTC-USDT');
+
+    fireEvent.click(screen.getByLabelText('Select every row shown'));
+    expect(screen.getByLabelText('Select every row shown')).toBeChecked();
+
+    fireEvent.click(screen.getByLabelText('Select every row shown'));
+
+    expect(screen.getByLabelText('Select every row shown')).not.toBeChecked();
+    expect(screen.queryByText('2 selected')).not.toBeInTheDocument();
+  });
 });

@@ -220,6 +220,8 @@ export function CandlestickChart({
     volumeSeriesRef.current = volumeSeries;
     markersPluginRef.current = createSeriesMarkers(priceSeries, []);
     zonesPrimitiveRef.current = zonesPrimitive;
+    // The ref holds one Map for the component's life; capture it for cleanup.
+    const overlaySeries = overlaySeriesRef.current;
 
     return () => {
       chart.timeScale().unsubscribeVisibleLogicalRangeChange(handleRangeChange);
@@ -227,7 +229,7 @@ export function CandlestickChart({
       chartRef.current = null;
       priceSeriesRef.current = null;
       volumeSeriesRef.current = null;
-      overlaySeriesRef.current.clear();
+      overlaySeries.clear();
       markersPluginRef.current = null;
       priceLinesRef.current = [];
       levelLinesRef.current = [];
