@@ -30,6 +30,9 @@ router = APIRouter(prefix="/api/v1/admin", tags=["admin"])
 _urls: ServiceURLs = ServiceURLs()
 _http_client: httpx.AsyncClient | None = None
 
+# What a downstream /health may answer when it is up ("healthy" predates the shared helper).
+_HEALTHY = frozenset({"ok", "healthy"})
+
 # Default timeout for downstream service calls (seconds)
 _DOWNSTREAM_TIMEOUT = 10.0
 
@@ -700,14 +703,8 @@ async def reset_paper(body: PaperResetRequest) -> AdminActionResponse:
 )
 async def get_platform_status() -> AdminActionResponse:
     """Query health endpoints of all core services and return combined status."""
-    services = {
-        "risk_engine": _urls.risk_engine,
-        "strategy_registry": _urls.strategy_registry,
-        "paper_execution": _urls.paper_execution,
-        "portfolio_state": _urls.portfolio_state,
-        "market_data": _urls.market_data,
-        "evaluation": _urls.evaluation,
-    }
+    # Every downstream the gateway knows, as /system/health pings.
+    services = {name: getattr(_urls, name) for name in ServiceURLs.model_fields}
 
     async def _check_health(name: str, base_url: str) -> dict[str, Any]:
         try:
@@ -717,7 +714,11 @@ async def get_platform_status() -> AdminActionResponse:
                 timeout=5.0,
             )
             resp.raise_for_status()
-            return {"service": name, "status": "healthy", **resp.json()}
+            data = resp.json()
+            # Liveness reports "ok"; spreading it over "healthy" made every
+            # fully healthy platform read as degraded.
+            reported = str(data.get("status", "ok"))
+            return {**data, "service": name, "status": "healthy" if reported in _HEALTHY else reported}
         except Exception as exc:
             return {"service": name, "status": "unhealthy", "error": str(exc)}
 
