@@ -201,6 +201,15 @@ async def compare_backtests(request: Request) -> dict[str, Any]:
     return _passthrough(code, body)
 
 
+@router.get("/backtest/results", summary="Completed backtest runs with metrics (proxied)")
+async def list_backtest_results(request: Request) -> dict[str, Any]:
+    # Before /backtest/{job_id}, which would take "results" as an id and drop the query.
+    code, body = await _forward(
+        "GET", f"{_urls.backtest_engine}{_BACKTEST_BASE}/results", params=dict(request.query_params)
+    )
+    return _passthrough(code, body)
+
+
 @router.get("/backtest", summary="List backtest jobs (proxied)")
 async def list_backtests(request: Request) -> dict[str, Any]:
     code, body = await _forward("GET", f"{_urls.backtest_engine}{_BACKTEST_BASE}", params=dict(request.query_params))

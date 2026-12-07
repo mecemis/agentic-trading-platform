@@ -13,7 +13,6 @@ import type {
   Order,
   Strategy,
   AuditEntry,
-  BacktestResult,
 } from '@/types';
 
 const BASE_URL = "/api/v1";
@@ -79,9 +78,6 @@ export const api = {
     const qs = params ? `?${new URLSearchParams(params)}` : "";
     return request<readonly AuditEntry[]>(`/audit${qs}`);
   },
-
-  // Backtests
-  getBacktestResults: () => request<readonly BacktestResult[]>("/backtests"),
 
   // Emergency
   killSwitch: (reason: string) =>

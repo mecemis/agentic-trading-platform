@@ -207,3 +207,53 @@ async def test_list_jobs_optional_filters(sm: async_sessionmaker[AsyncSession]) 
         by_symbol = await repo.list_jobs(s, status=None, strategy_id=None, symbol="ZZZ-USDT", limit=50)
     assert len(unfiltered) >= 2
     assert all(j.symbol == "ZZZ-USDT" for j in by_symbol)
+
+
+async def test_result_summaries_list_completed_runs_with_metrics(sm: async_sessionmaker[AsyncSession]) -> None:
+    done_id, _ = await _create(sm, "itest-bt-summary-done")
+    queued_id, _ = await _create(sm, "itest-bt-summary-queued")
+    now = datetime.now(UTC)
+    fields = repo.result_fields_json(
+        {
+            "total_trades": 40,
+            "net_pnl": 1500.5,
+            "return_pct": 1.5,
+            "sharpe_ratio": 1.1,
+            "sortino_ratio": 1.6,
+            "max_drawdown_pct": 4.2,
+            "win_rate": 0.55,
+            "profit_factor": 1.4,
+            "avg_trade": 37.5,
+            "fees_paid": 10.0,
+            "slippage_paid": 5.0,
+            "long_count": 20,
+            "short_count": 20,
+            "long_pnl": 900.0,
+            "short_pnl": 600.5,
+            "final_equity": 101_500.5,
+            "equity_curve": [],
+            "drawdown_curve": [],
+            "per_regime": None,
+            "warnings": [],
+        }
+    )
+    async with sm() as s:
+        result_id = await repo.persist_result(s, job_id=done_id, result_fields=fields, trades=[])
+    async with sm() as s:
+        await repo.mark_terminal(
+            s, done_id, status=BacktestJobStatus.COMPLETED, error=None, now=now, result_id=result_id
+        )
+
+    async with sm() as s:
+        runs = await repo.list_result_summaries(s, limit=200)
+
+    mine = [r for r in runs if r["requested_by"] == _REQUESTER]
+    assert [r["job_id"] for r in mine] == [done_id]
+    run = mine[0]
+    assert run["strategy_id"] == "example-tsmom-v1"
+    assert run["sharpe_ratio"] == 1.1
+    assert run["win_rate"] == 0.55
+    assert run["net_pnl"] == 1500.5
+    assert run["total_trades"] == 40
+    assert "equity_curve" not in run
+    assert queued_id not in {r["job_id"] for r in runs}

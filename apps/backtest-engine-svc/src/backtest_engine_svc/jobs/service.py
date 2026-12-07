@@ -208,6 +208,10 @@ class BacktestService:
         async with self._session_factory() as session:
             return await repository.get_result(session, job_id)
 
+    async def list_result_summaries(self, *, limit: int) -> list[dict[str, Any]]:
+        async with self._session_factory() as session:
+            return await repository.list_result_summaries(session, limit=limit)
+
     async def compare(self, job_ids: list[str]) -> dict[str, Any]:
         if len(job_ids) > self._caps.max_compare:
             raise BacktestServiceError(f"compare is limited to {self._caps.max_compare} runs")

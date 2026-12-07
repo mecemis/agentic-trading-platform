@@ -320,6 +320,37 @@ async def get_result(session: Any, job_id: str) -> dict[str, Any] | None:
     return normalize_numerics(result)
 
 
+_RESULT_SUMMARIES_SQL = text(
+    """
+    SELECT j.id AS job_id, j.strategy_id, j.strategy_family, j.strategy_version, j.symbol,
+           j.interval, j.start_ts, j.end_ts, j.initial_capital, j.is_research_override,
+           j.requested_by, r.created_at AS completed_at, r.total_trades, r.net_pnl, r.return_pct,
+           r.sharpe_ratio, r.sortino_ratio, r.max_drawdown_pct, r.win_rate, r.profit_factor,
+           r.warnings
+    FROM backtest.backtest_jobs j
+    JOIN backtest.backtest_results r ON r.id = j.result_id
+    WHERE j.status = 'completed'
+    ORDER BY r.created_at DESC
+    LIMIT :limit
+    """
+)
+
+
+async def list_result_summaries(session: Any, *, limit: int) -> list[dict[str, Any]]:
+    """Completed runs with their headline metrics, newest first.
+
+    One query, no curves or trades: what a list of runs needs, where
+    :func:`get_result` is one run's full detail.
+    """
+    result = await session.execute(_RESULT_SUMMARIES_SQL, {"limit": limit})
+    runs: list[dict[str, Any]] = []
+    for row in result.all():
+        run = normalize_numerics(dict(row._mapping))
+        run["job_id"] = str(run["job_id"])
+        runs.append(run)
+    return runs
+
+
 def result_fields_json(fields: dict[str, Any]) -> dict[str, Any]:
     """Serialize the JSONB-bound fields of a result to JSON strings for binding."""
     out = dict(fields)

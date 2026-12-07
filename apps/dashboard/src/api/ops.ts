@@ -5,6 +5,7 @@ import type {
   BackfillJob,
   BacktestJob,
   BacktestResultResponse,
+  BacktestRunSummary,
   CatalogStrategy,
   CoveragePlan,
   CreateBackfillBody,
@@ -85,6 +86,8 @@ export const opsApi = {
     const suffix = qs.toString();
     return get<{ jobs: readonly BacktestJob[] }>(`/backtest${suffix ? `?${suffix}` : ''}`);
   },
+  listBacktestResults: (limit: number) =>
+    get<{ runs: readonly BacktestRunSummary[] }>(`/backtest/results?limit=${limit}`),
   getBacktest: (jobId: string) => get<BacktestJob>(`/backtest/${jobId}`),
   getBacktestResult: (jobId: string) => get<BacktestResultResponse>(`/backtest/${jobId}/result`),
   compareBacktests: (jobIds: readonly string[]) =>

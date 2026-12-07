@@ -160,20 +160,6 @@ export interface PnlAttribution {
   byAsset: Array<{ symbol: string; realized: number; unrealized: number; total: number }>;
 }
 
-export interface BacktestResult {
-  id: string;
-  strategyId: string;
-  periodStart: string;
-  periodEnd: string;
-  totalTrades: number;
-  winRate: number;
-  sharpeRatio: number;
-  maxDrawdown: number;
-  profitFactor: number;
-  totalPnl: number;
-  evaluatedAt: string;
-}
-
 export interface EquityCurvePoint {
   timestamp: string;
   equity: number;

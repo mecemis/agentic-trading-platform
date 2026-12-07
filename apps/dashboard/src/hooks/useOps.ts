@@ -119,6 +119,18 @@ export function useBacktestJob(jobId: string | null) {
   });
 }
 
+/** Completed runs for the Evaluation page; refreshed slowly since runs finish rarely. */
+export const EVALUATION_RUN_LIMIT = 100;
+const EVALUATION_POLL_MS = 30_000;
+
+export function useBacktestRunSummaries() {
+  return useQuery({
+    queryKey: ['ops-backtest-results', EVALUATION_RUN_LIMIT],
+    queryFn: () => opsApi.listBacktestResults(EVALUATION_RUN_LIMIT),
+    refetchInterval: EVALUATION_POLL_MS,
+  });
+}
+
 export function useBacktestResult(jobId: string | null, enabled: boolean) {
   return useQuery({
     queryKey: ['ops-backtest-result', jobId],

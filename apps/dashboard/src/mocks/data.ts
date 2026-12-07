@@ -3,7 +3,6 @@ import type {
   Order,
   RiskState,
   AuditEntry,
-  BacktestResult,
 } from '../types';
 
 // ---------------------------------------------------------------------------
@@ -12,10 +11,6 @@ import type {
 
 function isoAgo(minutesAgo: number): string {
   return new Date(Date.now() - minutesAgo * 60_000).toISOString();
-}
-
-function isoDate(daysAgo: number): string {
-  return new Date(Date.now() - daysAgo * 86_400_000).toISOString();
 }
 
 // ---------------------------------------------------------------------------
@@ -435,48 +430,3 @@ export const mockAuditEntries: readonly AuditEntry[] = [
   },
 ];
 
-// ---------------------------------------------------------------------------
-// Backtest Results
-// ---------------------------------------------------------------------------
-
-export const mockBacktestResults: readonly BacktestResult[] = [
-  {
-    id: 'bt-001',
-    strategyId: 'example-momentum-v1',
-    periodStart: isoDate(90),
-    periodEnd: isoDate(1),
-    totalTrades: 147,
-    winRate: 0.583,
-    sharpeRatio: 1.82,
-    maxDrawdown: 0.087,
-    profitFactor: 1.94,
-    totalPnl: 14_230.50,
-    evaluatedAt: isoDate(1),
-  },
-  {
-    id: 'bt-002',
-    strategyId: 'example-meanrev-v1',
-    periodStart: isoDate(60),
-    periodEnd: isoDate(1),
-    totalTrades: 214,
-    winRate: 0.621,
-    sharpeRatio: 1.45,
-    maxDrawdown: 0.112,
-    profitFactor: 1.67,
-    totalPnl: 8_715.80,
-    evaluatedAt: isoDate(1),
-  },
-  {
-    id: 'bt-003',
-    strategyId: 'example-breakout-v1',
-    periodStart: isoDate(45),
-    periodEnd: isoDate(1),
-    totalTrades: 89,
-    winRate: 0.494,
-    sharpeRatio: 1.28,
-    maxDrawdown: 0.145,
-    profitFactor: 1.53,
-    totalPnl: 5_420.30,
-    evaluatedAt: isoDate(1),
-  },
-];

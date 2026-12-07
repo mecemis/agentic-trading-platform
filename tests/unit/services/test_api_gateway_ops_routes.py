@@ -18,6 +18,7 @@ from fastapi.testclient import TestClient
 pytestmark = pytest.mark.unit
 
 MARKET_DATA_URL = "http://market-data.test"
+BACKTEST_URL = "http://backtest-engine.test"
 
 
 class _Downstream:
@@ -40,6 +41,8 @@ class _Downstream:
             return httpx.Response(202, json={"dry_run": True, "plan": {"expected_candles": 24}})
         if path == "/api/v1/ops/candles/backfill" and request.method == "GET":
             return httpx.Response(200, json={"jobs": []})
+        if path == "/api/v1/ops/backtest/results":
+            return httpx.Response(200, json={"runs": [{"job_id": "job-1"}]})
         if path.endswith("/cancel"):
             return httpx.Response(200, json={"job_id": "job-1", "status": "cancelled"})
         if "/backfill/" in path:
@@ -56,7 +59,7 @@ def downstream() -> _Downstream:
 def client(downstream: _Downstream) -> TestClient:
     app = create_app()
     http_client = httpx.AsyncClient(transport=httpx.MockTransport(downstream.handler))
-    init_ops_routes(ServiceURLs(market_data=MARKET_DATA_URL), http_client)
+    init_ops_routes(ServiceURLs(market_data=MARKET_DATA_URL, backtest_engine=BACKTEST_URL), http_client)
     return TestClient(app)
 
 
@@ -112,3 +115,13 @@ def test_cancel_proxied(client: TestClient) -> None:
 def test_transport_failure_maps_to_502(client: TestClient) -> None:
     resp = client.get("/api/v1/ops/candles/coverage", params={"symbol": "BOOM", "interval": "1h"})
     assert resp.status_code == 502
+
+
+def test_backtest_results_proxied_with_their_limit(client: TestClient, downstream: _Downstream) -> None:
+    # Not swallowed by /backtest/{job_id}, which would drop the query string.
+    resp = client.get("/api/v1/ops/backtest/results", params={"limit": 50})
+    assert resp.status_code == 200
+    assert resp.json()["runs"][0]["job_id"] == "job-1"
+    assert downstream.last_request is not None
+    assert downstream.last_request.url.host == "backtest-engine.test"
+    assert downstream.last_request.url.params.get("limit") == "50"

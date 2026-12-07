@@ -88,6 +88,10 @@ class _FakeService:
     async def cancel(self, job_id: str) -> bool:
         return job_id in self.jobs
 
+    async def list_result_summaries(self, *, limit: int) -> list[dict[str, Any]]:
+        self.summaries_limit = limit
+        return [{"job_id": "job-1", "strategy_id": "example-tsmom-v1", "sharpe_ratio": 1.2}]
+
 
 def _client(service: _FakeService) -> TestClient:
     app = FastAPI()
@@ -189,3 +193,18 @@ def test_compare_max_three() -> None:
 def test_cancel_conflict_when_missing() -> None:
     client = _client(_FakeService())
     assert client.post("/api/v1/ops/backtest/nope/cancel").status_code == 409
+
+
+def test_results_lists_completed_run_summaries() -> None:
+    svc = _FakeService()
+    client = _client(svc)
+    resp = client.get("/api/v1/ops/backtest/results", params={"limit": 20})
+    assert resp.status_code == 200
+    assert resp.json()["runs"][0]["sharpe_ratio"] == 1.2
+    assert svc.summaries_limit == 20
+
+
+def test_results_limit_is_bounded() -> None:
+    client = _client(_FakeService())
+    assert client.get("/api/v1/ops/backtest/results", params={"limit": 0}).status_code == 422
+    assert client.get("/api/v1/ops/backtest/results", params={"limit": 201}).status_code == 422

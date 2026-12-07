@@ -139,6 +139,12 @@ async def compare(ids: str = Query(description="Comma-separated job ids (max 3)"
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
+@router.get("/results", summary="Completed runs with headline metrics (no curves or trades)")
+async def list_results(limit: int = Query(default=100, ge=1, le=200)) -> dict[str, Any]:
+    # Declared before /{job_id} so "results" is not read as a job id.
+    return {"runs": await _svc().list_result_summaries(limit=limit)}
+
+
 @router.get("", summary="List backtest jobs")
 async def list_backtests(
     status: str | None = Query(default=None),

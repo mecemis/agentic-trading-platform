@@ -220,3 +220,31 @@ export interface CreatedBacktestJob {
   readonly status: BacktestStatus;
   readonly created: boolean;
 }
+
+/** backtest-engine GET /ops/backtest/results: one completed run's headline metrics. */
+export interface BacktestRunSummary {
+  readonly job_id: string;
+  readonly strategy_id: string | null;
+  readonly strategy_family: string;
+  readonly strategy_version: string | null;
+  readonly symbol: string;
+  readonly interval: string;
+  readonly start_ts: string;
+  readonly end_ts: string;
+  readonly initial_capital: number;
+  readonly is_research_override: boolean;
+  readonly requested_by: string;
+  readonly completed_at: string;
+  readonly total_trades: number;
+  readonly net_pnl: number;
+  /** Percent of initial capital. */
+  readonly return_pct: number | null;
+  readonly sharpe_ratio: number | null;
+  readonly sortino_ratio: number | null;
+  /** Percent. */
+  readonly max_drawdown_pct: number | null;
+  /** Fraction 0..1. */
+  readonly win_rate: number | null;
+  readonly profit_factor: number | null;
+  readonly warnings: readonly string[];
+}
