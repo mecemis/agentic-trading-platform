@@ -12,7 +12,10 @@ from nats.aio.client import Client as NatsClient
 from nats.js import JetStreamContext
 from nats.js.api import ConsumerConfig, DeliverPolicy, StreamConfig
 
-from platform_observability import get_logger
+# The submodule, not the package: platform_observability's __init__ imports
+# health -> platform_config -> this module, so the package may still be
+# initialising here. The submodule has no platform_config dependency.
+from platform_observability.logging import get_logger
 
 logger = get_logger(__name__)
 
