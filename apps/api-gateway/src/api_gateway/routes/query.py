@@ -156,6 +156,40 @@ async def dashboard_portfolio(
 
 
 # ---------------------------------------------------------------------------
+# Paper monitor
+# ---------------------------------------------------------------------------
+
+# Most recent simulated orders shown by default; paper-execution caps at 500.
+_PAPER_ORDER_LIMIT = 100
+_PAPER_ORDER_LIMIT_MAX = 500
+
+
+@router.get(
+    "/api/v1/dashboard/paper",
+    summary="Paper book: open positions and simulated orders",
+    description=(
+        "Combines the paper book's positions from portfolio-state-svc with the "
+        "most recent simulated orders from paper-execution-svc for the Paper "
+        "Monitor page. A failing part becomes an error slot."
+    ),
+)
+async def dashboard_paper(
+    limit: int = Query(default=_PAPER_ORDER_LIMIT, ge=1, le=_PAPER_ORDER_LIMIT_MAX, description="Orders to return"),
+) -> dict[str, Any]:
+    env = TradingEnvironment.PAPER.value
+    positions, orders = await asyncio.gather(
+        _safe_get(f"{_urls.portfolio_state}/api/v1/portfolio/positions?{urlencode({'environment': env})}"),
+        _safe_get(f"{_urls.paper_execution}/api/v1/paper/orders?{urlencode({'limit': limit})}"),
+    )
+    return {
+        "timestamp": get_clock().now().isoformat(),
+        "environment": env,
+        "positions": positions,
+        "orders": orders,
+    }
+
+
+# ---------------------------------------------------------------------------
 # Dashboard notifications
 # ---------------------------------------------------------------------------
 

@@ -59,3 +59,15 @@ export function useDashboardNotifications() {
     refetchInterval: OVERVIEW_POLL_MS,
   });
 }
+
+/** Simulated orders the Paper Monitor lists (most recent first). */
+export const PAPER_ORDER_LIMIT = 100;
+
+/** Paper Monitor data: the paper book's positions and simulated orders. */
+export function useDashboardPaper() {
+  return useQuery({
+    queryKey: ['dashboard-paper', PAPER_ORDER_LIMIT],
+    queryFn: () => api.getDashboardPaper(PAPER_ORDER_LIMIT),
+    refetchInterval: OVERVIEW_POLL_MS,
+  });
+}

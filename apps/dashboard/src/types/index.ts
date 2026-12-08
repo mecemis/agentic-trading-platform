@@ -8,10 +8,8 @@ export type TradingEnvironment = 'live' | 'paper' | 'backtest' | 'shadow';
 export type StrategyStage = 'proposed' | 'sandbox' | 'shadow' | 'paper_trial' | 'approved' | 'live' | 'suspended' | 'retired';
 export type StrategyFamily = 'momentum' | 'mean_reversion' | 'breakout' | 'trend_following';
 
-// Position/Order types
+// Position types
 export type Side = 'long' | 'short' | 'flat';
-export type OrderStatus = 'pending' | 'submitted' | 'filled' | 'partial' | 'cancelled' | 'rejected';
-export type OrderType = 'market' | 'limit' | 'stop';
 
 // Risk
 export type RiskVerdict = 'approved' | 'rejected' | 'modified';
@@ -37,26 +35,6 @@ export interface Position {
   positionType: string;
   openedAt: string;
   updatedAt: string;
-}
-
-export interface Order {
-  id: string;
-  orderId: string;
-  traceId: string;
-  environment: TradingEnvironment;
-  symbol: string;
-  side: string;
-  orderType: OrderType;
-  quantity: number;
-  price: number | null;
-  filledQuantity: number;
-  avgFillPrice: number | null;
-  fee: number;
-  status: OrderStatus;
-  strategyId: string;
-  slippageBps: number | null;
-  latencyMs: number;
-  createdAt: string;
 }
 
 export interface Strategy {

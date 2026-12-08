@@ -8,9 +8,8 @@ import type {
   DashboardOverview,
   PlatformStatusResponse,
 } from '@/types/settings';
+import type { DashboardPaper } from '@/types/paper';
 import type {
-  Position,
-  Order,
   Strategy,
   AuditEntry,
 } from '@/types';
@@ -56,22 +55,9 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  // Portfolio
-  getPositions: (env?: string) => {
-    const qs = env ? `?environment=${env}` : "";
-    return request<readonly Position[]>(`/portfolio/positions${qs}`);
-  },
-
   // Strategies
   getStrategies: () => request<readonly Strategy[]>("/strategies"),
   getStrategy: (id: string) => request<Strategy>(`/strategies/${id}`),
-
-  // Orders
-  getOrders: (params?: Record<string, string>) => {
-    const qs = params ? `?${new URLSearchParams(params)}` : "";
-    return request<readonly Order[]>(`/orders${qs}`);
-  },
-
 
   // Audit
   getAuditLog: (params?: Record<string, string>) => {
@@ -117,6 +103,7 @@ export const api = {
   getDashboardNotifications: () => request<DashboardNotifications>('/dashboard/notifications'),
   getDashboardStrategies: (environment: string) =>
     request<DashboardStrategies>(`/dashboard/strategies?environment=${encodeURIComponent(environment)}`),
+  getDashboardPaper: (orderLimit: number) => request<DashboardPaper>(`/dashboard/paper?limit=${orderLimit}`),
   getDashboardRisk: (environment: string) =>
     request<DashboardRisk>(`/dashboard/risk?environment=${encodeURIComponent(environment)}`),
   getPlatformStatus: () => request<PlatformStatusResponse>("/admin/status"),
