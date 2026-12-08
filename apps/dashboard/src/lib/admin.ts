@@ -3,6 +3,9 @@ import type { AuditEventDto } from '@/types/audit';
 import type { RiskParametersDto } from '@/types/risk';
 import { fmtUsd } from '@/lib/format';
 
+/** The dashboard trades paper only; live guards stay with Settings → Trading Guards. */
+export const DASHBOARD_ENVIRONMENT = 'paper';
+
 export interface AuditRow {
   readonly key: string;
   readonly createdAt: string;

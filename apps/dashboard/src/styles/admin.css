@@ -65,3 +65,19 @@
 .admin-audit__message {
   padding: var(--space-4);
 }
+
+/* Emergency page: rendered outside the app layout, so it brings its own frame. */
+.emergency-page {
+  max-width: 720px;
+  margin: 60px auto;
+  padding: 0 var(--space-4);
+}
+
+.emergency-page__back {
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.emergency-page__back:hover {
+  color: var(--text-primary);
+}

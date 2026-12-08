@@ -97,16 +97,10 @@
     "feedHint": "notification-svc günlüklerinden son {{n}} kayıt."
   },
   "emergency": {
-    "title": "ACİL DURUM KONTROLLERİ",
-    "subtitle": "Bu işlemler anında etkili olur ve geri alınamaz.",
-    "killSwitchButton": "KILL SWITCH — Tüm Live İşlemleri Durdur",
-    "forceCloseButton": "FORCE CLOSE — Tüm Açık Pozisyonları Kapat",
-    "confirmKill": "ONAY: Tüm live işlemler derhal durdurulsun mu?",
-    "confirmForceClose": "ONAY: TÜM açık pozisyonlar zorla kapatılsın mı?",
-    "killActivated": "Kill switch etkinleştirildi. Tüm live işlemler durduruldu.",
-    "forceCloseInitiated": "Tüm pozisyonlar için zorla kapatma başlatıldı.",
-    "failed": "Başarısız: {{status}}",
-    "networkError": "Ağ hatası: {{error}}"
+    "title": "Acil Durum Kontrolleri",
+    "subtitle": "Paper işlemlerini hemen durdurun: kill switch açıkken risk kapısı her yeni işlem niyetini reddeder.",
+    "positionsNote": "Açık pozisyonlar kapatılmaz. Tüm pozisyonları dashboard'dan kapatma özelliği henüz yok.",
+    "back": "← Panele dön"
   },
   "risk": {
     "title": "Risk & Yönetişim",

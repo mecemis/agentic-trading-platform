@@ -97,16 +97,10 @@
     "feedHint": "The latest {{n}} entries from notification-svc's journals."
   },
   "emergency": {
-    "title": "EMERGENCY CONTROLS",
-    "subtitle": "These actions take effect immediately and cannot be undone.",
-    "killSwitchButton": "KILL SWITCH — Stop All Live Trading",
-    "forceCloseButton": "FORCE CLOSE — Close All Open Positions",
-    "confirmKill": "CONFIRM: Kill all live trading immediately?",
-    "confirmForceClose": "CONFIRM: Force close ALL open positions?",
-    "killActivated": "Kill switch activated. All live trading halted.",
-    "forceCloseInitiated": "Force close initiated for all positions.",
-    "failed": "Failed: {{status}}",
-    "networkError": "Network error: {{error}}"
+    "title": "Emergency Controls",
+    "subtitle": "Stop paper trading at once: while the kill switch is on, the risk gate rejects every new trade intent.",
+    "positionsNote": "Open positions are not closed. Closing every position from the dashboard is not available yet.",
+    "back": "← Back to the dashboard"
   },
   "risk": {
     "title": "Risk & Governance",

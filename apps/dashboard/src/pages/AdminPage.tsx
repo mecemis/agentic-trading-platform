@@ -6,24 +6,10 @@ import { AuditLogPanel } from '@/components/admin/AuditLogPanel';
 import { GuardControlsCard } from '@/components/admin/GuardControlsCard';
 import { RiskParametersCard } from '@/components/admin/RiskParametersCard';
 import { useDashboardRisk } from '@/hooks/useDashboardOverview';
-import { isDownstreamError } from '@/types/overview';
-import type { DownstreamError } from '@/types/overview';
-
-// The dashboard trades paper only; live controls stay with Settings → Trading Guards.
-const ENVIRONMENT = 'paper';
+import { DASHBOARD_ENVIRONMENT as ENVIRONMENT } from '@/lib/admin';
+import { slot } from '@/lib/downstream';
 
 type Tab = 'controls' | 'audit';
-
-/** A slot's value, or why it is missing (the request failed or the part errored). */
-function slot<T extends object>(
-  value: T | DownstreamError | undefined,
-  requestError: Error | null,
-): { readonly value: T | null; readonly error: string | null } {
-  if (requestError !== null) return { value: null, error: requestError.message };
-  if (value === undefined) return { value: null, error: null };
-  if (isDownstreamError(value)) return { value: null, error: value.error };
-  return { value, error: null };
-}
 
 export function AdminPage() {
   const { t } = useTranslation('ops');
