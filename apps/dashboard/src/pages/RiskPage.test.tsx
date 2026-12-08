@@ -11,6 +11,7 @@ vi.mock('@/api/client', () => ({
 }));
 
 import { api } from '@/api/client';
+import { RISK_PARAMETERS } from '@/test/riskFixtures';
 
 function evaluation(id: string, verdict: string, failed: string[]): RiskEvaluationEvent {
   return {
@@ -54,6 +55,7 @@ const risk: DashboardRisk = {
       { check_name: 'max_drawdown', passed: true, current_value: 4.25, threshold_value: 7.5 },
       { check_name: 'max_concurrent_positions', passed: true, current_value: 2, threshold_value: 20 },
     ],
+    parameters: RISK_PARAMETERS,
   },
   evaluations: {
     items: [evaluation('e1', 'rejected', ['max_notional']), evaluation('e2', 'approved', [])],

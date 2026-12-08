@@ -50,7 +50,8 @@
     "refresh": "Refresh",
     "retry": "Retry",
     "search": "Search",
-    "reset": "Reset"
+    "reset": "Reset",
+    "typeToConfirm": "Type <c>{{word}}</c> to confirm:"
   },
   "direction": {
     "strongly_bullish": "strongly bullish",

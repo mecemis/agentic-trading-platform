@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { decisionStats, evaluationRows, limitRows } from './risk';
 import type { RiskEvaluationEvent, RiskLimitsDto } from '@/types/risk';
+import { RISK_PARAMETERS } from '@/test/riskFixtures';
 
 const limits: RiskLimitsDto = {
   environment: 'paper',
@@ -10,6 +11,7 @@ const limits: RiskLimitsDto = {
     { check_name: 'max_drawdown', passed: true, current_value: 10, threshold_value: 15 },
     { check_name: 'max_concurrent_positions', passed: false, current_value: 20, threshold_value: 20 },
   ],
+  parameters: RISK_PARAMETERS,
 };
 
 function event(id: string, verdict: string, failed = 0): RiskEvaluationEvent {

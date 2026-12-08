@@ -190,6 +190,35 @@ async def dashboard_paper(
 
 
 # ---------------------------------------------------------------------------
+# Dashboard audit log
+# ---------------------------------------------------------------------------
+
+# Newest audit events shown on the Admin page; audit-svc caps a page at 500.
+_AUDIT_LIMIT = 100
+_AUDIT_LIMIT_MAX = 500
+
+
+@router.get(
+    "/api/v1/dashboard/audit",
+    summary="Audit log page",
+    description=(
+        "The newest audit-svc events, optionally of one event type, for the "
+        "Admin page's audit tab. An unreachable audit-svc becomes an error slot."
+    ),
+)
+async def dashboard_audit(
+    limit: int = Query(default=_AUDIT_LIMIT, ge=1, le=_AUDIT_LIMIT_MAX, description="Events to return"),
+    offset: int = Query(default=0, ge=0, description="Events to skip"),
+    event_type: str | None = Query(default=None, description="Only this event type"),
+) -> dict[str, Any]:
+    query: dict[str, Any] = {"limit": limit, "offset": offset}
+    if event_type is not None:
+        query["event_type"] = event_type
+    events = await _safe_get(f"{_urls.audit}/api/v1/audit/events?{urlencode(query)}")
+    return {"timestamp": get_clock().now().isoformat(), "events": events}
+
+
+# ---------------------------------------------------------------------------
 # Dashboard notifications
 # ---------------------------------------------------------------------------
 

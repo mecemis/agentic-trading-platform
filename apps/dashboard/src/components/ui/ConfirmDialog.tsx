@@ -1,5 +1,6 @@
-import { useEffect, useState, useCallback, useRef } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useEffect, useState, useCallback, useId, useRef } from 'react';
+import type { ReactNode } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 
 interface ConfirmDialogProps {
@@ -13,6 +14,10 @@ interface ConfirmDialogProps {
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
   readonly loading?: boolean;
+  /** Keeps confirm disabled while extra input (rendered as children) is incomplete. */
+  readonly confirmDisabled?: boolean;
+  /** Extra fields shown between the message and the actions. */
+  readonly children?: ReactNode;
 }
 
 export function ConfirmDialog({
@@ -26,15 +31,18 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   loading = false,
+  confirmDisabled = false,
+  children,
 }: ConfirmDialogProps) {
   const { t } = useTranslation();
   const confirmText = confirmLabel ?? t('actions.confirm');
   const cancelText = cancelLabel ?? t('actions.cancel');
   const [typedValue, setTypedValue] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const typedInputId = useId();
 
   const isConfirmEnabled =
-    requireTypedConfirmation == null || typedValue === requireTypedConfirmation;
+    !confirmDisabled && (requireTypedConfirmation == null || typedValue === requireTypedConfirmation);
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -45,18 +53,23 @@ export function ConfirmDialog({
     [onCancel, loading],
   );
 
+  // Clear and focus only when the dialog opens: a parent re-render passes new
+  // callbacks, and that must not wipe what the operator already typed.
   useEffect(() => {
-    if (open) {
-      setTypedValue('');
-      document.addEventListener('keydown', handleKeyDown);
-      if (requireTypedConfirmation != null) {
-        requestAnimationFrame(() => inputRef.current?.focus());
-      }
+    if (!open) return;
+    setTypedValue('');
+    if (requireTypedConfirmation != null) {
+      requestAnimationFrame(() => inputRef.current?.focus());
     }
+  }, [open, requireTypedConfirmation]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [open, handleKeyDown, requireTypedConfirmation]);
+  }, [open, handleKeyDown]);
 
   if (!open) return null;
 
@@ -77,12 +90,20 @@ export function ConfirmDialog({
         </h3>
         <p className="confirm-dialog__message">{message}</p>
 
+        {children}
+
         {requireTypedConfirmation != null && (
           <div className="confirm-dialog__typed-confirm">
-            <label className="confirm-dialog__typed-label">
-              Type <code>{requireTypedConfirmation}</code> to confirm:
+            <label className="confirm-dialog__typed-label" htmlFor={typedInputId}>
+              <Trans
+                i18nKey="actions.typeToConfirm"
+                ns="common"
+                values={{ word: requireTypedConfirmation }}
+                components={{ c: <code /> }}
+              />
             </label>
             <input
+              id={typedInputId}
               ref={inputRef}
               className="confirm-dialog__input"
               type="text"

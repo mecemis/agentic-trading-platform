@@ -42,7 +42,9 @@ function useGuardMutation<T extends unknown[]>(
   return useMutation({
     mutationFn: (args: T) => mutationFn(...args),
     onSuccess: () => {
+      // Settings reads the guards from the overview, Risk and Admin from the risk view.
       void queryClient.invalidateQueries({ queryKey: ['risk-guards'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard-risk'] });
     },
   });
 }
@@ -51,6 +53,14 @@ export function useSetMaintenanceMode() {
   return useGuardMutation((active: boolean, environment: string) =>
     api.setMaintenanceMode(active, environment),
   );
+}
+
+export function useActivateKillSwitch() {
+  return useGuardMutation((reason: string, environment: string) => api.activateKillSwitch(reason, environment));
+}
+
+export function useDeactivateKillSwitch() {
+  return useGuardMutation((environment: string) => api.deactivateKillSwitch(environment));
 }
 
 export function useSetRiskMultiplier() {

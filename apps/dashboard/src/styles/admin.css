@@ -1,0 +1,67 @@
+/* Admin page: guard controls, the configured risk envelope, the audit log. */
+
+.admin-action {
+  padding: 10px 24px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.admin-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.admin-action--danger {
+  color: #fff;
+  background: var(--color-red);
+  border: 1px solid var(--color-red);
+}
+
+.admin-action--warning {
+  color: #000;
+  background: var(--color-yellow);
+  border: 1px solid var(--color-yellow);
+}
+
+.admin-card__title {
+  display: block;
+  margin-bottom: var(--space-4);
+}
+
+.admin-params {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-3);
+}
+
+.admin-params__item {
+  padding: var(--space-3);
+}
+
+.admin-error {
+  color: var(--color-red);
+}
+
+.admin-reason {
+  margin-bottom: var(--space-4);
+}
+
+.admin-status {
+  margin-top: var(--space-4);
+}
+
+.admin-error--action,
+.admin-note {
+  margin-top: var(--space-3);
+}
+
+.admin-audit {
+  padding: 0;
+  overflow: hidden;
+}
+
+.admin-audit__message {
+  padding: var(--space-4);
+}

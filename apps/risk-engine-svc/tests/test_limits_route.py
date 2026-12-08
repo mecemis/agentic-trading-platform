@@ -96,3 +96,23 @@ def test_limits_apply_the_operator_multiplier(client: TestClient, state_manager:
     assert body["environment"] == "shadow"
     assert body["global_risk_multiplier"] == pytest.approx(0.5)
     assert _checks(body)["max_drawdown"]["threshold_value"] == pytest.approx(7.5)
+
+
+def test_limits_report_the_configured_parameters(client: TestClient) -> None:
+    """The operator sees the configured envelope, before the multiplier scales it."""
+    body = client.get(LIMITS_PATH, headers=bearer(subject="api-gateway", roles=[Role.GATEWAY])).json()
+
+    params = body["parameters"]
+    defaults = RiskEngineSettings()
+    assert params == {
+        "max_position_pct": defaults.max_position_pct,
+        "max_notional": defaults.max_notional,
+        "max_daily_loss_pct": defaults.max_daily_loss_pct,
+        "max_drawdown_pct": 15.0,
+        "max_concurrent_positions": 20,
+        "max_gross_exposure_pct": defaults.max_gross_exposure_pct,
+        "max_net_exposure_pct": defaults.max_net_exposure_pct,
+        "stale_data_threshold_s": defaults.stale_data_threshold_s,
+        "max_per_symbol_leverage_default": defaults.max_per_symbol_leverage_default,
+        "max_portfolio_aggregate_leverage": defaults.max_portfolio_aggregate_leverage,
+    }

@@ -9,12 +9,12 @@ import type {
   PlatformStatusResponse,
 } from '@/types/settings';
 import type { DashboardPaper } from '@/types/paper';
-import type {
-  Strategy,
-  AuditEntry,
-} from '@/types';
+import type { DashboardAudit } from '@/types/audit';
 
 const BASE_URL = "/api/v1";
+
+/** Who the dashboard acts as in audited admin actions; it has no login yet. */
+const OPERATOR = "operator";
 
 export interface ResearchBackendInfo {
   readonly models: readonly string[];
@@ -55,35 +55,6 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  // Strategies
-  getStrategies: () => request<readonly Strategy[]>("/strategies"),
-  getStrategy: (id: string) => request<Strategy>(`/strategies/${id}`),
-
-  // Audit
-  getAuditLog: (params?: Record<string, string>) => {
-    const qs = params ? `?${new URLSearchParams(params)}` : "";
-    return request<readonly AuditEntry[]>(`/audit${qs}`);
-  },
-
-  // Emergency
-  killSwitch: (reason: string) =>
-    request<void>("/emergency/kill-switch", {
-      method: "POST",
-      body: JSON.stringify({ reason }),
-    }),
-  forceCloseAll: (reason: string) =>
-    request<void>("/emergency/force-close-all", {
-      method: "POST",
-      body: JSON.stringify({ reason }),
-    }),
-
-  // Admin
-  updateRiskParameter: (key: string, value: number) =>
-    request<void>("/admin/risk-parameters", {
-      method: "PATCH",
-      body: JSON.stringify({ key, value }),
-    }),
-
   // LLM research service control (advisory, shadow-only)
   getResearchControl: () => request<ResearchControl>("/admin/research/control"),
   setResearchControl: (body: { enabled?: boolean; model?: string; backend?: string }) =>
@@ -106,6 +77,17 @@ export const api = {
   getDashboardPaper: (orderLimit: number) => request<DashboardPaper>(`/dashboard/paper?limit=${orderLimit}`),
   getDashboardRisk: (environment: string) =>
     request<DashboardRisk>(`/dashboard/risk?environment=${encodeURIComponent(environment)}`),
+  getDashboardAudit: (limit: number) => request<DashboardAudit>(`/dashboard/audit?limit=${limit}`),
+  activateKillSwitch: (reason: string, environment: string) =>
+    request<AdminActionResponse>("/admin/kill-switch", {
+      method: "POST",
+      body: JSON.stringify({ reason, activated_by: OPERATOR, environment }),
+    }),
+  deactivateKillSwitch: (environment: string) =>
+    request<AdminActionResponse>("/admin/kill-switch", {
+      method: "DELETE",
+      body: JSON.stringify({ environment }),
+    }),
   getPlatformStatus: () => request<PlatformStatusResponse>("/admin/status"),
   setMaintenanceMode: (active: boolean, environment: string) =>
     request<AdminActionResponse>("/admin/maintenance", {

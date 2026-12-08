@@ -55,6 +55,20 @@ _AUDIT_RETRY = RetryPolicy(
     jitter=0.2,
 )
 
+# Configured thresholds GET /limits reports, as set (before the multiplier scales them).
+_REPORTED_PARAMETERS = (
+    "max_position_pct",
+    "max_notional",
+    "max_daily_loss_pct",
+    "max_drawdown_pct",
+    "max_concurrent_positions",
+    "max_gross_exposure_pct",
+    "max_net_exposure_pct",
+    "stale_data_threshold_s",
+    "max_per_symbol_leverage_default",
+    "max_portfolio_aggregate_leverage",
+)
+
 
 async def _broadcast_kill_switch(
     *,
@@ -405,6 +419,7 @@ def build_router(
             "environment": environment,
             "global_risk_multiplier": config.global_risk_multiplier,
             "checks": [c.model_dump(mode="json") for c in checks],
+            "parameters": {name: getattr(config, name) for name in _REPORTED_PARAMETERS},
         }
 
     # -----------------------------------------------------------------

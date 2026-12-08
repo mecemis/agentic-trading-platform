@@ -42,6 +42,17 @@ export function useDashboardRisk(environment: string) {
   });
 }
 
+export const AUDIT_EVENT_LIMIT = 100;
+
+/** Newest audit events for the Admin page's audit tab. */
+export function useDashboardAudit() {
+  return useQuery({
+    queryKey: ['dashboard-audit', AUDIT_EVENT_LIMIT],
+    queryFn: () => api.getDashboardAudit(AUDIT_EVENT_LIMIT),
+    refetchInterval: OVERVIEW_POLL_MS,
+  });
+}
+
 /** Strategies page data, on the same cadence as the overview. */
 export function useDashboardStrategies(environment: string) {
   return useQuery({

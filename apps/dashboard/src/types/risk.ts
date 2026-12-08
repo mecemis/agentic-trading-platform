@@ -23,11 +23,26 @@ export interface RiskCheckDto {
   readonly threshold_value?: number | null;
 }
 
+/** The configured envelope, as set (before the operator multiplier scales it). */
+export interface RiskParametersDto {
+  readonly max_position_pct: number;
+  readonly max_notional: number;
+  readonly max_daily_loss_pct: number;
+  readonly max_drawdown_pct: number;
+  readonly max_concurrent_positions: number;
+  readonly max_gross_exposure_pct: number;
+  readonly max_net_exposure_pct: number;
+  readonly stale_data_threshold_s: number;
+  readonly max_per_symbol_leverage_default: number;
+  readonly max_portfolio_aggregate_leverage: number;
+}
+
 /** risk-engine GET /risk/limits: the state-level checks with today's thresholds. */
 export interface RiskLimitsDto {
   readonly environment: string;
   readonly global_risk_multiplier: number;
   readonly checks: readonly RiskCheckDto[];
+  readonly parameters: RiskParametersDto;
 }
 
 /** Payload of a risk.evaluation.completed audit record. */
