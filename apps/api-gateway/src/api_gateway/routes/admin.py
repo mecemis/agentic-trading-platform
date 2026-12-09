@@ -6,7 +6,9 @@ events to NATS for the audit trail.
 
 The gateway does not authenticate its callers; downstream calls carry the
 gateway's own service token (see ``api_gateway.service_auth``) and every
-action is logged and published as an ``audit.admin.*`` event.
+action is logged and published as an ``audit.admin.*`` event. Actions are
+attributed to the configured operator (``API_GATEWAY_OPERATOR_NAME``), never
+to a name the caller supplies.
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ import httpx
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
 
+from api_gateway.config import ApiGatewaySettings
 from api_gateway.service_urls import ServiceURLs
 from platform_config import get_clock, get_nats
 from platform_events.envelope import EventEnvelope
@@ -29,6 +32,10 @@ router = APIRouter(prefix="/api/v1/admin", tags=["admin"])
 
 _urls: ServiceURLs = ServiceURLs()
 _http_client: httpx.AsyncClient | None = None
+_operator: str = ApiGatewaySettings.model_fields["operator_name"].default
+
+# Audit target of the research-control action: the service it reconfigures.
+_RESEARCH_TARGET = "llm-research"
 
 # What a downstream /health may answer when it is up ("healthy" predates the shared helper).
 _HEALTHY = frozenset({"ok", "healthy"})
@@ -40,11 +47,14 @@ _DOWNSTREAM_TIMEOUT = 10.0
 def init_admin_routes(
     urls: ServiceURLs,
     http_client: httpx.AsyncClient,
+    *,
+    operator_name: str | None = None,
 ) -> None:
     """Initialize admin route dependencies. Called once at startup."""
-    global _urls, _http_client  # noqa: PLW0603
+    global _urls, _http_client, _operator  # noqa: PLW0603
     _urls = urls
     _http_client = http_client
+    _operator = operator_name or ApiGatewaySettings.model_fields["operator_name"].default
 
 
 def _get_client() -> httpx.AsyncClient:
@@ -62,7 +72,6 @@ class KillSwitchActivateRequest(BaseModel):
     """Request to activate the global kill switch."""
 
     reason: str = Field(min_length=1, description="Reason for activating kill switch")
-    activated_by: str = Field(min_length=1, description="Operator who activated")
     environment: str = Field(default="paper", description="Trading environment")
 
 
@@ -239,15 +248,15 @@ async def activate_kill_switch(body: KillSwitchActivateRequest) -> AdminActionRe
         f"{_urls.risk_engine}/api/v1/risk/kill-switch",
         json_body={
             "reason": body.reason,
-            "activated_by": body.activated_by,
+            "activated_by": _operator,
             "environment": body.environment,
         },
     )
 
     _publish_audit(
         action="kill_switch_activated",
-        actor=body.activated_by,
-        target=None,
+        actor=_operator,
+        target=body.environment,
         payload={
             "reason": body.reason,
             "environment": body.environment,
@@ -258,7 +267,7 @@ async def activate_kill_switch(body: KillSwitchActivateRequest) -> AdminActionRe
 
     logger.info(
         "kill_switch_activated",
-        activated_by=body.activated_by,
+        activated_by=_operator,
         reason=body.reason,
         environment=body.environment,
     )
@@ -283,13 +292,13 @@ async def deactivate_kill_switch(
     result = await _forward_request(
         "DELETE",
         f"{_urls.risk_engine}/api/v1/risk/kill-switch",
-        params={"environment": body.environment},
+        params={"environment": body.environment, "released_by": _operator},
     )
 
     _publish_audit(
         action="kill_switch_deactivated",
-        actor="operator",
-        target=None,
+        actor=_operator,
+        target=body.environment,
         payload={
             "environment": body.environment,
             "downstream_result": result,
@@ -331,8 +340,8 @@ async def toggle_maintenance(body: MaintenanceRequest) -> AdminActionResponse:
     action = "maintenance_enabled" if body.active else "maintenance_disabled"
     _publish_audit(
         action=action,
-        actor="operator",
-        target=None,
+        actor=_operator,
+        target=body.environment,
         payload={
             "active": body.active,
             "environment": body.environment,
@@ -374,8 +383,8 @@ async def set_risk_multiplier(body: RiskMultiplierRequest) -> AdminActionRespons
 
     _publish_audit(
         action="risk_multiplier_set",
-        actor="operator",
-        target=None,
+        actor=_operator,
+        target=body.environment,
         payload={
             "multiplier": body.multiplier,
             "environment": body.environment,
@@ -421,7 +430,7 @@ async def disable_symbol(body: SymbolToggleRequest) -> AdminActionResponse:
 
     _publish_audit(
         action="symbol_disabled",
-        actor="operator",
+        actor=_operator,
         target=body.symbol,
         payload={
             "symbol": body.symbol,
@@ -463,7 +472,7 @@ async def enable_symbol(body: SymbolToggleRequest) -> AdminActionResponse:
 
     _publish_audit(
         action="symbol_enabled",
-        actor="operator",
+        actor=_operator,
         target=body.symbol,
         payload={
             "symbol": body.symbol,
@@ -503,13 +512,13 @@ async def approve_strategy(strategy_id: str) -> AdminActionResponse:
         "POST",
         f"{_urls.strategy_registry}/api/v1/strategies/{strategy_id}/promote",
         json_body={
-            "promoted_by": "admin-operator",
+            "promoted_by": _operator,
         },
     )
 
     _publish_audit(
         action="strategy_approved",
-        actor="admin-operator",
+        actor=_operator,
         target=strategy_id,
         payload={
             "strategy_id": strategy_id,
@@ -541,7 +550,7 @@ async def retire_strategy(strategy_id: str) -> AdminActionResponse:
 
     _publish_audit(
         action="strategy_retired",
-        actor="admin-operator",
+        actor=_operator,
         target=strategy_id,
         payload={
             "strategy_id": strategy_id,
@@ -574,7 +583,7 @@ async def pause_strategy(strategy_id: str) -> AdminActionResponse:
 
     _publish_audit(
         action="strategy_paused",
-        actor="admin-operator",
+        actor=_operator,
         target=strategy_id,
         payload={
             "strategy_id": strategy_id,
@@ -607,7 +616,7 @@ async def resume_strategy(strategy_id: str) -> AdminActionResponse:
 
     _publish_audit(
         action="strategy_resumed",
-        actor="admin-operator",
+        actor=_operator,
         target=strategy_id,
         payload={
             "strategy_id": strategy_id,
@@ -664,8 +673,8 @@ async def reset_paper(body: PaperResetRequest) -> AdminActionResponse:
 
     _publish_audit(
         action="paper_reset",
-        actor="admin-operator",
-        target=None,
+        actor=_operator,
+        target=body.environment,
         payload={
             "environment": body.environment,
             "paper_execution_result": paper_result,
@@ -765,10 +774,25 @@ async def set_research_control(body: ResearchControlRequest) -> Any:
     )
     _publish_audit(
         action="research_control_set",
-        actor="operator",
-        target=None,
+        actor=_operator,
+        target=_RESEARCH_TARGET,
         payload={"request": payload, "downstream_result": result},
         environment="shadow",
     )
     logger.info("research_control_set", **payload)
     return result
+
+
+# ---------------------------------------------------------------------------
+# Operator identity
+# ---------------------------------------------------------------------------
+
+
+@router.get(
+    "/operator",
+    summary="Operator the gateway acts for",
+    description="The configured operator name admin actions and audit events are attributed to.",
+)
+async def get_operator() -> dict[str, str]:
+    """Report the configured operator so the dashboard can show who it acts as."""
+    return {"name": _operator}

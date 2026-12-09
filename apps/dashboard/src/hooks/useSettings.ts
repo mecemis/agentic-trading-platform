@@ -81,6 +81,15 @@ export function useEnableSymbol() {
   );
 }
 
+/** The operator is gateway configuration: read it once per session. */
+export function useOperator() {
+  return useQuery({
+    queryKey: ['operator'],
+    queryFn: api.getOperator,
+    staleTime: Infinity,
+  });
+}
+
 export function usePlatformStatus() {
   return useQuery({
     queryKey: ['platform-status'],

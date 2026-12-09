@@ -119,6 +119,21 @@ async def _broadcast_kill_switch(
         )
 
 
+def _acting_actor(principal: AuthenticatedPrincipal | None, claimed: str | None, *, fallback: str) -> str:
+    """Who an operational change is attributed to.
+
+    The token proves which caller made the request; the body may name the operator
+    that caller acts for (the api-gateway acts for the dashboard operator). Both are
+    recorded so neither the human nor the authenticated service is lost.
+    """
+    name = (claimed or "").strip()
+    if principal is None:
+        return name or fallback
+    if name and name != principal.subject:
+        return f"{name} via {principal.subject}"
+    return principal.subject
+
+
 # ---------------------------------------------------------------------------
 # Request/response models for operational endpoints
 # ---------------------------------------------------------------------------
@@ -437,7 +452,7 @@ def build_router(
         principal: AuthenticatedPrincipal | None = kill_switch_guard,
     ) -> dict[str, str]:
         state_mgr = _get_state_manager(http_request)
-        actor = principal.subject if principal else body.activated_by
+        actor = _acting_actor(principal, body.activated_by, fallback="unknown")
         logger.info(
             "risk_kill_switch_audit",
             actor=actor,
@@ -473,10 +488,11 @@ def build_router(
     async def deactivate_kill_switch(
         http_request: Request,
         environment: str = "paper",
+        released_by: str | None = None,
         principal: AuthenticatedPrincipal | None = kill_switch_guard,
     ) -> dict[str, str]:
         state_mgr = _get_state_manager(http_request)
-        actor = principal.subject if principal else "system"
+        actor = _acting_actor(principal, released_by, fallback="system")
         logger.info(
             "risk_kill_switch_audit",
             actor=actor,

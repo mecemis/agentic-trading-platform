@@ -79,7 +79,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # gateway's own service token (see service_auth).
         async with build_downstream_client() as http_client:
             # Wire up route dependencies
-            init_admin_routes(urls, http_client)
+            init_admin_routes(urls, http_client, operator_name=settings.operator_name)
             init_query_routes(urls, http_client)
             init_ops_routes(urls, http_client)
             init_news_routes(urls, http_client)

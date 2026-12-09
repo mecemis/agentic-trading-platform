@@ -13,8 +13,10 @@ import type { DashboardAudit } from '@/types/audit';
 
 const BASE_URL = "/api/v1";
 
-/** Who the dashboard acts as in audited admin actions; it has no login yet. */
-const OPERATOR = "operator";
+/** The operator the gateway attributes admin actions to (API_GATEWAY_OPERATOR_NAME). */
+export interface OperatorInfo {
+  readonly name: string;
+}
 
 export interface ResearchBackendInfo {
   readonly models: readonly string[];
@@ -81,7 +83,7 @@ export const api = {
   activateKillSwitch: (reason: string, environment: string) =>
     request<AdminActionResponse>("/admin/kill-switch", {
       method: "POST",
-      body: JSON.stringify({ reason, activated_by: OPERATOR, environment }),
+      body: JSON.stringify({ reason, environment }),
     }),
   deactivateKillSwitch: (environment: string) =>
     request<AdminActionResponse>("/admin/kill-switch", {
@@ -89,6 +91,7 @@ export const api = {
       body: JSON.stringify({ environment }),
     }),
   getPlatformStatus: () => request<PlatformStatusResponse>("/admin/status"),
+  getOperator: () => request<OperatorInfo>("/admin/operator"),
   setMaintenanceMode: (active: boolean, environment: string) =>
     request<AdminActionResponse>("/admin/maintenance", {
       method: "POST",

@@ -1,6 +1,7 @@
 import { Outlet, NavLink, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { LOCALES, setLocale, currentLocale } from "@/i18n";
+import { useOperator } from "@/hooks/useSettings";
 
 // Labels are catalog keys; `as const` keeps them literal so `t(...)`
 // type-checks each one against the EN catalog.
@@ -84,6 +85,7 @@ export function Layout() {
   const location = useLocation();
   const { t } = useTranslation();
   const active = currentLocale();
+  const operator = useOperator();
   // Unknown routes (e.g. /emergency) fall back to the Executive Overview label
   // rather than leaking a raw URL slug into the chrome.
   const breadcrumb = breadcrumbKey(location.pathname) ?? "topbar.executiveOverview";
@@ -128,7 +130,7 @@ export function Layout() {
           <span className="topbar__breadcrumb">{t(breadcrumb)}</span>
           <div className="topbar__right">
             <span className="topbar__clock font-mono" id="topbar-clock" />
-            <span className="topbar__user">operator-1</span>
+            {operator.data && <span className="topbar__user">{operator.data.name}</span>}
             <div className="topbar__locale" role="group" aria-label={t("topbar.language")}>
               {LOCALES.map((locale) => (
                 <button

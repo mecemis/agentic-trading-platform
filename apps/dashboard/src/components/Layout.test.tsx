@@ -1,21 +1,49 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { api } from "@/api/client";
 import i18n, { readStoredLocale } from "@/i18n";
 import { Layout } from "./Layout";
 
+vi.mock("@/api/client", () => ({
+  api: { getOperator: vi.fn() },
+}));
+
 function renderLayout(path = "/") {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Layout />
-    </MemoryRouter>,
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[path]}>
+        <Layout />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
+
+beforeEach(() => {
+  vi.mocked(api.getOperator).mockReset().mockResolvedValue({ name: "alice" });
+});
 
 afterEach(async () => {
   localStorage.clear();
   await i18n.changeLanguage("en");
+});
+
+describe("Layout operator chip", () => {
+  test("shows the operator the gateway acts for instead of a placeholder", async () => {
+    renderLayout();
+    expect(await screen.findByText("alice", { selector: ".topbar__user" })).toBeInTheDocument();
+    expect(screen.queryByText("operator-1")).not.toBeInTheDocument();
+  });
+
+  test("shows no operator chip when the gateway cannot say who it acts for", async () => {
+    vi.mocked(api.getOperator).mockRejectedValue(new Error("API error: 502"));
+    renderLayout();
+    await vi.waitFor(() => expect(api.getOperator).toHaveBeenCalled());
+    expect(document.querySelector(".topbar__user")).toBeNull();
+  });
 });
 
 describe("Layout locale switching (P0 acceptance)", () => {

@@ -344,3 +344,58 @@ def test_evaluate_rejects_unknown_direction_with_422(client: TestClient) -> None
         },
     )
     assert resp.status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# Kill-switch attribution: a service acting for an operator records both
+# ---------------------------------------------------------------------------
+
+
+def _kill_switch_reason(client: TestClient) -> str | None:
+    return client.app.state.state_manager._states["paper"].kill_switch_reason  # type: ignore[attr-defined]
+
+
+@pytest.mark.unit
+def test_kill_switch_records_the_operator_a_service_acts_for(client: TestClient) -> None:
+    """The gateway's token names the gateway; the body names the operator it acts for."""
+    resp = client.post(
+        "/api/v1/risk/kill-switch",
+        json={"reason": "exchange outage", "activated_by": "alice"},
+        headers=bearer(subject="api-gateway", roles=[Role.OPERATOR]),
+    )
+    assert resp.status_code == 200
+    assert _kill_switch_reason(client) == "exchange outage (by alice via api-gateway)"
+
+
+@pytest.mark.unit
+def test_kill_switch_by_the_token_holder_itself_names_it_once(client: TestClient) -> None:
+    resp = client.post(
+        "/api/v1/risk/kill-switch",
+        json={"reason": "emergency", "activated_by": "op"},
+        headers=bearer(subject="op", roles=[Role.OPERATOR]),
+    )
+    assert resp.status_code == 200
+    assert _kill_switch_reason(client) == "emergency (by op)"
+
+
+@pytest.mark.unit
+def test_kill_switch_release_records_the_operator_a_service_acts_for(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import risk_engine_svc.routes as routes
+
+    broadcasts: list[dict[str, Any]] = []
+
+    async def _capture(**kwargs: Any) -> None:
+        broadcasts.append(kwargs)
+
+    monkeypatch.setattr(routes, "_broadcast_kill_switch", _capture)
+
+    resp = client.delete(
+        "/api/v1/risk/kill-switch",
+        params={"environment": "paper", "released_by": "alice"},
+        headers=bearer(subject="api-gateway", roles=[Role.OPERATOR]),
+    )
+
+    assert resp.status_code == 200
+    assert broadcasts == [{"engaged": False, "environment": "paper", "reason": "", "actor": "alice via api-gateway"}]
