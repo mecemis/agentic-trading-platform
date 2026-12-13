@@ -1,35 +1,35 @@
-import { Suspense, lazy } from "react";
+import { lazy, type ComponentType } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Layout } from "@/components/Layout";
-import { LoadingSpinner } from "@/components/ui";
+// Eager: the landing page, and the emergency page, which must open without
+// waiting for another chunk. Every other page is its own chunk; Layout shows a
+// spinner in the content area while one loads.
 import { OverviewPage } from "@/pages/OverviewPage";
-import { PaperMonitorPage } from "@/pages/PaperMonitorPage";
-import { PortfolioPage } from "@/pages/PortfolioPage";
-import { StrategiesPage } from "@/pages/StrategiesPage";
-import { RiskPage } from "@/pages/RiskPage";
-import { AgentHealthPage } from "@/pages/AgentHealthPage";
-import { IncidentsPage } from "@/pages/IncidentsPage";
-import { EvaluationPage } from "@/pages/EvaluationPage";
-import { AdminPage } from "@/pages/AdminPage";
 import { EmergencyPage } from "@/pages/EmergencyPage";
-import { NarrativeRadarPage } from "@/pages/NarrativeRadarPage";
-import { CapitalFlowsPage } from "@/pages/CapitalFlowsPage";
-import { OpportunitiesPage } from "@/pages/OpportunitiesPage";
-import { PortfoliosPage } from "@/pages/PortfoliosPage";
-import { WatchlistPage } from "@/pages/WatchlistPage";
-import { SqueezePage } from '@/pages/SqueezePage';
-import { MarketPulsePage } from "@/pages/MarketPulsePage";
-import { SettingsPage } from "@/pages/SettingsPage";
 
-// Code-split: keeps lightweight-charts out of the main bundle.
-const MarketsPage = lazy(() =>
-  import("@/pages/MarketsPage").then((m) => ({ default: m.MarketsPage })),
-);
+function lazyPage<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
+  return lazy(() => load().then((module) => ({ default: module[name] })));
+}
 
-const BacktestPage = lazy(() =>
-  import("@/pages/BacktestPage").then((m) => ({ default: m.BacktestPage })),
-);
+const MarketsPage = lazyPage(() => import("@/pages/MarketsPage"), "MarketsPage");
+const MarketPulsePage = lazyPage(() => import("@/pages/MarketPulsePage"), "MarketPulsePage");
+const WatchlistPage = lazyPage(() => import("@/pages/WatchlistPage"), "WatchlistPage");
+const SqueezePage = lazyPage(() => import("@/pages/SqueezePage"), "SqueezePage");
+const BacktestPage = lazyPage(() => import("@/pages/BacktestPage"), "BacktestPage");
+const PaperMonitorPage = lazyPage(() => import("@/pages/PaperMonitorPage"), "PaperMonitorPage");
+const PortfolioPage = lazyPage(() => import("@/pages/PortfolioPage"), "PortfolioPage");
+const StrategiesPage = lazyPage(() => import("@/pages/StrategiesPage"), "StrategiesPage");
+const RiskPage = lazyPage(() => import("@/pages/RiskPage"), "RiskPage");
+const AgentHealthPage = lazyPage(() => import("@/pages/AgentHealthPage"), "AgentHealthPage");
+const IncidentsPage = lazyPage(() => import("@/pages/IncidentsPage"), "IncidentsPage");
+const EvaluationPage = lazyPage(() => import("@/pages/EvaluationPage"), "EvaluationPage");
+const AdminPage = lazyPage(() => import("@/pages/AdminPage"), "AdminPage");
+const SettingsPage = lazyPage(() => import("@/pages/SettingsPage"), "SettingsPage");
+const NarrativeRadarPage = lazyPage(() => import("@/pages/NarrativeRadarPage"), "NarrativeRadarPage");
+const CapitalFlowsPage = lazyPage(() => import("@/pages/CapitalFlowsPage"), "CapitalFlowsPage");
+const OpportunitiesPage = lazyPage(() => import("@/pages/OpportunitiesPage"), "OpportunitiesPage");
+const PortfoliosPage = lazyPage(() => import("@/pages/PortfoliosPage"), "PortfoliosPage");
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -45,31 +45,17 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <Routes>
-          {/* Emergency page is standalone — no layout, minimal JS */}
+          {/* Emergency page is standalone: no layout, in the main bundle */}
           <Route path="/emergency" element={<EmergencyPage />} />
 
           <Route element={<Layout />}>
             <Route index element={<Navigate to="/overview" replace />} />
             <Route path="/overview" element={<OverviewPage />} />
-            <Route
-              path="/markets"
-              element={
-                <Suspense fallback={<LoadingSpinner size="lg" />}>
-                  <MarketsPage />
-                </Suspense>
-              }
-            />
+            <Route path="/markets" element={<MarketsPage />} />
             <Route path="/markets/pulse" element={<MarketPulsePage />} />
             <Route path="/markets/watchlist" element={<WatchlistPage />} />
             <Route path="/markets/squeeze" element={<SqueezePage />} />
-            <Route
-              path="/markets/backtest"
-              element={
-                <Suspense fallback={<LoadingSpinner size="lg" />}>
-                  <BacktestPage />
-                </Suspense>
-              }
-            />
+            <Route path="/markets/backtest" element={<BacktestPage />} />
             <Route path="/trading/paper" element={<PaperMonitorPage />} />
             <Route path="/portfolio" element={<PortfolioPage />} />
             <Route path="/strategies" element={<StrategiesPage />} />

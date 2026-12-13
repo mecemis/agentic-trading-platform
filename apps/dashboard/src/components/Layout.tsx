@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import { Outlet, NavLink, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { LOCALES, setLocale, currentLocale } from "@/i18n";
 import { useOperator } from "@/hooks/useSettings";
+import { LoadingSpinner } from "@/components/ui";
 
 // Labels are catalog keys; `as const` keeps them literal so `t(...)`
 // type-checks each one against the EN catalog.
@@ -147,7 +149,10 @@ export function Layout() {
           </div>
         </header>
         <main className="page-content">
-          <Outlet />
+          {/* Pages load as separate chunks; keep the chrome while one arrives. */}
+          <Suspense fallback={<LoadingSpinner size="lg" />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

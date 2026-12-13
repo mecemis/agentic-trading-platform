@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { useTranslation } from 'react-i18next';
 
 interface StatusBadgeProps {
   readonly status: string;
@@ -36,8 +37,10 @@ export function StatusBadge({
   size = 'sm',
   pulse = false,
 }: StatusBadgeProps) {
+  const { t } = useTranslation('common');
   const color = resolveColor(status);
-  const displayText = label ?? status;
+  // Known statuses read in the UI language; anything else shows as it came.
+  const displayText = label ?? t(`status.${status.toLowerCase()}`, { defaultValue: status });
 
   return (
     <span

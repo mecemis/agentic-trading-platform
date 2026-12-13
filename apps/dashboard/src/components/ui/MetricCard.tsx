@@ -12,6 +12,9 @@ interface MetricCardProps {
   readonly className?: string;
 }
 
+// No change is neither a rise nor a fall: it gets no arrow and a muted colour.
+const DIRECTION_ARROW = { positive: '\u25B2', negative: '\u25BC', neutral: null } as const;
+
 function ChangeIndicator({
   change,
   changePeriod,
@@ -19,18 +22,13 @@ function ChangeIndicator({
   readonly change: number;
   readonly changePeriod?: string;
 }) {
-  const isPositive = change > 0;
-  const arrow = isPositive ? '\u25B2' : '\u25BC';
-  const sign = isPositive ? '+' : '';
+  const direction = change > 0 ? 'positive' : change < 0 ? 'negative' : 'neutral';
+  const arrow = DIRECTION_ARROW[direction];
+  const sign = direction === 'positive' ? '+' : '';
 
   return (
-    <span
-      className={clsx(
-        'metric-card__change',
-        isPositive ? 'metric-card__change--positive' : 'metric-card__change--negative',
-      )}
-    >
-      <span className="metric-card__arrow">{arrow}</span>
+    <span className={clsx('metric-card__change', `metric-card__change--${direction}`)}>
+      {arrow !== null && <span className="metric-card__arrow">{arrow}</span>}
       {sign}
       {change.toFixed(2)}%
       {changePeriod != null && (
