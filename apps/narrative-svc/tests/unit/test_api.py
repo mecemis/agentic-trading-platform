@@ -56,6 +56,25 @@ async def test_health() -> None:
 
 
 @pytest.mark.unit
+async def test_health_reports_the_shared_liveness_contract() -> None:
+    """The Service Health page reads version and uptime (started_at) from every service."""
+    async with _client(InMemoryFeatureStore()) as c:
+        body = (await c.get("/health")).json()
+    assert body["service"] == "narrative-svc"
+    assert body["version"] == "0.1.0"
+    datetime.fromisoformat(body["started_at"])
+    datetime.fromisoformat(body["timestamp"])
+
+
+@pytest.mark.unit
+async def test_ready_answers_like_every_other_service() -> None:
+    async with _client(InMemoryFeatureStore()) as c:
+        r = await c.get("/ready")
+    assert r.status_code == 200
+    assert r.json()["service"] == "narrative-svc"
+
+
+@pytest.mark.unit
 async def test_narratives_endpoint() -> None:
     store = InMemoryFeatureStore()
     await store.append([_nobs("market_cap", 1e9), _nobs("market_cap_change_24h", 5.0)])

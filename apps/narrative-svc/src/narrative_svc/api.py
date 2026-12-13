@@ -2,7 +2,7 @@
 
 Read-only / advisory. A dashboard (or any client) consumes these endpoints:
 
-* GET /health                 -> liveness
+* GET /health, /ready, /startup -> shared liveness/readiness (platform_observability)
 * GET /narratives             -> narrative radar (ranked, by lifecycle stage)
 * GET /narratives/{id}        -> one narrative's snapshot (404 if unknown)
 * GET /narratives/{id}/tokens -> that narrative's member tokens, scored + tiered
@@ -43,6 +43,7 @@ from narrative_svc.scoring.scorer import TokenScorer
 from narrative_svc.store.base import FeatureStore
 from narrative_svc.store.snapshots import SnapshotStore, make_postgres_backends
 from platform_config import get_clock
+from platform_observability.health import HealthRegistry, register_health_endpoints
 
 
 def create_app(store: FeatureStore, snapshot_store: SnapshotStore | None = None) -> FastAPI:
@@ -55,9 +56,9 @@ def create_app(store: FeatureStore, snapshot_store: SnapshotStore | None = None)
         snap = await snapshot_store.latest(view_key)
         return snap.payload if snap is not None else None
 
-    @app.get("/health")
-    async def health() -> dict[str, str]:
-        return {"status": "ok"}
+    # Same /health contract as every other service, so the Service Health page
+    # shows this one's version and uptime too.
+    register_health_endpoints(app, HealthRegistry(service_name="narrative-svc", version=app.version))
 
     @app.get("/narratives")
     async def narratives() -> dict[str, Any]:
