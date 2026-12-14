@@ -218,8 +218,9 @@ The owner chose A.
   - The ADR records why both choices are right for their problem.
 - **Vector store: pgvector.** It is already in Postgres. The index records
   embedding model name and dimension, so a model change forces a re-index.
-- **Embedding model: a local multilingual model via Ollama.** Multilingual because of
-  the Turkish question set. The exact model is chosen by the retrieval eval.
+- **Embedding model: `bge-m3` via Ollama** (chosen by the M1 ablation, ADR-003).
+  Multilingual because of the Turkish question set: `nomic-embed-text` lost 0.60
+  recall@10 on Turkish questions, `bge-m3` loses none.
 - **A long-context baseline next to RAG.**
   - The public corpus is about 127k tokens (measured in M1: 1,944 documents, 508k
     characters at snapshot `49ae70b`), so it fits a 200k-context cloud model
