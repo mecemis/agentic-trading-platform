@@ -30,6 +30,12 @@ These hold everywhere in the codebase and are enforced by types or tests:
 
 ## System map
 
+![System design](./system-design.svg)
+
+[`system-design.svg`](./system-design.svg) is the full picture, including the AI
+layer and the advisor's build status; it is updated in the same commit as any
+architecture change. The flow below is the trading core only.
+
 ```mermaid
 flowchart LR
     EX[(Exchange public APIs)] --> MD[market-data-svc]
