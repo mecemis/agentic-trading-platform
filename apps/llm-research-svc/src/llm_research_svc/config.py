@@ -184,6 +184,11 @@ class LLMResearchSettings(PlatformSettings):
         return [s.strip() for s in self.symbols.split(",") if s.strip()]
 
     @property
+    def ollama_default_model(self) -> str:
+        """Ollama's default in the backend registry: the news-analysis model when set."""
+        return self.news_analysis_model or self.ollama_model
+
+    @property
     def allowed_model_list(self) -> list[str]:
         """Parse the comma-separated dashboard-switchable model list."""
         return _split(self.allowed_models)

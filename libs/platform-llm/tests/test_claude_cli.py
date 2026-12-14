@@ -8,9 +8,10 @@ from typing import Any
 
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
-from llm_research_svc.llm.claude_cli import ChatClaudeCli, ClaudeCliError, parse_reply, split_messages
-from llm_research_svc.llm.langchain_client import LangChainClient
-from llm_research_svc.llm.providers import CLAUDE_CLI
+from platform_llm.claude_cli import ChatClaudeCli, ClaudeCliError, parse_reply, split_messages
+from platform_llm.langchain_client import LangChainClient
+from platform_llm.metrics import llm_metrics
+from platform_llm.providers import CLAUDE_CLI
 
 pytestmark = pytest.mark.unit
 
@@ -120,7 +121,11 @@ async def test_a_hung_cli_times_out() -> None:
 
 async def test_structured_call_through_the_cli_retries_invalid_json() -> None:
     cli = FakeCli((0, _envelope("not json"), ""), (0, _envelope('Here: {"label": "risk"}'), ""))
-    client = LangChainClient(profile=CLAUDE_CLI, factory=lambda model, _: ChatClaudeCli(model=model, runner=cli))
+    client = LangChainClient(
+        profile=CLAUDE_CLI,
+        factory=lambda model, _: ChatClaudeCli(model=model, runner=cli),
+        metrics=llm_metrics("platform_llm_test_claude_cli"),
+    )
 
     result = await client.structured_call(
         system="sys", user="event", tool_name="label", input_schema=SCHEMA, model="sonnet", max_tokens=256

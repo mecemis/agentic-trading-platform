@@ -7,12 +7,12 @@ from typing import Any
 
 from llm_research_svc.classifier import EventClassifier
 from llm_research_svc.gateway import ResearchGateway
-from llm_research_svc.llm.base import MockLLMClient
-from llm_research_svc.llm.cache import InMemoryCache
 from llm_research_svc.models import EventCandidate
 from llm_research_svc.publisher import ShadowPublisher
 from llm_research_svc.runner import ResearchRunner
 from llm_research_svc.store.base import InMemoryResearchStore
+from platform_llm.base import MockLLMClient
+from platform_llm.cache import InMemoryCache
 
 
 class _FakeAdapter:

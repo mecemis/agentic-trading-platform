@@ -20,10 +20,10 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
+from platform_llm.base import LLMClient, LLMResult
+from platform_llm.cache import Cache, make_cache_key
 from pydantic import BaseModel, Field
 
-from llm_research_svc.llm.base import LLMClient, LLMResult
-from llm_research_svc.llm.cache import Cache, make_cache_key
 from llm_research_svc.models import EventCandidate, ResearchSignalDraft
 from llm_research_svc.observability import llm_calls_total, llm_cost_usd_total
 from platform_events.payloads.research import (

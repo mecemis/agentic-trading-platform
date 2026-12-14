@@ -54,11 +54,12 @@ import jsonschema  # type: ignore[import-untyped]  # noqa: E402
 from baseline_ollama_client import BaselineOllamaClient  # noqa: E402
 from llm_research_svc.classifier import EventClassifier  # noqa: E402
 from llm_research_svc.config import LLMResearchSettings  # noqa: E402
-from llm_research_svc.llm.base import LLMClient, LLMResult  # noqa: E402
-from llm_research_svc.llm.cache import InMemoryCache  # noqa: E402
-from llm_research_svc.llm.langchain_client import LangChainClient  # noqa: E402
-from llm_research_svc.llm.providers import OLLAMA, ollama_factory  # noqa: E402
 from llm_research_svc.models import EventCandidate  # noqa: E402
+from llm_research_svc.observability import LLM_METRICS  # noqa: E402
+from platform_llm.base import LLMClient, LLMResult  # noqa: E402
+from platform_llm.cache import InMemoryCache  # noqa: E402
+from platform_llm.langchain_client import LangChainClient  # noqa: E402
+from platform_llm.providers import OLLAMA, ollama_factory  # noqa: E402
 from prometheus_client import REGISTRY  # noqa: E402
 
 EVENTS_PATH = _HERE / "classify_events.json"
@@ -220,7 +221,7 @@ def build_pipelines(backend: str, model: str, settings: LLMResearchSettings) -> 
             ),
             Pipeline(
                 "after",
-                LangChainClient(profile=OLLAMA, factory=ollama_factory(settings)),
+                LangChainClient(profile=OLLAMA, factory=ollama_factory(settings), metrics=LLM_METRICS),
                 lambda: invalid_answers("ollama", model),
             ),
         )

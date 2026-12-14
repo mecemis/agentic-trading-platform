@@ -7,6 +7,10 @@ not configured) so the service still boots and idles safely.
 
 from __future__ import annotations
 
+from platform_llm.base import LLMClient
+from platform_llm.cache import InMemoryCache
+from platform_llm.providers import build_client
+from platform_llm.registry import LLMBackendRegistry
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from llm_research_svc.classifier import EventClassifier
@@ -17,10 +21,7 @@ from llm_research_svc.ingest.cryptopanic import CryptoPanicAdapter
 from llm_research_svc.ingest.narrative_reader import NarrativeObservationReader
 from llm_research_svc.ingest.news_rss import NewsRssAdapter
 from llm_research_svc.ingest.normalizer import IngestAdapter
-from llm_research_svc.llm.base import LLMClient
-from llm_research_svc.llm.cache import InMemoryCache
-from llm_research_svc.llm.providers import build_client
-from llm_research_svc.llm.registry import LLMBackendRegistry
+from llm_research_svc.observability import LLM_METRICS
 from llm_research_svc.outcome_worker import OutcomeWorker, make_candle_price_fetcher
 from llm_research_svc.publisher import ShadowPublisher
 from llm_research_svc.runner import ResearchRunner
@@ -34,7 +35,7 @@ logger = get_logger(__name__)
 def _build_llm(settings: LLMResearchSettings, *, backend: str | None = None) -> LLMClient | None:
     """Pick the LLM backend (env default, or an explicit runtime override)."""
     chosen = backend or settings.llm_backend
-    client = build_client(settings, chosen)
+    client = build_client(settings, chosen, metrics=LLM_METRICS)
     if client is None:
         logger.warning(
             "llm_research_disabled_missing_credentials",

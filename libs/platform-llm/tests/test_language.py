@@ -8,7 +8,7 @@ the requested language through it.
 from __future__ import annotations
 
 import pytest
-from llm_research_svc.llm.language import (
+from platform_llm.language import (
     language_of_prompt_version,
     localize_system,
     localized_prompt_version,

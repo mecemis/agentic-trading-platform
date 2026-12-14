@@ -9,9 +9,10 @@ from typing import Any
 
 import pytest
 from langchain_core.messages import HumanMessage, SystemMessage
-from llm_research_svc.llm.codex_cli import ChatCodexCli, CodexCliError, parse_events, strict_schema
-from llm_research_svc.llm.langchain_client import LangChainClient
-from llm_research_svc.llm.providers import CODEX_CLI
+from platform_llm.codex_cli import ChatCodexCli, CodexCliError, parse_events, strict_schema
+from platform_llm.langchain_client import LangChainClient
+from platform_llm.metrics import llm_metrics
+from platform_llm.providers import CODEX_CLI
 
 pytestmark = pytest.mark.unit
 
@@ -151,7 +152,11 @@ async def test_a_hung_cli_times_out() -> None:
 
 async def test_structured_call_hands_the_schema_to_the_cli_and_retries_invalid_json() -> None:
     cli = FakeCli((0, _events('{"note": "no label"}'), ""), (0, _events('{"label": "risk", "note": ""}'), ""))
-    client = LangChainClient(profile=CODEX_CLI, factory=lambda model, _: ChatCodexCli(model=model, runner=cli))
+    client = LangChainClient(
+        profile=CODEX_CLI,
+        factory=lambda model, _: ChatCodexCli(model=model, runner=cli),
+        metrics=llm_metrics("platform_llm_test_codex_cli"),
+    )
 
     result = await client.structured_call(
         system="sys", user="event", tool_name="label", input_schema=SCHEMA, model="default", max_tokens=256

@@ -21,8 +21,9 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from llm_research_svc.llm.base import LLMClient
-from llm_research_svc.llm.language import DEFAULT_LANGUAGE, Language, localize_system, localized_prompt_version
+from platform_llm.base import LLMClient
+from platform_llm.language import DEFAULT_LANGUAGE, Language, localize_system, localized_prompt_version
+
 from llm_research_svc.narrative_analysis.models import (
     RESEARCH_DISCLAIMER,
     FlowAnalysis,

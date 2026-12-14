@@ -19,7 +19,8 @@ history (section 11, M6), not an extraction.
 
 ## 2. What exists today (verified in this repo)
 
-**LLM layer** (`apps/llm-research-svc`, about 11.5k LOC):
+**LLM layer** (`apps/llm-research-svc`, about 11.5k LOC; the client layer moved to
+`libs/platform-llm` in M0):
 
 - `llm/langchain_client.py`: every provider is a LangChain chat model.
   - Structured output, validated against a JSON schema, with one retry that feeds

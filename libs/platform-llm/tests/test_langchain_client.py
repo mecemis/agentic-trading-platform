@@ -12,16 +12,20 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.runnables import Runnable, RunnableLambda
-from llm_research_svc.llm.langchain_client import (
+from platform_llm.langchain_client import (
     BackendProfile,
     LangChainClient,
     ModelRefusedError,
     StructuredOutputError,
 )
-from llm_research_svc.llm.pricing import TokenUsage, estimate_cost_usd
-from llm_research_svc.observability import llm_requests_total, llm_tokens_total
+from platform_llm.metrics import llm_metrics
+from platform_llm.pricing import TokenUsage, estimate_cost_usd
 
 pytestmark = pytest.mark.unit
+
+METRICS = llm_metrics("platform_llm_test_client")
+llm_requests_total = METRICS.requests
+llm_tokens_total = METRICS.tokens
 
 SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -80,7 +84,9 @@ class _ScriptedChat(BaseChatModel):
 
 
 def _client(chat: _ScriptedChat, *, profile: BackendProfile | None = None) -> LangChainClient:
-    return LangChainClient(profile=profile or BackendProfile(name="test"), factory=lambda model, max_tokens: chat)
+    return LangChainClient(
+        profile=profile or BackendProfile(name="test"), factory=lambda model, max_tokens: chat, metrics=METRICS
+    )
 
 
 async def _call(client: LangChainClient, model: str = "claude-opus-5-5") -> Any:
@@ -182,7 +188,7 @@ async def test_the_chat_model_is_built_once_per_model_and_budget() -> None:
         built.append((model, max_tokens))
         return chat
 
-    client = LangChainClient(profile=BackendProfile(name="test"), factory=factory)
+    client = LangChainClient(profile=BackendProfile(name="test"), factory=factory, metrics=METRICS)
     for _ in range(3):
         await _call(client)
 

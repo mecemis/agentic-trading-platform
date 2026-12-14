@@ -16,6 +16,7 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
+from platform_llm.registry import LLMBackendRegistry, build_registry
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
@@ -26,7 +27,6 @@ from llm_research_svc.control import (
     ModelNotAllowedError,
     ResearchControl,
 )
-from llm_research_svc.llm.registry import LLMBackendRegistry, build_registry
 from llm_research_svc.market_analysis import init_market_analysis_api
 from llm_research_svc.market_analysis import router as market_analysis_router
 from llm_research_svc.market_analysis.wiring import build_market_analysis
@@ -39,6 +39,7 @@ from llm_research_svc.news.api import router as news_router
 from llm_research_svc.news.calibration import NewsCalibrationWorker
 from llm_research_svc.news.wiring import NewsComponents, build_news
 from llm_research_svc.news.worker import NewsIngestWorker
+from llm_research_svc.observability import LLM_METRICS
 from llm_research_svc.outcome_worker import OutcomeWorker
 from llm_research_svc.runner import ResearchRunner
 from llm_research_svc.squeeze_analysis.api import init_squeeze_analysis_api
@@ -187,7 +188,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         engine = create_async_engine(settings.database_url, pool_size=5, max_overflow=5)
         session_factory = async_sessionmaker(engine, expire_on_commit=False)
 
-        registry = build_registry(settings)
+        registry = build_registry(settings, metrics=LLM_METRICS)
         _registry = registry
         control = build_control(settings, session_factory=session_factory, registry=registry)
         try:

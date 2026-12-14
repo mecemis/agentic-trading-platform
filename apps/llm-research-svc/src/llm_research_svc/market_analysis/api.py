@@ -15,9 +15,9 @@ from dataclasses import dataclass
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
+from platform_llm.language import DEFAULT_LANGUAGE, Language
 from pydantic import BaseModel, Field
 
-from llm_research_svc.llm.language import DEFAULT_LANGUAGE, Language
 from llm_research_svc.market_analysis.analyzer import MarketPairAnalyzer
 from llm_research_svc.market_analysis.context import PairContextBuilder, PairContextError
 from platform_config import get_clock

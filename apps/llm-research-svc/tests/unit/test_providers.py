@@ -3,16 +3,39 @@
 from __future__ import annotations
 
 import shutil
+from functools import partial
 
 import pytest
 from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
 from llm_research_svc.config import LLMResearchSettings
-from llm_research_svc.llm.langchain_client import with_title
-from llm_research_svc.llm.providers import BACKENDS, anthropic_factory, build_client, openai_factory
+from llm_research_svc.observability import LLM_METRICS
+from platform_llm.langchain_client import with_title
+from platform_llm.providers import BACKENDS, anthropic_factory, openai_factory
+from platform_llm.providers import build_client as _build_client
+from platform_llm.registry import build_registry
+from platform_llm.settings import LLMSettings
 
 pytestmark = pytest.mark.unit
+
+build_client = partial(_build_client, metrics=LLM_METRICS)
+
+
+def test_service_settings_satisfy_the_library_protocol() -> None:
+    settings: LLMSettings = LLMResearchSettings()  # mypy checks the structural match
+
+    assert settings.llm_backend == "ollama"
+
+
+def test_ollama_default_model_follows_the_news_analysis_model() -> None:
+    # The registry's Ollama default is the news-analysis model when one is set.
+    assert LLMResearchSettings(ollama_model="base").ollama_default_model == "base"
+    chosen = LLMResearchSettings(ollama_model="base", news_analysis_model="news")
+    assert chosen.ollama_default_model == "news"
+    _, model, _ = build_registry(chosen, metrics=LLM_METRICS).resolve("ollama", None)
+    assert model == "news"
+
 
 SCHEMA = {
     "type": "object",

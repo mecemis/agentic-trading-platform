@@ -10,11 +10,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from platform_llm.registry import LLMBackendRegistry
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from llm_research_svc.config import LLMResearchSettings
 from llm_research_svc.control import ResearchControl
-from llm_research_svc.llm.registry import LLMBackendRegistry
 from llm_research_svc.news.analysis import NewsAnalysisWorker
 from llm_research_svc.news.api import NewsApiContext
 from llm_research_svc.news.calibration import NewsCalibrationWorker, make_price_at_fetcher

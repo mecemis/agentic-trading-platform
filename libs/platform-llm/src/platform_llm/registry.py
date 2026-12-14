@@ -2,7 +2,7 @@
 
 Built once at startup from settings + environment probes (API key set? CLI
 installed?). Every backend is a LangChain chat model behind
-:class:`~llm_research_svc.llm.langchain_client.LangChainClient`. The runtime
+:class:`~platform_llm.langchain_client.LangChainClient`. The runtime
 control and the news analysis worker
 resolve (backend, model) pairs through this registry, so a dashboard switch
 never selects a backend that cannot actually serve a call.
@@ -18,11 +18,13 @@ Backend names (stable, dashboard-facing):
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
-from llm_research_svc.config import LLMResearchSettings
-from llm_research_svc.llm.base import LLMClient
-from llm_research_svc.llm.providers import BACKENDS, build_client
+from platform_llm.base import LLMClient
+from platform_llm.metrics import LLMMetrics
+from platform_llm.providers import BACKENDS, build_client
+from platform_llm.settings import LLMSettings
 from platform_observability import get_logger
 
 logger = get_logger(__name__)
@@ -80,10 +82,10 @@ class LLMBackendRegistry:
         return spec.client, chosen_model, name
 
 
-def _models(settings: LLMResearchSettings, backend: str) -> tuple[str, tuple[str, ...]]:
+def _models(settings: LLMSettings, backend: str) -> tuple[str, tuple[str, ...]]:
     """(default model, dashboard-selectable models) for ``backend``."""
     if backend == "ollama":
-        return settings.news_analysis_model or settings.ollama_model, tuple(settings.allowed_model_list)
+        return settings.ollama_default_model, tuple(settings.allowed_model_list)
     if backend == "anthropic":
         allowed = tuple(m.strip() for m in settings.anthropic_models.split(",") if m.strip())
         return settings.anthropic_default_model, allowed
@@ -91,7 +93,7 @@ def _models(settings: LLMResearchSettings, backend: str) -> tuple[str, tuple[str
     return (allowed[0] if allowed else ""), allowed
 
 
-def _listed_models(settings: LLMResearchSettings, backend: str) -> list[str]:
+def _listed_models(settings: LLMSettings, backend: str) -> Sequence[str]:
     if backend == "openai":
         return settings.openai_model_list
     if backend == "codex":
@@ -99,12 +101,12 @@ def _listed_models(settings: LLMResearchSettings, backend: str) -> list[str]:
     return settings.claude_cli_model_list
 
 
-def build_registry(settings: LLMResearchSettings) -> LLMBackendRegistry:
+def build_registry(settings: LLMSettings, *, metrics: LLMMetrics) -> LLMBackendRegistry:
     """Construct every backend that is configured. Local Ollama is always offered;
     if its server is down, calls fail loudly and land as failed analyses."""
     specs: dict[str, BackendSpec] = {}
     for name in BACKENDS:
-        client = build_client(settings, name)
+        client = build_client(settings, name, metrics=metrics)
         if client is None:
             continue
         default_model, allowed = _models(settings, name)

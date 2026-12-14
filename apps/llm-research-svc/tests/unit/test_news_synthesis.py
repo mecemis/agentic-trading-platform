@@ -12,7 +12,6 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from llm_research_svc.llm.base import LLMClient, MockLLMClient
 from llm_research_svc.news.api import NewsApiContext, init_news_api, router
 from llm_research_svc.news.models import RESEARCH_DISCLAIMER
 from llm_research_svc.news.synthesis import (
@@ -20,6 +19,7 @@ from llm_research_svc.news.synthesis import (
     build_synthesis_prompt,
     synthesis_json_schema,
 )
+from platform_llm.base import LLMClient, MockLLMClient
 
 NOW = datetime.now(tz=UTC)
 

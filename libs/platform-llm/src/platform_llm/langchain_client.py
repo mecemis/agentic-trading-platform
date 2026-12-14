@@ -31,13 +31,9 @@ from langchain_core.exceptions import ModelRefusalError
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
 
-from llm_research_svc.llm.base import LLMResult, extract_json
-from llm_research_svc.llm.pricing import TokenUsage, estimate_cost_usd
-from llm_research_svc.observability import (
-    llm_request_seconds,
-    llm_requests_total,
-    llm_tokens_total,
-)
+from platform_llm.base import LLMResult, extract_json
+from platform_llm.metrics import LLMMetrics
+from platform_llm.pricing import TokenUsage, estimate_cost_usd
 from platform_observability import get_logger
 
 logger = get_logger(__name__)
@@ -83,12 +79,14 @@ class LangChainClient:
         *,
         profile: BackendProfile,
         factory: ChatModelFactory,
+        metrics: LLMMetrics,
         max_attempts: int = _DEFAULT_MAX_ATTEMPTS,
     ) -> None:
         if max_attempts < 1:
             raise ValueError("max_attempts must be >= 1")
         self._profile = profile
         self._factory = factory
+        self._metrics = metrics
         self._max_attempts = max_attempts
         self._models: dict[tuple[str, int], BaseChatModel] = {}
 
@@ -204,8 +202,8 @@ class LangChainClient:
 
     def _record(self, model: str, outcome: str, started: float, usage: TokenUsage) -> None:
         backend = self._profile.name
-        llm_requests_total.labels(backend=backend, model=model, outcome=outcome).inc()
-        llm_request_seconds.labels(backend=backend, model=model).observe(time.perf_counter() - started)
+        self._metrics.requests.labels(backend=backend, model=model, outcome=outcome).inc()
+        self._metrics.seconds.labels(backend=backend, model=model).observe(time.perf_counter() - started)
         for kind, count in (
             ("input", usage.uncached_input_tokens),
             ("cache_read", usage.cache_read_tokens),
@@ -213,7 +211,7 @@ class LangChainClient:
             ("output", usage.output_tokens),
         ):
             if count:
-                llm_tokens_total.labels(backend=backend, model=model, kind=kind).inc(count)
+                self._metrics.tokens.labels(backend=backend, model=model, kind=kind).inc(count)
 
 
 def with_title(schema: dict[str, Any], name: str) -> dict[str, Any]:

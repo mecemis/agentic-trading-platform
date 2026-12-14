@@ -33,7 +33,7 @@ from langchain_core.messages.ai import UsageMetadata
 from langchain_core.outputs import ChatGeneration, ChatResult
 from pydantic import ConfigDict
 
-from llm_research_svc.llm.claude_cli import CliRunner, run_cli, split_messages
+from platform_llm.claude_cli import CliRunner, run_cli, split_messages
 
 #: Model value that leaves ``--model`` out, so the CLI picks its own default.
 DEFAULT_MODEL = "default"

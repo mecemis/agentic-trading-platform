@@ -11,9 +11,9 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from llm_research_svc.classifier import EventClassifier
-from llm_research_svc.llm.base import MockLLMClient
-from llm_research_svc.llm.cache import InMemoryCache
 from llm_research_svc.models import EventCandidate
+from platform_llm.base import MockLLMClient
+from platform_llm.cache import InMemoryCache
 
 from platform_events.payloads.research import (
     ResearchDirection,

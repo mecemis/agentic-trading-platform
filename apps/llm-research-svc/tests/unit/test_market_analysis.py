@@ -13,7 +13,6 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from llm_research_svc.llm.base import LLMClient, MockLLMClient
 from llm_research_svc.market_analysis.analyzer import MarketPairAnalyzer, build_fuse_prompt, build_pair_prompt
 from llm_research_svc.market_analysis.api import (
     MarketAnalysisContext,
@@ -36,6 +35,7 @@ from llm_research_svc.market_analysis.models import (
     clamp_price_calls,
     market_pair_json_schema,
 )
+from platform_llm.base import LLMClient, MockLLMClient
 from pydantic import ValidationError
 
 T0 = datetime(2026, 7, 1, 0, 0, tzinfo=UTC)

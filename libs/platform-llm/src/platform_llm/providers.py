@@ -12,10 +12,10 @@
   Endpoints that do not accept a JSON-schema response format can switch to
   ``prompt``, where the schema goes in the prompt.
 * ``cli`` — the Claude Code CLI on the operator's own login, no API key
-  (see :mod:`llm_research_svc.llm.claude_cli`).
+  (see :mod:`platform_llm.claude_cli`).
 * ``codex`` — the OpenAI Codex CLI on the operator's own login, no API key;
   the schema is enforced by the CLI's ``--output-schema``
-  (see :mod:`llm_research_svc.llm.codex_cli`).
+  (see :mod:`platform_llm.codex_cli`).
 
 Every backend except ``ollama`` is opt-in: it is offered only once its key,
 URL or switch is set.
@@ -32,10 +32,11 @@ from langchain_ollama import ChatOllama
 from langchain_openai import ChatOpenAI
 from pydantic import SecretStr
 
-from llm_research_svc.config import LLMResearchSettings
-from llm_research_svc.llm.claude_cli import ChatClaudeCli
-from llm_research_svc.llm.codex_cli import ChatCodexCli
-from llm_research_svc.llm.langchain_client import BackendProfile, ChatModelFactory, LangChainClient
+from platform_llm.claude_cli import ChatClaudeCli
+from platform_llm.codex_cli import ChatCodexCli
+from platform_llm.langchain_client import BackendProfile, ChatModelFactory, LangChainClient
+from platform_llm.metrics import LLMMetrics
+from platform_llm.settings import LLMSettings
 
 ANTHROPIC = BackendProfile(name="anthropic", method="json_schema", cache_system_prompt=True)
 OLLAMA = BackendProfile(name="ollama", method="json_schema")
@@ -56,15 +57,15 @@ _FALLBACK_BETA = "server-side-fallback-2026-07-01"
 _NO_KEY = "unused"
 
 
-def anthropic_api_key(settings: LLMResearchSettings) -> str:
+def anthropic_api_key(settings: LLMSettings) -> str:
     return settings.anthropic_api_key or os.environ.get("ANTHROPIC_API_KEY", "")
 
 
-def openai_api_key(settings: LLMResearchSettings) -> str:
+def openai_api_key(settings: LLMSettings) -> str:
     return settings.openai_api_key or os.environ.get("OPENAI_API_KEY", "")
 
 
-def is_configured(settings: LLMResearchSettings, backend: str) -> bool:
+def is_configured(settings: LLMSettings, backend: str) -> bool:
     """Whether ``backend`` has what it needs to make a call."""
     if backend == "ollama":
         return True
@@ -79,7 +80,7 @@ def is_configured(settings: LLMResearchSettings, backend: str) -> bool:
     raise ValueError(f"unknown LLM backend {backend!r}")
 
 
-def ollama_factory(settings: LLMResearchSettings) -> ChatModelFactory:
+def ollama_factory(settings: LLMSettings) -> ChatModelFactory:
     def build(model: str, max_tokens: int) -> BaseChatModel:
         return ChatOllama(
             model=model,
@@ -92,7 +93,7 @@ def ollama_factory(settings: LLMResearchSettings) -> ChatModelFactory:
     return build
 
 
-def anthropic_factory(settings: LLMResearchSettings) -> ChatModelFactory:
+def anthropic_factory(settings: LLMSettings) -> ChatModelFactory:
     api_key = anthropic_api_key(settings)
 
     def build(model: str, max_tokens: int) -> BaseChatModel:
@@ -112,7 +113,7 @@ def anthropic_factory(settings: LLMResearchSettings) -> ChatModelFactory:
     return build
 
 
-def openai_factory(settings: LLMResearchSettings) -> ChatModelFactory:
+def openai_factory(settings: LLMSettings) -> ChatModelFactory:
     api_key = openai_api_key(settings) or _NO_KEY
 
     def build(model: str, max_tokens: int) -> BaseChatModel:
@@ -128,7 +129,7 @@ def openai_factory(settings: LLMResearchSettings) -> ChatModelFactory:
     return build
 
 
-def claude_cli_factory(settings: LLMResearchSettings) -> ChatModelFactory:
+def claude_cli_factory(settings: LLMSettings) -> ChatModelFactory:
     def build(model: str, max_tokens: int) -> BaseChatModel:
         # The CLI has no output-token flag; the model's own limit applies.
         return ChatClaudeCli(
@@ -138,7 +139,7 @@ def claude_cli_factory(settings: LLMResearchSettings) -> ChatModelFactory:
     return build
 
 
-def codex_cli_factory(settings: LLMResearchSettings) -> ChatModelFactory:
+def codex_cli_factory(settings: LLMSettings) -> ChatModelFactory:
     def build(model: str, max_tokens: int) -> BaseChatModel:
         # No output-token flag here either; the schema keeps answers short.
         return ChatCodexCli(
@@ -151,17 +152,17 @@ def codex_cli_factory(settings: LLMResearchSettings) -> ChatModelFactory:
     return build
 
 
-def build_client(settings: LLMResearchSettings, backend: str) -> LangChainClient | None:
+def build_client(settings: LLMSettings, backend: str, *, metrics: LLMMetrics) -> LangChainClient | None:
     """A client for ``backend``, or None when it is not configured."""
     if not is_configured(settings, backend):
         return None
     if backend == "ollama":
-        return LangChainClient(profile=OLLAMA, factory=ollama_factory(settings))
+        return LangChainClient(profile=OLLAMA, factory=ollama_factory(settings), metrics=metrics)
     if backend == "anthropic":
-        return LangChainClient(profile=ANTHROPIC, factory=anthropic_factory(settings))
+        return LangChainClient(profile=ANTHROPIC, factory=anthropic_factory(settings), metrics=metrics)
     if backend == "openai":
         profile = OPENAI if settings.openai_structured_output == "json_schema" else OPENAI_PROMPT
-        return LangChainClient(profile=profile, factory=openai_factory(settings))
+        return LangChainClient(profile=profile, factory=openai_factory(settings), metrics=metrics)
     if backend == "cli":
-        return LangChainClient(profile=CLAUDE_CLI, factory=claude_cli_factory(settings))
-    return LangChainClient(profile=CODEX_CLI, factory=codex_cli_factory(settings))
+        return LangChainClient(profile=CLAUDE_CLI, factory=claude_cli_factory(settings), metrics=metrics)
+    return LangChainClient(profile=CODEX_CLI, factory=codex_cli_factory(settings), metrics=metrics)

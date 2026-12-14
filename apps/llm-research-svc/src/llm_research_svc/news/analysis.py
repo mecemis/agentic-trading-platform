@@ -30,13 +30,14 @@ import contextlib
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from llm_research_svc.llm.base import LLMClient
-from llm_research_svc.llm.language import (
+from platform_llm.base import LLMClient
+from platform_llm.language import (
     Language,
     language_of_prompt_version,
     localize_system,
     localized_prompt_version,
 )
+
 from llm_research_svc.news.models import (
     RESEARCH_DISCLAIMER,
     AnalysisRiskFlag,

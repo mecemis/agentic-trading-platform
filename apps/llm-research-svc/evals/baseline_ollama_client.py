@@ -4,7 +4,7 @@ This is the hand-written ``httpx`` client the service used before the LLM layer
 moved to LangChain. It asks Ollama for schema-shaped JSON through ``format``
 but never checks the answer against the schema and never retries; whatever
 comes back is handed to the caller. ``before_after.py`` runs it next to the
-current :class:`~llm_research_svc.llm.langchain_client.LangChainClient` on the
+current :class:`~platform_llm.langchain_client.LangChainClient` on the
 same events. Nothing in the service imports it.
 """
 
@@ -14,7 +14,7 @@ import json
 from typing import Any
 
 import httpx
-from llm_research_svc.llm.base import LLMResult, extract_json
+from platform_llm.base import LLMResult, extract_json
 
 
 class BaselineOllamaClient:

@@ -16,9 +16,9 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
+from platform_llm.language import DEFAULT_LANGUAGE, Language
 from pydantic import BaseModel, Field
 
-from llm_research_svc.llm.language import DEFAULT_LANGUAGE, Language
 from llm_research_svc.narrative_analysis.analyzer import NarrativeAnalyzer
 from llm_research_svc.narrative_analysis.snapshot import SnapshotReader, find_narrative, find_portfolio, find_token
 from platform_observability import get_logger

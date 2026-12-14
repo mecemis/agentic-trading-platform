@@ -14,9 +14,9 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query
+from platform_llm.language import DEFAULT_LANGUAGE, Language, localized_prompt_version
 from pydantic import BaseModel, Field
 
-from llm_research_svc.llm.language import DEFAULT_LANGUAGE, Language, localized_prompt_version
 from llm_research_svc.news.models import FeedbackVerdict
 from llm_research_svc.news.store import PostgresNewsStore
 from llm_research_svc.news.synthesis import NewsSynthesizer

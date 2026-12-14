@@ -15,7 +15,7 @@ if str(_EVALS) not in sys.path:
 
 import before_after as ba  # noqa: E402
 from baseline_ollama_client import BaselineOllamaClient  # noqa: E402
-from llm_research_svc.llm.base import MockLLMClient  # noqa: E402
+from platform_llm.base import MockLLMClient  # noqa: E402
 
 from platform_events.payloads.research import ResearchDirection, ResearchEventType  # noqa: E402
 

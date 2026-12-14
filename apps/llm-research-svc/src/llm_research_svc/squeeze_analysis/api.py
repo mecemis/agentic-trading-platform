@@ -14,9 +14,9 @@ from dataclasses import dataclass
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
+from platform_llm.language import DEFAULT_LANGUAGE, Language
 from pydantic import BaseModel, Field
 
-from llm_research_svc.llm.language import DEFAULT_LANGUAGE, Language
 from llm_research_svc.squeeze_analysis.analyzer import SqueezeAnalyzer
 from llm_research_svc.squeeze_analysis.context import (
     MAX_BATCH_SYMBOLS,

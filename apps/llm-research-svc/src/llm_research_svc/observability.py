@@ -7,6 +7,7 @@ tick counter (alert on rate==0 to catch stalls) plus outcome/quality gauges.
 
 from __future__ import annotations
 
+from platform_llm.metrics import llm_metrics
 from prometheus_client import Counter, Gauge, Histogram
 
 # Per-cycle heartbeat. Alert when the rate goes to zero (runner stalled).
@@ -52,22 +53,10 @@ source_errors_total = Counter(
 )
 
 
-# --- LLM provider calls (llm.langchain_client) -------------------------------
-llm_requests_total = Counter(
-    "llm_research_llm_requests_total",
-    "LLM provider calls, by backend, model and outcome (ok, invalid, refused, error).",
-    ["backend", "model", "outcome"],
-)
-
-llm_request_seconds = Histogram(
-    "llm_research_llm_request_seconds",
-    "LLM provider call latency.",
-    ["backend", "model"],
-    buckets=(0.5, 1, 2, 5, 10, 20, 40, 80, 160),
-)
-
-llm_tokens_total = Counter(
-    "llm_research_llm_tokens_total",
-    "LLM tokens, by kind: input (uncached), cache_read, cache_write, output.",
-    ["backend", "model", "kind"],
-)
+# --- LLM provider calls (platform_llm.langchain_client) ----------------------
+# The "llm_research" namespace keeps the published names
+# (llm_research_llm_requests_total, ..._request_seconds, ..._tokens_total).
+LLM_METRICS = llm_metrics("llm_research")
+llm_requests_total = LLM_METRICS.requests
+llm_request_seconds = LLM_METRICS.seconds
+llm_tokens_total = LLM_METRICS.tokens

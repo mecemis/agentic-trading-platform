@@ -27,6 +27,7 @@ members = [
     "paper-execution-svc",
     "platform-config",
     "platform-events",
+    "platform-llm",
     "platform-models",
     "platform-observability",
     "platform-reliability",
@@ -1634,6 +1635,7 @@ dependencies = [
     { name = "nats-py" },
     { name = "platform-config" },
     { name = "platform-events" },
+    { name = "platform-llm" },
     { name = "platform-models" },
     { name = "platform-observability" },
     { name = "platform-reliability" },
@@ -1656,6 +1658,7 @@ requires-dist = [
     { name = "nats-py", specifier = ">=2.0" },
     { name = "platform-config", editable = "libs/platform-config" },
     { name = "platform-events", editable = "libs/platform-events" },
+    { name = "platform-llm", editable = "libs/platform-llm" },
     { name = "platform-models", editable = "libs/platform-models" },
     { name = "platform-observability", editable = "libs/platform-observability" },
     { name = "platform-reliability", editable = "libs/platform-reliability" },
@@ -2435,6 +2438,33 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "platform-config", editable = "libs/platform-config" },
+    { name = "pydantic", specifier = ">=2.0" },
+]
+
+[[package]]
+name = "platform-llm"
+version = "0.1.0"
+source = { editable = "libs/platform-llm" }
+dependencies = [
+    { name = "jsonschema" },
+    { name = "langchain-anthropic" },
+    { name = "langchain-core" },
+    { name = "langchain-ollama" },
+    { name = "langchain-openai" },
+    { name = "platform-observability" },
+    { name = "prometheus-client" },
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "jsonschema", specifier = ">=4.0" },
+    { name = "langchain-anthropic", specifier = ">=1.0" },
+    { name = "langchain-core", specifier = ">=1.0" },
+    { name = "langchain-ollama", specifier = ">=1.0" },
+    { name = "langchain-openai", specifier = ">=1.0" },
+    { name = "platform-observability", editable = "libs/platform-observability" },
+    { name = "prometheus-client", specifier = ">=0.20" },
     { name = "pydantic", specifier = ">=2.0" },
 ]
 

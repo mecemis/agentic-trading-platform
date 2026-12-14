@@ -7,7 +7,6 @@ import uuid
 from typing import Any
 
 import pytest
-from llm_research_svc.llm.base import MockLLMClient
 from llm_research_svc.news.analysis import (
     MissingImpactError,
     NewsAnalysisWorker,
@@ -17,6 +16,7 @@ from llm_research_svc.news.analysis import (
     validate_analysis,
 )
 from llm_research_svc.news.models import RESEARCH_DISCLAIMER, AnalysisRiskFlag
+from platform_llm.base import MockLLMClient
 from pydantic import ValidationError
 
 UNIVERSE = ["BTC-USDT", "ETH-USDT"]

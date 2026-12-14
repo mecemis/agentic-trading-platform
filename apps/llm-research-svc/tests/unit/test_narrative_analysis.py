@@ -13,7 +13,6 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from llm_research_svc.llm.base import MockLLMClient
 from llm_research_svc.narrative_analysis.analyzer import (
     NarrativeAnalyzer,
     build_market_prompt,
@@ -41,6 +40,7 @@ from llm_research_svc.narrative_analysis.models import (
     token_json_schema,
 )
 from llm_research_svc.narrative_analysis.snapshot import Snapshot, find_narrative, find_portfolio, find_token
+from platform_llm.base import MockLLMClient
 from pydantic import ValidationError
 
 TOKEN = {

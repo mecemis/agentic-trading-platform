@@ -83,7 +83,8 @@ protective exits.
 ## LLM layer
 
 Every model call goes through one interface, `LLMClient.structured_call`
-(`apps/llm-research-svc/src/llm_research_svc/llm`). Its implementation,
+(`libs/platform-llm`, shared so other AI services can use the same layer;
+each service passes its own settings and metrics namespace). Its implementation,
 `LangChainClient`, wraps a LangChain chat model per backend:
 
 | Backend | Chat model | Structured output |

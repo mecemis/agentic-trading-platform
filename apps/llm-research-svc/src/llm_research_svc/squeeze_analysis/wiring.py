@@ -9,12 +9,12 @@ report 503, while context gathering still initializes.
 
 from __future__ import annotations
 
+from platform_llm.base import LLMClient
+from platform_llm.registry import LLMBackendRegistry
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from llm_research_svc.config import LLMResearchSettings
 from llm_research_svc.control import ResearchControl
-from llm_research_svc.llm.base import LLMClient
-from llm_research_svc.llm.registry import LLMBackendRegistry
 from llm_research_svc.news.store import PostgresNewsStore
 from llm_research_svc.squeeze_analysis.analyzer import SqueezeAnalyzer
 from llm_research_svc.squeeze_analysis.api import SqueezeAnalysisContext

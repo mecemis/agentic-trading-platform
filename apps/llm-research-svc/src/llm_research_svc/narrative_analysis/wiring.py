@@ -10,12 +10,12 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 
+from platform_llm.base import LLMClient
+from platform_llm.registry import LLMBackendRegistry
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from llm_research_svc.config import LLMResearchSettings
 from llm_research_svc.control import ResearchControl
-from llm_research_svc.llm.base import LLMClient
-from llm_research_svc.llm.registry import LLMBackendRegistry
 from llm_research_svc.narrative_analysis.analyzer import NarrativeAnalyzer
 from llm_research_svc.narrative_analysis.api import NarrativeAnalysisContext
 from llm_research_svc.narrative_analysis.snapshot import SnapshotReader

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from llm_research_svc.llm.cache import InMemoryCache, make_cache_key
+from platform_llm.cache import InMemoryCache, make_cache_key
 
 
 def test_cache_key_is_deterministic_and_order_independent():
