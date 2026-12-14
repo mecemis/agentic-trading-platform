@@ -1,4 +1,4 @@
-.PHONY: setup test test-unit test-integration test-correctness lint format docker-up docker-down migrate migrate-new clean check-clock check-lookahead check-i18n ci seed setup-nats run-all stop-all init
+.PHONY: setup test test-unit test-integration test-correctness lint format docker-up docker-down migrate migrate-new clean check-clock check-lookahead check-i18n ci seed setup-nats run-all stop-all init eval eval-gate
 
 setup:
 	uv sync --all-packages
@@ -88,6 +88,15 @@ check-lookahead:
 test-correctness: check-lookahead
 
 ci: lint test check-lookahead check-i18n
+
+# Advisor eval. CI tier: model-free retrieval gate on the pinned snapshot.
+eval-gate:
+	uv run rag-golden-check
+	uv run rag-gate
+
+# Local tier: every retrieval arm, needs Ollama with the embedding models.
+eval: eval-gate
+	uv run rag-ablation
 
 seed:
 	uv run python -m strategy_registry_svc.seed

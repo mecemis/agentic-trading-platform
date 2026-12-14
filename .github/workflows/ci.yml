@@ -83,6 +83,30 @@ jobs:
       - name: check-lookahead (schema + PIT contract)
         run: make check-lookahead
 
+  retrieval-gate:
+    # CI tier of the advisor eval (docs/design/ai-engineering-advisor.md §10.6):
+    # lexical retrieval on the pinned corpus snapshot against a stored baseline.
+    # Deterministic and model-free; dense arms and the judge run in the local tier.
+    name: Retrieval regression gate
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The corpus is read from the golden set's pinned commit.
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+      - name: Set up Python
+        run: uv python install ${{ env.PYTHON_VERSION }}
+      - name: Sync workspace
+        run: uv sync --all-packages
+      - name: Golden set labels exist at the snapshot
+        run: uv run rag-golden-check
+      - name: rag-gate (fails on a reliable drop vs evals/baselines/retrieval.json)
+        run: uv run rag-gate
+
   test:
     name: Unit + integration tests
     runs-on: ubuntu-latest
