@@ -221,7 +221,8 @@ The owner chose A.
 - **Embedding model: a local multilingual model via Ollama.** Multilingual because of
   the Turkish question set. The exact model is chosen by the retrieval eval.
 - **A long-context baseline next to RAG.**
-  - The public corpus is roughly 85k tokens, so it fits a 200k-context cloud model
+  - The public corpus is about 127k tokens (measured in M1: 1,944 documents, 508k
+    characters at snapshot `49ae70b`), so it fits a 200k-context cloud model
     whole. The book notes that below ~200k tokens you may not need RAG at all
     (p. 256).
   - So RAG has to earn its place: the eval runs "whole corpus in the prompt" on a
@@ -430,7 +431,7 @@ proved it with numbers") if time runs out. The agent is the second chapter.
   and a stored judge prompt hash.
 - **Stale answers as the code moves.** Mitigated by the pinned snapshot and
   re-validation on re-pin.
-- **Small public corpus.** About 63k words in total. Enough for a credible retrieval
+- **Small public corpus.** About 73k words (127k tokens) in total. Enough for a credible retrieval
   eval, but the report states the corpus size so nobody reads it as a web-scale
   result.
 - **Licence mistakes in tier 2.** Every source is logged in `SOURCES.md` before

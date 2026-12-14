@@ -187,3 +187,4 @@ services. Prometheus scrapes every service's `/metrics`; alert rules live in
 
 - [ADR-001 — NATS JetStream over Kafka](../adr/001-nats-over-kafka.md)
 - [ADR-002 — Mandatory clock abstraction](../adr/002-clock-abstraction.md)
+- [ADR-003 — Embeddings for question-answering retrieval](../adr/003-embeddings-for-qa-retrieval.md)
