@@ -1,0 +1,531 @@
+{
+  "snapshot": "49ae70b4935bdf0c05483497a68ad410ab3b60dd",
+  "description": "Seed retrieval set. Drafted by Claude from the corpus index and labelled at document level; not yet reviewed by the owner. Reported separately from hand-written questions.",
+  "questions": [
+    {
+      "id": "q01",
+      "question": "Why does the platform use NATS instead of Kafka for its event bus?",
+      "lang": "en",
+      "slice": "concept",
+      "gold": [
+        "docs/adr/001-nats-over-kafka.md#rationale",
+        "docs/adr/001-nats-over-kafka.md#context"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q02",
+      "question": "What stops a backtest from accidentally seeing future data while it replays history?",
+      "lang": "en",
+      "slice": "concept",
+      "gold": [
+        "docs/adr/002-clock-abstraction.md#context",
+        "libs/platform-config/src/platform_config/clock.py"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q03",
+      "question": "If a service crashes after committing to the database but before publishing the event, is the event lost?",
+      "lang": "en",
+      "slice": "concept",
+      "gold": [
+        "docs/architecture/transactional-outbox.md#problem",
+        "libs/platform-events/src/platform_events/outbox.py"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q04",
+      "question": "What happens to an outbox row that keeps failing to publish?",
+      "lang": "en",
+      "slice": "concept",
+      "gold": [
+        "libs/platform-events/src/platform_events/outbox.py::OutboxDispatcher._record_failure"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q05",
+      "question": "Why does market data skip the outbox and publish straight to the bus?",
+      "lang": "en",
+      "slice": "concept",
+      "gold": [
+        "docs/architecture/transactional-outbox.md#services-that-publish-directly"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q06",
+      "question": "Can positions still be closed while the kill switch is on?",
+      "lang": "en",
+      "slice": "concept",
+      "gold": [
+        "apps/risk-engine-svc/src/risk_engine_svc/checks.py::check_kill_switch"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q07",
+      "question": "What verdict does the risk engine give when one of its checks raises an error?",
+      "lang": "en",
+      "slice": "concept",
+      "gold": [
+        "apps/risk-engine-svc/src/risk_engine_svc/engine.py"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q08",
+      "question": "What does the risk engine do if it cannot load its state from Redis?",
+      "lang": "en",
+      "slice": "concept",
+      "gold": [
+        "apps/risk-engine-svc/src/risk_engine_svc/state.py"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q09",
+      "question": "How is the daily loss limit turned from a percentage into a dollar amount?",
+      "lang": "en",
+      "slice": "concept",
+      "gold": [
+        "apps/risk-engine-svc/src/risk_engine_svc/checks.py::check_max_daily_loss"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q10",
+      "question": "Why can an AI research signal never make the platform increase a position?",
+      "lang": "en",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/README.md#safety-guarantees-enforced-not-by-convention",
+        "apps/llm-research-svc/src/llm_research_svc/gateway.py"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q11",
+      "question": "How is the research layer's stated confidence checked against what actually happened in the market?",
+      "lang": "en",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/src/llm_research_svc/calibration.py",
+        "apps/llm-research-svc/src/llm_research_svc/outcome_worker.py"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q12",
+      "question": "Why were embeddings not used to group near-duplicate news headlines?",
+      "lang": "en",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/src/llm_research_svc/news/clustering.py"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q13",
+      "question": "Does the news crawler respect a publisher's robots.txt?",
+      "lang": "en",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/src/llm_research_svc/news/robots.py"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q14",
+      "question": "Which stages does a strategy pass through before it can be approved?",
+      "lang": "en",
+      "slice": "concept",
+      "gold": [
+        "docs/architecture/README.md#strategy-lifecycle"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q15",
+      "question": "Which roles exist, and how are permissions enforced on sensitive endpoints?",
+      "lang": "en",
+      "slice": "concept",
+      "gold": [
+        "docs/architecture/README.md#authentication",
+        "libs/platform-security/src/platform_security/rbac.py"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q16",
+      "question": "Whose identity does the API gateway present when it calls the other services?",
+      "lang": "en",
+      "slice": "concept",
+      "gold": [
+        "apps/api-gateway/src/api_gateway/service_auth.py"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q17",
+      "question": "How are funding payments applied to paper perpetual positions?",
+      "lang": "en",
+      "slice": "concept",
+      "gold": [
+        "apps/paper-execution-svc/src/paper_execution_svc/funding_settler.py"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q18",
+      "question": "What problems does the position watchdog look for?",
+      "lang": "en",
+      "slice": "concept",
+      "gold": [
+        "apps/portfolio-state-svc/src/portfolio_state_svc/watchdog/detector.py",
+        "apps/portfolio-state-svc/src/portfolio_state_svc/watchdog/__init__.py"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q19",
+      "question": "How does the evaluation correct a Sharpe ratio for having tried many strategy variants?",
+      "lang": "en",
+      "slice": "concept",
+      "gold": [
+        "libs/platform-risk/src/platform_risk/deflated_sharpe.py",
+        "libs/platform-risk/src/platform_risk/deflated_sharpe.py::evaluate_deflated_sharpe_gate"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q20",
+      "question": "When is the squeeze radar allowed to show a calibrated probability instead of a score?",
+      "lang": "en",
+      "slice": "concept",
+      "gold": [
+        "apps/market-data-svc/src/market_data_svc/squeeze/model.py"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q21",
+      "question": "Did moving the LLM calls to LangChain change the event classifier's results?",
+      "lang": "en",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/evals/README.md#results",
+        "apps/llm-research-svc/evals/README.md#reading-the-numbers"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q22",
+      "question": "What happens to an event that a consumer cannot process?",
+      "lang": "en",
+      "slice": "concept",
+      "gold": [
+        "libs/platform-reliability/src/platform_reliability/dlq.py",
+        "libs/platform-reliability/src/platform_reliability/dlq.py::DeadLetterQueue"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q23",
+      "question": "How does the platform avoid processing the same event twice?",
+      "lang": "en",
+      "slice": "concept",
+      "gold": [
+        "libs/platform-reliability/src/platform_reliability/idempotency.py",
+        "libs/platform-reliability/src/platform_reliability/idempotency.py::RedisIdempotencyStore.reserve"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q24",
+      "question": "What does a consumer do with an event whose schema version is newer than the one it knows?",
+      "lang": "en",
+      "slice": "concept",
+      "gold": [
+        "libs/platform-events/src/platform_events/envelope.py::EventEnvelope.assert_compatible"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q25",
+      "question": "What does OutboxDispatcher._claim_batch do so two dispatchers never send the same row?",
+      "lang": "en",
+      "slice": "identifier",
+      "gold": [
+        "libs/platform-events/src/platform_events/outbox.py::OutboxDispatcher._claim_batch"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q26",
+      "question": "What is get_clock for?",
+      "lang": "en",
+      "slice": "identifier",
+      "gold": [
+        "libs/platform-config/src/platform_config/clock.py::get_clock",
+        "libs/platform-config/src/platform_config/clock.py"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q27",
+      "question": "What does apply_standard_hardening install on a service?",
+      "lang": "en",
+      "slice": "identifier",
+      "gold": [
+        "libs/platform-observability/src/platform_observability/app_scaffold.py::apply_standard_hardening"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q28",
+      "question": "What does build_registry do when the Ollama server is down?",
+      "lang": "en",
+      "slice": "identifier",
+      "gold": [
+        "libs/platform-llm/src/platform_llm/registry.py::build_registry"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q29",
+      "question": "How does RedisIdempotencyStore.reserve behave when Redis errors and fail_open is set?",
+      "lang": "en",
+      "slice": "identifier",
+      "gold": [
+        "libs/platform-reliability/src/platform_reliability/idempotency.py::RedisIdempotencyStore.reserve"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q30",
+      "question": "What does set_global_risk_multiplier do with a value below 1?",
+      "lang": "en",
+      "slice": "identifier",
+      "gold": [
+        "apps/risk-engine-svc/src/risk_engine_svc/state.py::RiskStateManager.set_global_risk_multiplier"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q31",
+      "question": "Where is LLMClient.structured_call implemented?",
+      "lang": "en",
+      "slice": "identifier",
+      "gold": [
+        "docs/architecture/README.md#llm-layer",
+        "libs/platform-llm/src/platform_llm/langchain_client.py"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q32",
+      "question": "What are the gov.kill_switch.engaged and gov.kill_switch.released subjects used for?",
+      "lang": "en",
+      "slice": "identifier",
+      "gold": [
+        "apps/risk-engine-svc/src/risk_engine_svc/routes.py::_broadcast_kill_switch"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q33",
+      "question": "What does evaluate_sleeve_breaker decide?",
+      "lang": "en",
+      "slice": "identifier",
+      "gold": [
+        "libs/platform-risk/src/platform_risk/sleeve_breaker.py::evaluate_sleeve_breaker",
+        "libs/platform-risk/src/platform_risk/sleeve_breaker.py"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q34",
+      "question": "What can be configured with the LLM_RESEARCH_ environment prefix?",
+      "lang": "en",
+      "slice": "identifier",
+      "gold": [
+        "apps/llm-research-svc/src/llm_research_svc/config.py"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q35",
+      "question": "Which Alembic migration enables pgvector?",
+      "lang": "en",
+      "slice": "identifier",
+      "gold": [
+        "infrastructure/alembic/migrations/versions/0002_pgvector.py",
+        "commit:d769d3ed7b77"
+      ],
+      "author": "claude",
+      "reviewed": false
+    },
+    {
+      "id": "q36",
+      "question": "Öldürme anahtarı açıkken pozisyonlar hâlâ kapatılabilir mi?",
+      "lang": "tr",
+      "slice": "concept",
+      "gold": [
+        "apps/risk-engine-svc/src/risk_engine_svc/checks.py::check_kill_switch"
+      ],
+      "author": "claude",
+      "reviewed": false,
+      "pair": "q06"
+    },
+    {
+      "id": "q37",
+      "question": "Servis veritabanına yazdıktan sonra, olayı yayınlamadan çökerse olay kaybolur mu?",
+      "lang": "tr",
+      "slice": "concept",
+      "gold": [
+        "docs/architecture/transactional-outbox.md#problem",
+        "libs/platform-events/src/platform_events/outbox.py"
+      ],
+      "author": "claude",
+      "reviewed": false,
+      "pair": "q03"
+    },
+    {
+      "id": "q38",
+      "question": "Olay altyapısı için neden Kafka yerine NATS seçildi?",
+      "lang": "tr",
+      "slice": "concept",
+      "gold": [
+        "docs/adr/001-nats-over-kafka.md#rationale",
+        "docs/adr/001-nats-over-kafka.md#context"
+      ],
+      "author": "claude",
+      "reviewed": false,
+      "pair": "q01"
+    },
+    {
+      "id": "q39",
+      "question": "Backtest geçmişi yeniden oynatırken geleceği görmesi nasıl engelleniyor?",
+      "lang": "tr",
+      "slice": "concept",
+      "gold": [
+        "docs/adr/002-clock-abstraction.md#context",
+        "libs/platform-config/src/platform_config/clock.py"
+      ],
+      "author": "claude",
+      "reviewed": false,
+      "pair": "q02"
+    },
+    {
+      "id": "q40",
+      "question": "Benzer haber başlıklarını gruplamak için neden embedding kullanılmadı?",
+      "lang": "tr",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/src/llm_research_svc/news/clustering.py"
+      ],
+      "author": "claude",
+      "reviewed": false,
+      "pair": "q12"
+    },
+    {
+      "id": "q41",
+      "question": "Yapay zekâ araştırma sinyali neden hiçbir zaman pozisyonu büyütemez?",
+      "lang": "tr",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/README.md#safety-guarantees-enforced-not-by-convention",
+        "apps/llm-research-svc/src/llm_research_svc/gateway.py"
+      ],
+      "author": "claude",
+      "reviewed": false,
+      "pair": "q10"
+    },
+    {
+      "id": "q42",
+      "question": "Bir strateji onaylanmadan önce hangi aşamalardan geçer?",
+      "lang": "tr",
+      "slice": "concept",
+      "gold": [
+        "docs/architecture/README.md#strategy-lifecycle"
+      ],
+      "author": "claude",
+      "reviewed": false,
+      "pair": "q14"
+    },
+    {
+      "id": "q43",
+      "question": "API gateway diğer servisleri çağırırken kimin kimliğini kullanıyor?",
+      "lang": "tr",
+      "slice": "concept",
+      "gold": [
+        "apps/api-gateway/src/api_gateway/service_auth.py"
+      ],
+      "author": "claude",
+      "reviewed": false,
+      "pair": "q16"
+    },
+    {
+      "id": "q44",
+      "question": "get_clock ne işe yarar?",
+      "lang": "tr",
+      "slice": "identifier",
+      "gold": [
+        "libs/platform-config/src/platform_config/clock.py::get_clock",
+        "libs/platform-config/src/platform_config/clock.py"
+      ],
+      "author": "claude",
+      "reviewed": false,
+      "pair": "q26"
+    },
+    {
+      "id": "q45",
+      "question": "OutboxDispatcher başarısız bir satırı ne zaman poison durumuna alır?",
+      "lang": "tr",
+      "slice": "identifier",
+      "gold": [
+        "libs/platform-events/src/platform_events/outbox.py::OutboxDispatcher._record_failure"
+      ],
+      "author": "claude",
+      "reviewed": false,
+      "pair": "q04"
+    }
+  ]
+}

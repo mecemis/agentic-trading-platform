@@ -116,3 +116,6 @@ scripts/research/2026-08-squeeze-calibration/results/build.log
 # Local run state (scripts/run_services.sh)
 .run/
 !.env.example
+
+# Local caches (embeddings for the retrieval ablation)
+.cache/

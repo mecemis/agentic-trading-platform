@@ -121,6 +121,10 @@ jobs:
       SECURITY_JWT_SECRET: test-secret-for-ci-only-do-not-use-in-prod
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The retrieval golden set is pinned to a commit and its labels are
+          # validated against the corpus at that commit, so history is needed.
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@v3
         with:
           enable-cache: true
