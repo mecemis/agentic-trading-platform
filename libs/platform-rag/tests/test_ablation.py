@@ -99,3 +99,30 @@ def test_report_has_one_paired_section_per_baseline() -> None:
 
     assert "## Paired differences vs lexical" in report
     assert "## Paired differences vs dense+ctx" in report
+
+
+def test_unanswerable_questions_are_not_scored_for_retrieval() -> None:
+    unanswerable = GoldenQuestion(
+        "u1", "the moon base", "en", "concept", frozenset(), "claude", False, kind="unanswerable"
+    )
+    golden = GoldenSet("abc123", (*GOLDEN.questions, unanswerable))
+
+    results = run_ablation(CORPUS, golden, lexical_arms())
+    report = render_report(results, golden, CORPUS, embedder_name="none", baselines=["lexical"])
+
+    assert [r.question_id for r in results["lexical"]] == ["q1", "q2", "q3"]
+    assert "n=3 retrievable (1 unanswerable not scored)" in report
+
+
+def test_human_and_llm_written_questions_are_reported_separately() -> None:
+    human = GoldenQuestion(
+        "h1", "kill switch", "en", "concept", frozenset({"risk.py::kill"}), "owner", True, origin="human"
+    )
+    golden = GoldenSet("abc123", (*GOLDEN.questions, human))
+
+    report = render_report(
+        run_ablation(CORPUS, golden, lexical_arms()), golden, CORPUS, embedder_name="none", baselines=["lexical"]
+    )
+
+    assert "| human | 1 |" in report
+    assert "| llm | 3 |" in report

@@ -20,7 +20,7 @@ from pathlib import Path
 
 from platform_rag.chunking import Chunk, ChunkingConfig, chunk_documents
 from platform_rag.embeddings import DEFAULT_OLLAMA_URL, CachedEmbedder, Embedder, OllamaEmbedder
-from platform_rag.golden import GoldenQuestion, GoldenSet, load_golden
+from platform_rag.golden import DEFAULT_GOLDEN_GLOB, GoldenQuestion, GoldenSet, load_golden
 from platform_rag.metrics import score_ranking
 from platform_rag.retrieval import DenseRetriever, HybridRetriever, LexicalRetriever, Retriever
 from platform_rag.snapshot import Corpus, build_corpus
@@ -84,7 +84,7 @@ def default_arms(embedder: Embedder) -> list[Arm]:
 
 def run_ablation(corpus: Corpus, golden: GoldenSet, arms: Sequence[Arm]) -> dict[str, list[QuestionResult]]:
     chunk_sets = {arm.chunking: chunk_documents(corpus.documents, arm.chunking) for arm in arms}
-    return {arm.name: _evaluate(arm.build(chunk_sets[arm.chunking]), golden.questions) for arm in arms}
+    return {arm.name: _evaluate(arm.build(chunk_sets[arm.chunking]), golden.retrievable) for arm in arms}
 
 
 def _evaluate(retriever: Retriever, questions: Sequence[GoldenQuestion]) -> list[QuestionResult]:
@@ -114,7 +114,7 @@ def render_report(
     embedder_name: str,
     baselines: Sequence[str],
 ) -> str:
-    questions = golden.questions
+    questions = golden.retrievable
     sections = [
         _header(golden, corpus, embedder_name),
         _overall(results),
@@ -129,9 +129,12 @@ def _header(golden: GoldenSet, corpus: Corpus, embedder_name: str) -> str:
     kinds = Counter(d.kind.value for d in corpus.documents)
     chars = sum(len(d.text) for d in corpus.documents)
     chunks = len(chunk_documents(corpus.documents, STRUCTURAL))
-    langs = Counter(q.lang for q in golden.questions)
-    slices = Counter(q.slice for q in golden.questions)
-    authors = Counter(f"{q.author}{'' if q.reviewed else ' (unreviewed)'}" for q in golden.questions)
+    scored = golden.retrievable
+    langs = Counter(q.lang for q in scored)
+    slices = Counter(q.slice for q in scored)
+    authors = Counter(f"{q.author}{'' if q.reviewed else ' (unreviewed)'}" for q in scored)
+    skipped = len(golden.questions) - len(scored)
+    size = f"n={len(scored)} retrievable" + (f" ({skipped} unanswerable not scored)" if skipped else "")
     return "\n".join(
         [
             "# Retrieval ablation",
@@ -139,7 +142,7 @@ def _header(golden: GoldenSet, corpus: Corpus, embedder_name: str) -> str:
             f"- Snapshot: `{corpus.snapshot[:12]}` (committed {corpus.committed_at})",
             f"- Corpus: {len(corpus.documents)} documents ({_counts(kinds)}), {chunks} structural chunks, "
             f"{chars:,} characters (~{chars // CHARS_PER_TOKEN:,} tokens at {CHARS_PER_TOKEN} chars/token)",
-            f"- Golden set: n={len(golden.questions)} ({_counts(langs)}; {_counts(slices)}); authors: {_counts(authors)}",
+            f"- Golden set: {size} ({_counts(langs)}; {_counts(slices)}); authors: {_counts(authors)}",
             f"- Embedding models: `{embedder_name}`; retrieval depth {DEPTH}; RRF k=60 over the top 50 of each retriever",
             "- `chars@10` is the text the top 10 chunks put in front of the model: larger chunks raise "
             "document recall partly by spending more context, so compare recall at similar `chars@10`.",
@@ -174,7 +177,7 @@ def _by_slice(results: Mapping[str, Sequence[QuestionResult]], questions: Sequen
 def _slices(questions: Sequence[GoldenQuestion]) -> dict[str, set[str]]:
     groups: dict[str, set[str]] = {}
     for question in questions:
-        for label in (question.lang, question.slice):
+        for label in (question.lang, question.slice, question.kind, question.origin):
             groups.setdefault(label, set()).add(question.id)
     return groups
 
@@ -228,7 +231,7 @@ def _counts(counter: Counter[str]) -> str:
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0] if __doc__ else None)
-    parser.add_argument("--golden", type=Path, default=Path("evals/retrieval/golden-seed.json"))
+    parser.add_argument("--golden", type=Path, nargs="+", help=f"golden files; default {DEFAULT_GOLDEN_GLOB}")
     parser.add_argument("--repo", type=Path, default=Path("."))
     parser.add_argument(
         "--embed-model", nargs="+", default=["nomic-embed-text", "bge-m3"], help="one or more Ollama models"
@@ -241,10 +244,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=["lexical", "nomic-embed-text:dense+ctx"],
         help="arms to pair every other arm against",
     )
-    parser.add_argument("--out", type=Path, default=Path("evals/reports/retrieval-seed.md"))
+    parser.add_argument("--out", type=Path, default=Path("evals/reports/retrieval.md"))
     args = parser.parse_args(argv)
 
-    golden = load_golden(args.golden)
+    golden = load_golden(*(args.golden or sorted(args.repo.glob(DEFAULT_GOLDEN_GLOB))))
     corpus = build_corpus(args.repo, rev=golden.snapshot)
     arms = lexical_arms()
     for model in args.embed_model:

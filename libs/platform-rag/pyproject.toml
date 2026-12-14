@@ -7,12 +7,17 @@ dependencies = [
     "asyncpg>=0.29",
     "httpx>=0.27",
     "numpy>=1.26",
+    "platform-llm",
     "sqlalchemy[asyncio]>=2.0",
 ]
 
 [project.scripts]
 rag-ablation = "platform_rag.ablation:main"
+rag-golden-check = "platform_rag.golden_check:main"
+rag-golden-draft = "platform_rag.draft_cli:main"
+rag-gate = "platform_rag.gate:main"
 rag-index = "platform_rag.indexer:main"
+rag-search = "platform_rag.search:main"
 
 [build-system]
 requires = ["hatchling"]
@@ -20,3 +25,6 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/platform_rag"]
+
+[tool.uv.sources]
+platform-llm = { workspace = true }
