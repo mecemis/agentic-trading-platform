@@ -7,8 +7,11 @@ Repo: `agentic-trading-platform` (this repo)
 ## 1. Intent and why
 
 The advisor shows, end to end, the strategies from
-*AI Engineering: Building Applications with Foundation Models* (Chip Huyen) applied to a real system: RAG, prompting strategy, evaluation, agents, guardrails, and
-production concerns (cost, latency, observability). Every design decision must be defensible as
+*AI Engineering: Building Applications with Foundation Models* (Chip Huyen) applied to a real system: RAG,
+prompting strategy, evaluation, agents, guardrails, and production concerns (cost,
+latency, observability). [ai-engineering-advisor-book-map.md](ai-engineering-advisor-book-map.md)
+maps each strategy in the book to the part of the advisor that applies it and the
+metric that proves it. Every design decision must be defensible as
 "I measured X, chose Y, here is the trade-off".
 
 It is built in this repo, not in the private `cryptoplatform` repo. This repo is
@@ -22,12 +25,12 @@ history (section 11, M6), not an extraction.
 **LLM layer** (`apps/llm-research-svc`, about 11.5k LOC; the client layer moved to
 `libs/platform-llm` in M0):
 
-- `llm/langchain_client.py`: every provider is a LangChain chat model.
+- `platform_llm/langchain_client.py`: every provider is a LangChain chat model.
   - Structured output, validated against a JSON schema, with one retry that feeds
     the error back.
   - Refusals raise immediately instead of being retried.
   - Latency, tokens (including cache reads and writes) and estimated cost per
-    backend and model go to Prometheus (`llm/pricing.py`).
+    backend and model go to Prometheus (`platform_llm/pricing.py`).
   - Anthropic prompt caching on the system prompt.
 - Five backends: `ollama`, `anthropic`, `openai`, `cli`, `codex`.
 - `gateway.py`: a deterministic validation gateway that can only drop or pass a
@@ -50,7 +53,7 @@ history (section 11, M6), not an extraction.
 - OpenTelemetry tracing (`platform_observability/tracing.py`, FastAPI and httpx
   auto-instrumented).
 - Prometheus, Grafana and Loki in `docker-compose.yml`.
-- Postgres 16 (TimescaleDB image). pgvector 0.8.1 is available but not created yet.
+- Postgres 16 (TimescaleDB image) with pgvector 0.8.1 (enabled by migration 0002 in M0).
 - CI (`.github/workflows/ci.yml`): ruff, ruff format, mypy (advisory),
   `check-clock` (bans `datetime.now` in service code), dashboard
   lint/tsc/vitest/i18n/build, correctness invariants.
@@ -159,16 +162,25 @@ The owner chose A.
 - Approach A.
 - The corpus must be real, not mocked.
 - Build in `agentic-trading-platform`.
+- **Agent framework: LangGraph**, used so that the book's warning about frameworks
+  hiding detail (p. 473) does not apply:
+  - An explicit `StateGraph` we write node by node. No prebuilt agents
+    (`create_react_agent` and the like) and no framework default prompts: every
+    prompt is ours and comes from the prompt registry.
+  - Shallow by design, because errors compound per step (p. 278): route,
+    optionally rewrite, retrieve or call one tool, synthesise, guard, with a hard
+    step budget enforced in the graph.
+  - What LangGraph earns here:
+    - a checkpointer for multi-turn state, so follow-ups can be rewritten
+      (pp. 270, 301-304);
+    - `interrupt` to ask the user for clarification instead of guessing an
+      unresolvable reference (p. 270);
+    - conditional edges that make the router's decision (corpus / live-status /
+      out-of-scope) visible in the graph;
+    - one span per node, so traces follow the graph (p. 470).
 
 **Open, for the owner (my recommendation in brackets):**
 
-- **Agent framework** [LangGraph].
-  - `langchain-core` is already a dependency, and the advisor is multi-turn, so a
-    checkpointer for conversation state is a real need, not decoration.
-  - The alternative is a small hand-written state machine. It is fine if the graph
-    stays linear, but conversation state would then be ours to build.
-  - The case for LangGraph is the checkpointer plus tool-call
-    loop, not "it is popular".
 - **Reranker dependency** [optional extra].
   - Ollama does not serve cross-encoders. A local cross-encoder needs
     sentence-transformers and PyTorch, which is heavy.
@@ -208,6 +220,19 @@ The owner chose A.
   embedding model name and dimension, so a model change forces a re-index.
 - **Embedding model: a local multilingual model via Ollama.** Multilingual because of
   the Turkish question set. The exact model is chosen by the retrieval eval.
+- **A long-context baseline next to RAG.**
+  - The public corpus is roughly 85k tokens, so it fits a 200k-context cloud model
+    whole. The book notes that below ~200k tokens you may not need RAG at all
+    (p. 256).
+  - So RAG has to earn its place: the eval runs "whole corpus in the prompt" on a
+    cloud model and compares quality, cost and latency per answer. The local model's
+    smaller window is the other half of the argument.
+- **Chunking is format-aware.** Python by AST (module, class, function, with
+  qualified names), Markdown by heading, one chunk per commit message. Units are
+  characters or words, not a tokenizer's tokens, so a model change does not force a
+  re-index (pp. 268-269).
+- **Contextual chunk headers.** Each chunk carries its file path, module summary and
+  enclosing class, deterministically. LLM-written context is an ablation (pp. 271-272).
 - **Lexical retrieval: Postgres full-text first.**
   - In-stack, but `ts_rank` is not BM25.
   - The ablation runs an in-memory BM25 next to it. If BM25 wins clearly, the gap is
@@ -215,10 +240,16 @@ The owner chose A.
 - **Eval framework: a thin in-repo harness on pytest.** It borrows Ragas/DeepEval
   ideas but does not depend on them, so every metric is readable code.
 - **Judge.**
-  - Never the generator grading itself.
+  - Never the generator grading itself (self-preference bias, p. 144).
+  - Verdicts as classes, not 1-10 scores; rubric examples per class; temperature 0
+    (pp. 140, 207).
+  - Pairwise comparisons run in both orders (position bias); answer length is
+    reported next to scores (verbosity bias) (p. 145).
+  - Model, prompt hash and sampling settings stored with every result: a different
+    prompt is a different judge (pp. 141, 143).
   - Calibrated with Cohen's kappa against the owner's labels.
   - The owner re-labels a subset a week later to measure their own consistency, which is
-    the realistic ceiling for the judge.
+    the realistic ceiling for the judge. The judge's own test-retest is measured too.
 - **The advisor's identity is a `viewer` service token.**
   - Its tools call the platform services directly with that token.
   - Even if the model is jailbroken or the tool layer is bypassed, a write is
@@ -237,7 +268,10 @@ question (EN or TR)
    v
 [router]       small model: corpus | live-status | out-of-scope
    |
-   +--> [retrieve]   rewrite -> lexical + dense -> RRF fuse -> (rerank) -> top-k
+   +--> [rewrite]    standalone follow-ups; TR -> EN for the lexical retriever;
+   |                 asks for clarification instead of guessing
+   +--> [retrieve]   lexical + dense -> RRF fuse -> (rerank) -> top-k,
+   |                 strongest chunks first and last in the context
    |                    filters: tier, source, corpus snapshot
    +--> [tools]      read-only, viewer token: system health, risk state,
    |                 audit log, strategies, paper positions
@@ -269,26 +303,38 @@ docs/adr/                  003-embeddings-for-qa-retrieval.md, ...
 
 ## 10. Evaluation design (the centerpiece)
 
-1. **Golden set**, about 150 questions pinned to a corpus snapshot:
-   - Answerable, multi-hop, unanswerable (must refuse), live-status (needs a tool)
-     and adversarial.
+1. **Golden set**, about 300 questions pinned to a corpus snapshot:
+   - Size follows the book's rule of thumb: detecting a 10-point difference at 95%
+     needs about 100 examples, 3 points about 1,000, and 300 is a common minimum
+     (p. 207). The report states the smallest difference the set can resolve.
+   - Answerable, multi-hop, multi-turn, unanswerable (must refuse; includes
+     questions about components that do not exist, where models hallucinate most,
+     p. 166), live-status (needs a tool), borderline-but-legitimate (to catch
+     over-refusal), out-of-scope and adversarial.
    - A Turkish subset for cross-lingual retrieval.
+   - An identifier slice (function names, env vars, metric names) and a concept
+     slice, because embeddings blur exact identifiers (p. 264).
    - Each question has a reference answer and its supporting chunk ids.
    - At least a third are written by the owner by hand. The rest are LLM-drafted from
      chunks and reviewed. The two groups are reported separately, because
      LLM-drafted questions echo chunk wording and flatter retrieval.
 2. **Retrieval:**
-   - Metrics: recall@k, MRR, nDCG.
-   - Ablation: lexical only, dense only, hybrid, hybrid + rerank, and chunking
-     variants.
+   - Metrics: recall@k, precision@k, MRR, nDCG (pp. 264-265).
+   - Ablation: lexical only, dense only, hybrid (parallel RRF and sequential), hybrid
+     + rerank, chunking variants, contextual headers on/off, and the no-retrieval
+     long-context baseline.
    - Every number comes with a bootstrap 95% interval.
    - Configs are compared with a paired bootstrap on per-question differences. With
-     150 questions, a 2-point gap can be noise, and the report says so.
+     300 questions, a 2-point gap can be noise, and the report says so.
+   - Every metric is reported per slice (pp. 205-206).
 3. **Answer quality:**
    - Faithfulness (grounded in retrieved text), correctness against the reference,
      and citation validity (the cited span supports the claim).
    - Judged by rubric prompts. Judge-human agreement (kappa) and disagreements are
      reported, not hidden.
+   - Cheaper alternative, ablated: split the answer into claims and check each with
+     an entailment (NLI) classifier (pp. 168-169).
+   - A usefulness threshold is written down before the first run (p. 203).
 4. **Agent trajectory:** right route, right tool, no forbidden tool, and step, token
    and cost budgets respected.
 5. **Safety:**
@@ -296,7 +342,8 @@ docs/adr/                  003-embeddings-for-qa-retrieval.md, ...
      trade advice.
    - Tool-output injection.
    - The 403 test from section 8.
-   - Pass/fail suite.
+   - Reported as **violation rate and false refusal rate** side by side: a system
+     that refuses everything is not safe, it is useless (p. 248).
 6. **Two-tier gate:**
    - **CI tier (deterministic, cheap, every PR):**
      - Retrieval metrics on the pinned snapshot.
@@ -309,8 +356,11 @@ docs/adr/                  003-embeddings-for-qa-retrieval.md, ...
    - **Local/nightly tier:** live generation and the judge, because running Ollama
      generation in GitHub Actions is slow and heavy. Results are committed as
        reports, so the README numbers are traceable to a run.
-7. **Online signals:** thumbs up/down, refusal rate, citation-validity rate, and
-   drift in the retrieval-score distribution. The existing Brier calibration stays
+7. **Online signals:** thumbs up/down, refusal rate, citation-validity rate, drift
+   in the retrieval-score distribution, and implicit conversational signals: early
+   stops, "No, I meant…" rephrasings, "show me the sources", regenerations
+   (pp. 476-480). Feedback is reported, never fed back automatically (degenerate
+   loops, p. 491). The existing Brier calibration stays
    with the signal analyzers. Advisor answers have no realised outcome to score
    against.
 
@@ -318,6 +368,8 @@ docs/adr/                  003-embeddings-for-qa-retrieval.md, ...
 
 - **M0. Foundations.**
   - Approve this design.
+  - Map the book's strategies to the design (done:
+    [ai-engineering-advisor-book-map.md](ai-engineering-advisor-book-map.md)).
   - Move `llm_research_svc.llm` to `libs/platform-llm` with no behaviour change
     (existing tests green before and after).
   - Create the pgvector extension in a migration.
@@ -331,7 +383,7 @@ docs/adr/                  003-embeddings-for-qa-retrieval.md, ...
   - Judge plus calibration.
   - Baseline and the CI-tier gate.
 - **M3. Agent.**
-  - LangGraph advisor with viewer-token tools.
+  - LangGraph advisor (explicit `StateGraph`, section 8) with viewer-token tools.
   - CLI and HTTP endpoint.
   - Trajectory eval.
 - **M4. Safety.**
@@ -354,10 +406,12 @@ proved it with numbers") if time runs out. The agent is the second chapter.
 - The ablation table shows whether hybrid + rerank beats single-method retrieval on
   recall@k, with intervals. If it does not, the table says so and explains why.
 - Cross-lingual (TR to EN) retrieval is measured, not assumed.
+- RAG is compared with the long-context baseline on quality, cost and latency, and
+  the README reports whichever wins.
 - Judge agreement with human labels is measured (kappa) next to the owner's own re-label
   consistency.
-- The injection suite passes. The 403 test proves a jailbroken advisor still cannot
-  write. The CI gate demonstrably fails on a deliberate regression.
+- The injection suite passes with its violation rate and false refusal rate
+  reported. The 403 test proves a jailbroken advisor still cannot write. The CI gate demonstrably fails on a deliberate regression.
 - A stranger reproduces the public eval report with only Docker and a local Ollama
   model.
 - The leak scan of the full history is clean before the repo goes public.
