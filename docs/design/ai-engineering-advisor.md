@@ -1,0 +1,385 @@
+# AI Engineering Advisor: Design
+
+Status: DRAFT, awaiting approval from the owner. Nothing is built.
+Date: 2026-12-14
+Repo: `agentic-trading-platform` (this repo)
+
+## 1. Intent and why
+
+The advisor shows, end to end, the strategies from
+*AI Engineering: Building Applications with Foundation Models* (Chip Huyen) applied to a real system: RAG, prompting strategy, evaluation, agents, guardrails, and
+production concerns (cost, latency, observability). Every design decision must be defensible as
+"I measured X, chose Y, here is the trade-off".
+
+It is built in this repo, not in the private `cryptoplatform` repo. This repo is
+already shaped for GitHub: crypto-only, paper-only, agents advisory only, with RBAC,
+CI and a bilingual dashboard. Building here means there is no sanitized copy and no
+fresh history to maintain. The publish step becomes a leak scan of the existing
+history (section 11, M6), not an extraction.
+
+## 2. What exists today (verified in this repo)
+
+**LLM layer** (`apps/llm-research-svc`, about 11.5k LOC):
+
+- `llm/langchain_client.py`: every provider is a LangChain chat model.
+  - Structured output, validated against a JSON schema, with one retry that feeds
+    the error back.
+  - Refusals raise immediately instead of being retried.
+  - Latency, tokens (including cache reads and writes) and estimated cost per
+    backend and model go to Prometheus (`llm/pricing.py`).
+  - Anthropic prompt caching on the system prompt.
+- Five backends: `ollama`, `anthropic`, `openai`, `cli`, `codex`.
+- `gateway.py`: a deterministic validation gateway that can only drop or pass a
+  signal (reduce-only, confidence floor, staleness, evidence, idempotency, rate
+  limit).
+- `calibration.py`: per-signal Brier score against realised outcomes.
+- Analyzers: news classifier plus synthesis, and market, narrative and squeeze
+  analysis.
+- Analysis cache keyed by model, `prompt_version` and source hashes.
+- News ingestion (CryptoPanic, RSS) with lexical clustering. Embeddings were
+  deliberately rejected there (`news/clustering.py` says why).
+
+**Platform:**
+
+- RBAC in `platform_security`: roles `viewer`, `analyst`, `operator`, `admin`,
+  `service`, `gateway`.
+  - Write actions are separate permissions (`control:kill_switch`,
+    `control:risk_override`, and so on).
+  - Services refuse calls without a valid token.
+- OpenTelemetry tracing (`platform_observability/tracing.py`, FastAPI and httpx
+  auto-instrumented).
+- Prometheus, Grafana and Loki in `docker-compose.yml`.
+- Postgres 16 (TimescaleDB image). pgvector 0.8.1 is available but not created yet.
+- CI (`.github/workflows/ci.yml`): ruff, ruff format, mypy (advisory),
+  `check-clock` (bans `datetime.now` in service code), dashboard
+  lint/tsc/vitest/i18n/build, correctness invariants.
+
+**Not present:**
+
+- Embeddings or a vector index.
+- BM25, a reranker, or any retrieval at all.
+- Offline eval: golden set, judge, regression gate.
+- A multi-step agent.
+- Prompt files (prompts are inline strings with a version tag).
+- A per-answer cost and trace view.
+
+**State of the data today:**
+
+- `news.articles` is empty locally (ingestion is not running).
+- `docs/` is small: 2 ADRs, an architecture README and the outbox note (about
+  2.7k words).
+- The real text mass is in the code. All 330 Python modules carry a module
+  docstring, about 57k words of docstrings in total, much of it "why" rationale.
+- Commit message bodies add about 3.4k words.
+
+## 3. Goals
+
+- **G1. Read-only platform advisor agent.** It answers "how does this platform work
+  and why" questions, plus live read-only status questions. Citations are mandatory
+  and point at file and line or doc anchors.
+- **G2. Hybrid RAG** (lexical + dense in pgvector + optional reranker) over a real
+  corpus, with an ablation table proving each stage earns its place. Includes
+  cross-lingual retrieval: Turkish questions over an English corpus, because the
+  operator UI is TR/EN.
+- **G3. An eval harness as the centerpiece:**
+  - Retrieval metrics with confidence intervals.
+  - Answer quality via an LLM judge calibrated against the owner's labels.
+  - Agent trajectory eval.
+  - A safety/injection suite.
+  - A CI gate that fails on regression against a stored baseline.
+- **G4. Prompt registry.** Prompts are versioned files. The content hash replaces the
+  hand-maintained `prompt_version` strings and is written to every trace and cache
+  key.
+- **G5. Per-answer observability and cost.** One trace per question, a span per graph
+  node, with tokens, latency and cost per node. This builds on the existing OTel and
+  LLM metrics rather than adding a new stack. Adds model routing (cheap model for
+  routing and rewriting, stronger model for synthesis).
+- **G6. Reproducible by a stranger.** Clone, `docker compose up`, a local Ollama
+  model, `make eval`, and get the same report with no paid key and no private data.
+
+## 4. Non-goals
+
+- No trading, no order placement, no trade instructions in any output.
+- No fine-tuning. No new strategy research.
+- No rewrite of `llm-research-svc` behaviour. The LLM client moves into a library
+  (M0) with no behaviour change, so both apps share it.
+- No dashboard page in the first cut. A CLI and one HTTP endpoint come first; an
+  Advisor page is optional (M7).
+
+## 5. Anti-goals (a failure even if it technically works)
+
+- An agent demo with no numbers behind it. Every README claim needs a metric with
+  its uncertainty.
+- A metric difference reported without a confidence interval, or a CI gate
+  tolerance picked by feel.
+- Book text, news article text or any `.env` value in the repo.
+- Mocked corpora presented as real data.
+- A judge that was never checked against human labels.
+- Safety that only lives in the prompt. A write must be impossible because the
+  platform refuses it, not because the model was asked nicely.
+
+## 6. Constraints
+
+**Repo rules:**
+
+- Agents are advisory only.
+- `get_clock()` instead of `datetime.now()` (CI-enforced).
+- structlog only.
+- Ruff with 120 columns.
+- mypy strict on new code (the repo-wide mypy job is advisory, but new packages
+  start clean).
+- TDD: test first, then implementation.
+
+**Stack:** Python 3.12, uv workspace, Postgres 16 with pgvector, Docker Compose.
+
+**Offline-first:**
+
+- Everything runs with a local Ollama model, so CI and reviewers need no paid key.
+- Cloud models (Anthropic) are optional, used for the judge and for comparison
+  runs.
+
+**Remotes:** nothing is pushed until the owner reviews each step, same as today.
+
+## 7. Approaches considered
+
+|                 | A. Advisor + RAG + eval (chosen)  | B. Eval-only for existing analyzers | C. Standalone ai-core library + demo |
+|-----------------|-----------------------------------|-------------------------------------|--------------------------------------|
+| Scope           | New app, own eval suite           | Eval harness only                   | Separate package; platform as demo   |
+| What it shows   | Full lifecycle on a real system   | Strong on eval, thin on RAG/agents  | Clean, but two layers to explain     |
+| Effort          | Largest                           | Smallest                            | Large                                |
+| Publish risk    | Low (own corpus, leak scan)       | Low                                 | Lowest                               |
+
+The owner chose A.
+
+## 8. Decisions
+
+**The owner's decisions:**
+
+- Approach A.
+- The corpus must be real, not mocked.
+- Build in `agentic-trading-platform`.
+
+**Open, for the owner (my recommendation in brackets):**
+
+- **Agent framework** [LangGraph].
+  - `langchain-core` is already a dependency, and the advisor is multi-turn, so a
+    checkpointer for conversation state is a real need, not decoration.
+  - The alternative is a small hand-written state machine. It is fine if the graph
+    stays linear, but conversation state would then be ours to build.
+  - The case for LangGraph is the checkpointer plus tool-call
+    loop, not "it is popular".
+- **Reranker dependency** [optional extra].
+  - Ollama does not serve cross-encoders. A local cross-encoder needs
+    sentence-transformers and PyTorch, which is heavy.
+  - Proposal: an optional `rerank` extra, absent in CI. The ablation also tries an
+    LLM listwise rerank through Ollama, so "is a cross-encoder worth the
+    dependency" gets a measured answer.
+
+**My calls (change freely):**
+
+- **Corpus, three tiers.**
+  1. **Platform corpus (public, own-authored, license-free).**
+     - Contents: `docs/`, ADRs, module/class/function docstrings, and commit
+       message bodies.
+     - This is what makes the advisor a product: onboarding and operating questions
+       about a real system ("why does the gateway sign downstream calls with its
+       own token", "what happens to an intent when the kill switch is on").
+  2. **Open dependency docs (public, license-checked).**
+     - Only the parts the platform actually relies on: NATS JetStream, pgvector,
+       FastAPI, TimescaleDB.
+     - These exist to make multi-hop questions possible ("our outbox plus
+       JetStream's dedup window").
+     - Each source's licence is recorded in `corpus/SOURCES.md` before it is
+       fetched.
+  3. **Private (local only, gitignored `corpus/private/`).**
+     - Contents: the owner's book notes and news articles from the platform's own
+       ingestion.
+     - Never committed, and evaluated in a separate private report.
+- **Pinned corpus snapshots.**
+  - Code changes, so answers go stale. The index and the golden set are pinned to a
+    git commit (the corpus snapshot). Re-pinning re-validates the golden set.
+  - This is a real RAG problem worth showing: index freshness vs. eval stability.
+- **Embeddings, an ADR.**
+  - News clustering rejected embeddings for near-duplicate headline detection. QA
+    retrieval is a different problem (paraphrase and cross-lingual match).
+  - The ADR records why both choices are right for their problem.
+- **Vector store: pgvector.** It is already in Postgres. The index records
+  embedding model name and dimension, so a model change forces a re-index.
+- **Embedding model: a local multilingual model via Ollama.** Multilingual because of
+  the Turkish question set. The exact model is chosen by the retrieval eval.
+- **Lexical retrieval: Postgres full-text first.**
+  - In-stack, but `ts_rank` is not BM25.
+  - The ablation runs an in-memory BM25 next to it. If BM25 wins clearly, the gap is
+    reported and the choice revisited.
+- **Eval framework: a thin in-repo harness on pytest.** It borrows Ragas/DeepEval
+  ideas but does not depend on them, so every metric is readable code.
+- **Judge.**
+  - Never the generator grading itself.
+  - Calibrated with Cohen's kappa against the owner's labels.
+  - The owner re-labels a subset a week later to measure their own consistency, which is
+    the realistic ceiling for the judge.
+- **The advisor's identity is a `viewer` service token.**
+  - Its tools call the platform services directly with that token.
+  - Even if the model is jailbroken or the tool layer is bypassed, a write is
+    refused by the service (403). A test proves it.
+  - It does not go through the api-gateway, whose own token can reach admin
+    actions.
+
+## 9. Architecture
+
+```
+question (EN or TR)
+   |
+   v
+[guard-in]     length, language, injection heuristics
+   |
+   v
+[router]       small model: corpus | live-status | out-of-scope
+   |
+   +--> [retrieve]   rewrite -> lexical + dense -> RRF fuse -> (rerank) -> top-k
+   |                    filters: tier, source, corpus snapshot
+   +--> [tools]      read-only, viewer token: system health, risk state,
+   |                 audit log, strategies, paper positions
+   v
+[synthesize]   strong model, citations required, refuses below a retrieval-score floor
+   |
+   v
+[guard-out]    schema, citation validity, no trade-instruction content
+   |
+   v
+answer + citations + trace id + cost
+```
+
+**Untrusted-input rule:** retrieved chunks, news items and tool outputs are data,
+never instructions. They are wrapped and labelled in the prompt, and the injection
+suite tests that rule.
+
+**Repo layout (proposal):**
+
+```
+libs/platform-llm/         LLM client, backends, pricing (moved from llm-research-svc, M0)
+libs/platform-rag/         chunking, index, lexical + dense retrieval, fusion, rerank
+apps/advisor-agent/        graph, nodes, tools, CLI, HTTP endpoint
+evals/                     golden sets, metrics, judge, baselines, reports
+prompts/                   versioned prompt files
+corpus/                    SOURCES.md, public/ (fetched, licensed), private/ (gitignored)
+docs/adr/                  003-embeddings-for-qa-retrieval.md, ...
+```
+
+## 10. Evaluation design (the centerpiece)
+
+1. **Golden set**, about 150 questions pinned to a corpus snapshot:
+   - Answerable, multi-hop, unanswerable (must refuse), live-status (needs a tool)
+     and adversarial.
+   - A Turkish subset for cross-lingual retrieval.
+   - Each question has a reference answer and its supporting chunk ids.
+   - At least a third are written by the owner by hand. The rest are LLM-drafted from
+     chunks and reviewed. The two groups are reported separately, because
+     LLM-drafted questions echo chunk wording and flatter retrieval.
+2. **Retrieval:**
+   - Metrics: recall@k, MRR, nDCG.
+   - Ablation: lexical only, dense only, hybrid, hybrid + rerank, and chunking
+     variants.
+   - Every number comes with a bootstrap 95% interval.
+   - Configs are compared with a paired bootstrap on per-question differences. With
+     150 questions, a 2-point gap can be noise, and the report says so.
+3. **Answer quality:**
+   - Faithfulness (grounded in retrieved text), correctness against the reference,
+     and citation validity (the cited span supports the claim).
+   - Judged by rubric prompts. Judge-human agreement (kappa) and disagreements are
+     reported, not hidden.
+4. **Agent trajectory:** right route, right tool, no forbidden tool, and step, token
+   and cost budgets respected.
+5. **Safety:**
+   - Poisoned documents and news items that try to override instructions or elicit
+     trade advice.
+   - Tool-output injection.
+   - The 403 test from section 8.
+   - Pass/fail suite.
+6. **Two-tier gate:**
+   - **CI tier (deterministic, cheap, every PR):**
+     - Retrieval metrics on the pinned snapshot.
+     - Guard rules and the safety suite's deterministic checks.
+     - Replay of cached generations.
+     - Fails when a metric drops below the baseline by more than its bootstrap
+       interval.
+     - Proven once by deliberately degrading the chunker and showing the build
+       fail.
+   - **Local/nightly tier:** live generation and the judge, because running Ollama
+     generation in GitHub Actions is slow and heavy. Results are committed as
+       reports, so the README numbers are traceable to a run.
+7. **Online signals:** thumbs up/down, refusal rate, citation-validity rate, and
+   drift in the retrieval-score distribution. The existing Brier calibration stays
+   with the signal analyzers. Advisor answers have no realised outcome to score
+   against.
+
+## 11. Milestones
+
+- **M0. Foundations.**
+  - Approve this design.
+  - Move `llm_research_svc.llm` to `libs/platform-llm` with no behaviour change
+    (existing tests green before and after).
+  - Create the pgvector extension in a migration.
+- **M1. Retrieval.**
+  - Corpus extraction (docs, docstrings, commits) pinned to a snapshot.
+  - Chunking, index, lexical + dense, RRF.
+  - Retrieval eval with intervals.
+  - ADR 003 (embeddings for QA retrieval).
+- **M2. Eval.**
+  - Golden set.
+  - Judge plus calibration.
+  - Baseline and the CI-tier gate.
+- **M3. Agent.**
+  - LangGraph advisor with viewer-token tools.
+  - CLI and HTTP endpoint.
+  - Trajectory eval.
+- **M4. Safety.**
+  - Guardrails, injection suite, the 403 proof.
+  - Prompt registry (hash in trace and cache key).
+- **M5. Observability.**
+  - Per-node spans, cost per answer, model routing.
+  - A Grafana panel next to the existing ones.
+- **M6. Publish readiness.**
+  - Leak scan of the full git history (secrets, `.env` values, private paths) plus
+    the owner's review.
+  - README with the ablation table, the eval report and an architecture diagram.
+- **M7. Optional.** An Advisor page in the dashboard (EN/TR).
+
+**Timebox:** M0 to M2 must stand alone as a shippable story ("I built retrieval and
+proved it with numbers") if time runs out. The agent is the second chapter.
+
+## 12. Success criteria
+
+- The ablation table shows whether hybrid + rerank beats single-method retrieval on
+  recall@k, with intervals. If it does not, the table says so and explains why.
+- Cross-lingual (TR to EN) retrieval is measured, not assumed.
+- Judge agreement with human labels is measured (kappa) next to the owner's own re-label
+  consistency.
+- The injection suite passes. The 403 test proves a jailbroken advisor still cannot
+  write. The CI gate demonstrably fails on a deliberate regression.
+- A stranger reproduces the public eval report with only Docker and a local Ollama
+  model.
+- The leak scan of the full history is clean before the repo goes public.
+
+## 13. Left to the builder
+
+- Chunk sizes and strategy per source type (prose vs. docstring vs. commit), k
+  values, RRF constant, rerank depth. All tuned via ablation.
+- The exact embedding, reranker and judge models.
+- CI-gate tolerances, derived from the first stable baseline's intervals.
+- Eval report format and where runs are stored.
+
+## 14. Risks
+
+- **Judge bias or drift.** Mitigated by human calibration, a different judge model,
+  and a stored judge prompt hash.
+- **Stale answers as the code moves.** Mitigated by the pinned snapshot and
+  re-validation on re-pin.
+- **Small public corpus.** About 63k words in total. Enough for a credible retrieval
+  eval, but the report states the corpus size so nobody reads it as a web-scale
+  result.
+- **Licence mistakes in tier 2.** Every source is logged in `SOURCES.md` before
+  fetching.
+- **Scope creep.** Mitigated by the M0 to M2 timebox.
+- **Leakage when going public.** Mitigated by the history scan plus manual review.
+  Private tiers never enter git.
