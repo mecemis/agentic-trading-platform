@@ -9,6 +9,8 @@ so a dot product is the cosine similarity.
 from __future__ import annotations
 
 import hashlib
+import os
+import re
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Protocol
@@ -19,6 +21,8 @@ import numpy.typing as npt
 
 Vector = npt.NDArray[np.float64]
 Matrix = npt.NDArray[np.float64]
+
+_SAFE_NAME = re.compile(r"[^A-Za-z0-9._-]+")
 
 DEFAULT_OLLAMA_URL = "http://localhost:11434"
 DEFAULT_BATCH_SIZE = 32
@@ -71,14 +75,18 @@ class OllamaEmbedder:
 
 
 class CachedEmbedder:
-    """Wraps an embedder; each (model, role, text) is embedded once and kept in an ``.npz`` file."""
+    """Wraps an embedder; each (model, role, text) is embedded once and kept in an ``.npz`` file.
+
+    Each model gets its own file next to ``path`` (``embeddings.npz`` becomes
+    ``embeddings.<model>.npz``), because models differ in dimension.
+    """
 
     def __init__(self, inner: Embedder, path: Path) -> None:
         self._inner = inner
-        self._path = path
+        self._path = path.with_name(f"{path.stem}.{_SAFE_NAME.sub('-', inner.name)}{path.suffix}")
         self._vectors: dict[str, Vector] = {}
-        if path.exists():
-            with np.load(path) as data:
+        if self._path.exists():
+            with np.load(self._path) as data:
                 self._vectors = dict(zip(data["keys"].tolist(), data["vectors"], strict=True))
 
     @property
@@ -103,11 +111,16 @@ class CachedEmbedder:
         return hashlib.sha256(f"{self._inner.name}\0{role}\0{text}".encode()).hexdigest()
 
     def _store(self, fresh: dict[str, Vector]) -> None:
-        self._vectors = {**self._vectors, **fresh}
+        """Persist atomically: build the arrays first, write a temp file, then rename over the cache."""
+        merged = {**self._vectors, **fresh}
+        keys = list(merged)
+        vectors = np.stack([merged[k] for k in keys])
         self._path.parent.mkdir(parents=True, exist_ok=True)
-        keys = list(self._vectors)
-        with self._path.open("wb") as handle:
-            np.savez(handle, keys=np.array(keys), vectors=np.stack([self._vectors[k] for k in keys]))
+        tmp = self._path.with_suffix(".tmp")
+        with tmp.open("wb") as handle:
+            np.savez(handle, keys=np.array(keys), vectors=vectors)
+        os.replace(tmp, self._path)
+        self._vectors = merged
 
 
 def _normalise(matrix: Matrix) -> Matrix:

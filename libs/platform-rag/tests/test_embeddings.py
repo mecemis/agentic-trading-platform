@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from pathlib import Path
 
 import httpx
@@ -78,3 +79,37 @@ def test_cache_keys_include_the_model_name(tmp_path: Path) -> None:
     CachedEmbedder(other, path).embed_query("risk")
 
     assert other.query_calls == 1
+
+
+class _WideEmbedder(BagOfWordsEmbedder):
+    name = "wide-model"
+
+    def embed_documents(self, texts: Sequence[str]) -> np.ndarray:
+        return np.ones((len(texts), 9)) / 3
+
+    def embed_query(self, text: str) -> np.ndarray:
+        return np.ones(9) / 3
+
+
+def test_models_with_different_dimensions_can_share_a_cache_path(tmp_path: Path) -> None:
+    path = tmp_path / "cache.npz"
+    CachedEmbedder(BagOfWordsEmbedder(), path).embed_documents(["kill switch"])
+
+    wide = CachedEmbedder(_WideEmbedder(), path).embed_documents(["kill switch"])
+    narrow = CachedEmbedder(BagOfWordsEmbedder(), path).embed_documents(["kill switch"])
+
+    assert (wide.shape, narrow.shape) == ((1, 9), (1, 6))
+
+
+def test_a_failed_write_leaves_the_previous_cache_intact(tmp_path: Path) -> None:
+    path = tmp_path / "cache.npz"
+    inner = BagOfWordsEmbedder()
+    CachedEmbedder(inner, path).embed_documents(["kill switch"])
+
+    broken = CachedEmbedder(inner, path)
+    with pytest.raises(ValueError):
+        broken._store({"bad": np.ones(3)})  # a 3-d vector cannot stack with the 6-d ones
+
+    reloaded = CachedEmbedder(BagOfWordsEmbedder(), path)
+    reloaded.embed_documents(["kill switch"])
+    assert reloaded._inner.document_calls == 0  # type: ignore[attr-defined]

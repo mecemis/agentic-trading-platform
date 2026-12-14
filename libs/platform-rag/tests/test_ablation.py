@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from platform_rag.ablation import default_arms, render_report, run_ablation
+from platform_rag.ablation import default_arms, embedding_arms, lexical_arms, render_report, run_ablation
 from platform_rag.documents import Document, SourceKind
 from platform_rag.golden import GoldenQuestion, GoldenSet
 from platform_rag.snapshot import Corpus
@@ -61,7 +61,7 @@ def test_report_names_the_snapshot_slices_and_paired_differences() -> None:
     arms = default_arms(BagOfWordsEmbedder())
     results = run_ablation(CORPUS, GOLDEN, arms)
 
-    report = render_report(results, GOLDEN, CORPUS, embedder_name="fake-bow", baseline="lexical")
+    report = render_report(results, GOLDEN, CORPUS, embedder_name="fake-bow", baselines=["lexical"])
 
     assert "abc123" in report
     assert "| hybrid+ctx |" in report
@@ -76,5 +76,26 @@ def test_context_size_is_reported_so_bigger_chunks_cannot_hide_behind_recall() -
 
     outbox = results["lexical"][1]
     assert outbox.scores["chars@10"] == len("outbox event dispatcher")
-    report = render_report(results, GOLDEN, CORPUS, embedder_name="fake-bow", baseline="lexical")
+    report = render_report(results, GOLDEN, CORPUS, embedder_name="fake-bow", baselines=["lexical"])
     assert "chars@10" in report
+
+
+def test_several_models_share_the_lexical_arms_and_get_prefixed_embedding_arms() -> None:
+    other = BagOfWordsEmbedder()
+    other.name = "other"
+    arms = lexical_arms() + embedding_arms(BagOfWordsEmbedder(), prefix="bow:") + embedding_arms(other, prefix="other:")
+
+    names = [arm.name for arm in arms]
+
+    assert names.count("lexical") == 1
+    assert {"bow:dense+ctx", "other:dense+ctx", "other:fixed:hybrid"} <= set(names)
+    assert len(names) == len(set(names))
+
+
+def test_report_has_one_paired_section_per_baseline() -> None:
+    results = run_ablation(CORPUS, GOLDEN, default_arms(BagOfWordsEmbedder()))
+
+    report = render_report(results, GOLDEN, CORPUS, embedder_name="fake-bow", baselines=["lexical", "dense+ctx"])
+
+    assert "## Paired differences vs lexical" in report
+    assert "## Paired differences vs dense+ctx" in report

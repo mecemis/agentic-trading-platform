@@ -152,7 +152,7 @@
   <g class="box store">
     <rect x="720" y="420" width="205" height="56" rx="8"/>
     <text class="title" x="822.5" y="441">Ollama (local)</text>
-    <text class="sub" x="822.5" y="458">qwen2.5 · nomic-embed-text · bge-m3</text>
+    <text class="sub" x="822.5" y="458">chat: qwen2.5 · embeddings: bge-m3</text>
   </g>
   <g class="box planned">
     <rect x="1165" y="255" width="190" height="70" rx="8"/>
@@ -163,9 +163,9 @@
   <g class="box built">
     <rect x="950" y="345" width="195" height="82" rx="8"/>
     <text class="title" x="1047.5" y="366">libs/platform-rag</text>
-    <text class="sub" x="1047.5" y="383">git-pinned corpus snapshot</text>
-    <text class="sub" x="1047.5" y="397">AST / heading chunks + headers</text>
-    <text class="sub" x="1047.5" y="411">BM25 + dense + RRF</text>
+    <text class="sub" x="1047.5" y="383">git-pinned corpus · AST/heading chunks</text>
+    <text class="sub" x="1047.5" y="397">BM25 + bge-m3 dense + RRF</text>
+    <text class="sub" x="1047.5" y="411">pgvector + full-text store</text>
   </g>
   <g class="box built">
     <rect x="1165" y="345" width="190" height="82" rx="8"/>
@@ -211,7 +211,7 @@
     <rect x="715" y="640" width="260" height="60" rx="8"/>
     <text class="title" x="845.0" y="661">PostgreSQL 16</text>
     <text class="sub" x="845.0" y="678">TimescaleDB · per-service schemas</text>
-    <text class="sub" x="845.0" y="692">pgvector (advisor index)</text>
+    <text class="sub" x="845.0" y="692">pgvector · rag.indexes / rag.chunks</text>
   </g>
   <g class="box store">
     <rect x="1005" y="640" width="130" height="60" rx="8"/>
@@ -234,7 +234,7 @@
   <text class="edge-label" x="1050" y="206">NATS events → audit, notifications</text>
   <text class="edge-label" x="690" y="590">events</text>
   <path class="edge advisory" d="M950,415 L937,415 L937,580 C937,600 845,600 845,637" marker-end="url(#arrow-advisory)"/>
-  <text class="edge-label" x="1010" y="592">pgvector index (M1)</text>
+  <text class="edge-label" x="1010" y="592">rag index (migration 0003)</text>
   <g class="legend-group">
     <path class="edge sync" d="M30,765 L80,765" marker-end="url(#arrow-sync)"/><text class="legend" x="90" y="769">synchronous HTTP</text>
     <path class="edge event" d="M230,765 L280,765" marker-end="url(#arrow-event)"/><text class="legend" x="290" y="769">NATS event</text>

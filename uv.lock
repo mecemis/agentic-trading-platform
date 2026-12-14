@@ -2520,14 +2520,18 @@ name = "platform-rag"
 version = "0.1.0"
 source = { editable = "libs/platform-rag" }
 dependencies = [
+    { name = "asyncpg" },
     { name = "httpx" },
     { name = "numpy" },
+    { name = "sqlalchemy", extra = ["asyncio"] },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "asyncpg", specifier = ">=0.29" },
     { name = "httpx", specifier = ">=0.27" },
     { name = "numpy", specifier = ">=1.26" },
+    { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0" },
 ]
 
 [[package]]

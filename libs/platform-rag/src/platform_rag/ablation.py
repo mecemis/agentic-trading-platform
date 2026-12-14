@@ -6,7 +6,7 @@ differences rather than by eyeballing two means.
 
 Run::
 
-    uv run rag-ablation --golden evals/retrieval/golden-seed.json --out evals/reports/retrieval-seed.md
+    uv run rag-ablation   # both models, paired against BM25 and against nomic dense+ctx
 """
 
 from __future__ import annotations
@@ -46,27 +46,40 @@ class QuestionResult:
     scores: Mapping[str, float]
 
 
-def default_arms(embedder: Embedder) -> list[Arm]:
-    def lexical(contextual: bool) -> Callable[[Sequence[Chunk]], Retriever]:
-        return lambda chunks: LexicalRetriever(chunks, contextual=contextual)
+def _lexical(contextual: bool) -> Callable[[Sequence[Chunk]], Retriever]:
+    return lambda chunks: LexicalRetriever(chunks, contextual=contextual)
+
+
+def lexical_arms() -> list[Arm]:
+    """Arms that need no embedding model, so they run once however many models are compared."""
+    return [
+        Arm("lexical", STRUCTURAL, _lexical(False)),
+        Arm("lexical+ctx", STRUCTURAL, _lexical(True)),
+        Arm("fixed:lexical", FIXED, _lexical(True)),
+    ]
+
+
+def embedding_arms(embedder: Embedder, *, prefix: str = "") -> list[Arm]:
+    """Dense and hybrid arms for one model; ``prefix`` keeps names apart when models are compared."""
 
     def dense(contextual: bool) -> Callable[[Sequence[Chunk]], Retriever]:
         return lambda chunks: DenseRetriever(chunks, embedder, contextual=contextual)
 
     def hybrid(contextual: bool) -> Callable[[Sequence[Chunk]], Retriever]:
-        return lambda chunks: HybridRetriever([lexical(contextual)(chunks), dense(contextual)(chunks)])
+        return lambda chunks: HybridRetriever([_lexical(contextual)(chunks), dense(contextual)(chunks)])
 
     return [
-        Arm("lexical", STRUCTURAL, lexical(False)),
-        Arm("lexical+ctx", STRUCTURAL, lexical(True)),
-        Arm("dense", STRUCTURAL, dense(False)),
-        Arm("dense+ctx", STRUCTURAL, dense(True)),
-        Arm("hybrid", STRUCTURAL, hybrid(False)),
-        Arm("hybrid+ctx", STRUCTURAL, hybrid(True)),
-        Arm("fixed:lexical", FIXED, lexical(True)),
-        Arm("fixed:dense", FIXED, dense(True)),
-        Arm("fixed:hybrid", FIXED, hybrid(True)),
+        Arm(f"{prefix}dense", STRUCTURAL, dense(False)),
+        Arm(f"{prefix}dense+ctx", STRUCTURAL, dense(True)),
+        Arm(f"{prefix}hybrid", STRUCTURAL, hybrid(False)),
+        Arm(f"{prefix}hybrid+ctx", STRUCTURAL, hybrid(True)),
+        Arm(f"{prefix}fixed:dense", FIXED, dense(True)),
+        Arm(f"{prefix}fixed:hybrid", FIXED, hybrid(True)),
     ]
+
+
+def default_arms(embedder: Embedder) -> list[Arm]:
+    return lexical_arms() + embedding_arms(embedder)
 
 
 def run_ablation(corpus: Corpus, golden: GoldenSet, arms: Sequence[Arm]) -> dict[str, list[QuestionResult]]:
@@ -99,14 +112,14 @@ def render_report(
     corpus: Corpus,
     *,
     embedder_name: str,
-    baseline: str,
+    baselines: Sequence[str],
 ) -> str:
     questions = golden.questions
     sections = [
         _header(golden, corpus, embedder_name),
         _overall(results),
         _by_slice(results, questions),
-        _paired(results, baseline),
+        *(_paired(results, baseline) for baseline in baselines),
         _cross_lingual(results, questions),
     ]
     return "\n\n".join(sections) + "\n"
@@ -127,7 +140,7 @@ def _header(golden: GoldenSet, corpus: Corpus, embedder_name: str) -> str:
             f"- Corpus: {len(corpus.documents)} documents ({_counts(kinds)}), {chunks} structural chunks, "
             f"{chars:,} characters (~{chars // CHARS_PER_TOKEN:,} tokens at {CHARS_PER_TOKEN} chars/token)",
             f"- Golden set: n={len(golden.questions)} ({_counts(langs)}; {_counts(slices)}); authors: {_counts(authors)}",
-            f"- Embedding model: `{embedder_name}`; retrieval depth {DEPTH}; RRF k=60 over the top 50 of each retriever",
+            f"- Embedding models: `{embedder_name}`; retrieval depth {DEPTH}; RRF k=60 over the top 50 of each retriever",
             "- `chars@10` is the text the top 10 chunks put in front of the model: larger chunks raise "
             "document recall partly by spending more context, so compare recall at similar `chars@10`.",
             "- Intervals: 95% percentile bootstrap over questions (2,000 resamples, seed 0). "
@@ -217,18 +230,29 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0] if __doc__ else None)
     parser.add_argument("--golden", type=Path, default=Path("evals/retrieval/golden-seed.json"))
     parser.add_argument("--repo", type=Path, default=Path("."))
-    parser.add_argument("--embed-model", default="nomic-embed-text")
+    parser.add_argument(
+        "--embed-model", nargs="+", default=["nomic-embed-text", "bge-m3"], help="one or more Ollama models"
+    )
     parser.add_argument("--ollama-url", default=DEFAULT_OLLAMA_URL)
     parser.add_argument("--cache", type=Path, default=Path(".cache/rag/embeddings.npz"))
-    parser.add_argument("--baseline", default="lexical")
+    parser.add_argument(
+        "--baseline",
+        nargs="+",
+        default=["lexical", "nomic-embed-text:dense+ctx"],
+        help="arms to pair every other arm against",
+    )
     parser.add_argument("--out", type=Path, default=Path("evals/reports/retrieval-seed.md"))
     args = parser.parse_args(argv)
 
     golden = load_golden(args.golden)
     corpus = build_corpus(args.repo, rev=golden.snapshot)
-    embedder = CachedEmbedder(OllamaEmbedder(args.embed_model, base_url=args.ollama_url), args.cache)
-    results = run_ablation(corpus, golden, default_arms(embedder))
-    report = render_report(results, golden, corpus, embedder_name=args.embed_model, baseline=args.baseline)
+    arms = lexical_arms()
+    for model in args.embed_model:
+        embedder = CachedEmbedder(OllamaEmbedder(model, base_url=args.ollama_url), args.cache)
+        arms += embedding_arms(embedder, prefix=f"{model}:" if len(args.embed_model) > 1 else "")
+    results = run_ablation(corpus, golden, arms)
+    names = ", ".join(args.embed_model)
+    report = render_report(results, golden, corpus, embedder_name=names, baselines=args.baseline)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(report, encoding="utf-8")
     sys.stdout.write(f"wrote {args.out}\n")
