@@ -382,8 +382,21 @@ docs/adr/                  003-embeddings-for-qa-retrieval.md, ...
   - ADR 003 (embeddings for QA retrieval).
 - **M2. Eval.**
   - Golden set.
+    - Status: 207 questions at snapshot `4d9108c` (53 seed, 148 LLM-drafted, 6 from
+      the owner's own past questions). Drafting: `rag-golden-draft` with Claude Sonnet,
+      then filters (copied word runs, source references, compound questions,
+      near-duplicates) and a screen. Writing guide: `evals/retrieval/README.md`.
+    - The owner's share is the gap: past prompts held only 6 real platform questions,
+      so the target is 30-50 hand-written questions rather than 100.
+    - The drafted questions already show the expected bias: they lift BM25
+      recall@10 from 0.64 (seed) to 0.84, close to bge-m3.
   - Judge plus calibration.
   - Baseline and the CI-tier gate.
+    - Status: `rag-gate` in CI compares lexical+ctx with
+      `evals/baselines/retrieval.json` per question and fails when the paired
+      bootstrap interval of a metric lies below zero. Proven by degrading the
+      chunk header: dropping the path, or the whole header, fails the build. A
+      200-character chunk size does not: lexical retrieval does not get worse.
 - **M3. Agent.**
   - LangGraph advisor (explicit `StateGraph`, section 8) with viewer-token tools.
   - CLI and HTTP endpoint.

@@ -1,0 +1,2106 @@
+{
+  "snapshot": "4d9108c1685f54708acb5e4f3c8e38695dcfd980",
+  "description": "LLM-drafted by Claude Sonnet through the Claude Code CLI (`uv run rag-golden-draft`), one source document per question (two for multi-hop), then filtered automatically (echo, source references, compound questions, near-duplicates) and screened by Claude (Opus): dropped questions about the eval report itself, context-dependent ones, ones whose gold missed an obvious answering document, and repeated unanswerable themes. Not reviewed by the owner (reviewed=false).",
+  "drafter": {
+    "runs": [
+      {
+        "backend": "cli",
+        "model": "sonnet",
+        "prompt_sha": "1555d426b74e",
+        "seed": 0
+      },
+      {
+        "backend": "cli",
+        "model": "sonnet",
+        "prompt_sha": "1555d426b74e",
+        "seed": 1
+      }
+    ],
+    "screened_out": [
+      "d091",
+      "d095",
+      "d098",
+      "d121",
+      "d122",
+      "d138",
+      "d140",
+      "d154",
+      "d164",
+      "d171",
+      "d177",
+      "d181",
+      "d246",
+      "d248",
+      "d250",
+      "d255",
+      "d258",
+      "24 unanswerable repeats"
+    ]
+  },
+  "questions": [
+    {
+      "id": "d003",
+      "question": "When backtesting a pairs trading strategy, how are the two candle series handled differently from the single-symbol strategy families?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/backtest-engine-svc/src/backtest_engine_svc/runner.py::run_backtest"
+      ],
+      "reference": "For pairs_trading, the main candles are treated as the y leg and partner_candles as the x leg. They are aligned by timestamp and sent to a dedicated dual-symbol simulator, rather than going through the per-symbol evaluator loop used by momentum, mean_reversion, breakout and trend_following.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d005",
+      "question": "Why should code that places orders check has_execution_adapter, while venue pickers should show unsupported venues as unavailable instead of hiding them?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "identifier",
+      "gold": [
+        "libs/platform-models/src/platform_models/venue.py::has_execution_adapter"
+      ],
+      "reference": "Order placement should refuse when it's False, because otherwise the mock-adapter fallback would accept an order that never reaches an exchange. Display callers show such venues as disabled rather than hiding them, since an operator wondering why a venue like Bybit is missing is better served by a visible unavailable row than by absence.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d006",
+      "question": "What should a consumer do when a feature snapshot's valid_from_ts is later than the close time of the bar it's being used for?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "libs/platform-events/src/platform_events/payloads/signals.py::FeaturesComputedPayload"
+      ],
+      "reference": "That means a look-ahead bias violation has occurred, so the consumer must reject the feature snapshot and route it to the DLQ. Consumers should check that valid_from_ts <= the bar's close_ts before using a feature.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d007",
+      "question": "What does the risk engine's stale data check do when a trace ID doesn't contain a parseable timestamp?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/risk-engine-svc/src/risk_engine_svc/checks.py::check_stale_data"
+      ],
+      "reference": "It passes the intent. Staleness is judged only when the first 13 characters of the trace_id encode an epoch-ms timestamp to compare against the platform clock; if it can't be parsed, the check passes, since it is only a secondary guard behind exchange health checks and data pipeline monitoring.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d010",
+      "question": "When does the portfolio state service skip creating an initial trailing stop state for an opened position?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/portfolio-state-svc/src/portfolio_state_svc/service.py::_maybe_build_trailing_state"
+      ],
+      "reference": "It returns None for close events (side 'flat'), when exit_method is missing or doesn't start with 'trailing', or when no usable trail distance exists, meaning neither trail_distance_bps nor a complete pair of trail_atr_mult and atr_at_entry is provided.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d011",
+      "question": "Why does the liquidation ingester watch for incoming websocket frames instead of written rows when deciding whether a feed is broken?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/market-data-svc/src/market_data_svc/liquidation_ingester.py::LiquidationIngester._check_silence"
+      ],
+      "reference": "Binance's futures WS can finish the handshake and then never send a frame, leaving the socket open with no reconnect or error while nothing gets written. Counting rows would misfire because a quiet Bybit market legitimately yields no liquidations, yet the socket still carries heartbeats and acks, so zero frames over the whole window reliably means a broken feed.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d014",
+      "question": "How do I make the narrative monitoring run save its history to a database instead of keeping everything in memory?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "identifier",
+      "gold": [
+        "apps/narrative-svc/src/narrative_svc/main.py"
+      ],
+      "reference": "Set the environment variable NARRATIVE_PERSIST=1. The CLI then uses a Postgres store at DATABASE_URL so history accumulates across runs, which is what the daily scheduled job uses; otherwise it defaults to an in-memory store with no persistence.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d015",
+      "question": "Why does the squeeze analyzer format numbers in its LLM prompt without commas, like 62394.0 instead of 62,394?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/src/llm_research_svc/squeeze_analysis/analyzer.py"
+      ],
+      "reference": "A thousands separator can be read by the model as a decimal point, so a price written \"62,394\" has repeatedly come back as 62.394. Rendering every number plainly (e.g. 62394.0) avoids that misreading.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d016",
+      "question": "Piyasa analizinde şema kısıtlamaları varken neden son kapanıştan çok uzak seviye ve bölge çağrılarını ayrıca eleyen bir fonksiyon var?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/src/llm_research_svc/market_analysis/models.py::clamp_price_calls"
+      ],
+      "reference": "Şema kısıtlamaları yalnızca çıktının biçimini doğrular; fiyatların makul olmasını garanti etmez. Bu fonksiyon, son kapanıştan MAX_LEVEL_DEVIATION'dan daha uzak seviye/bölge çağrılarını atar; böylece piyasanın 10 katı gibi halüsinasyonlu bir seviye grafiğe ulaşmaz.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d017",
+      "question": "Why is the expected move size per horizon computed on the fly from the snapshot's features instead of being saved with the snapshot?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/market-data-svc/src/market_data_svc/squeeze/routes.py::_expected_move_block"
+      ],
+      "reference": "It is a pure function of the snapshot's atr_pct and two measured constants, so storing it would create a second copy that could drift out of sync and would require a migration. It is therefore read from the snapshot's own feature vector.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d018",
+      "question": "Why are retrieval metrics computed per document rather than per chunk when a gold document gets split across several chunks?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "libs/platform-rag/src/platform_rag/metrics.py"
+      ],
+      "reference": "The retriever returns chunks but the golden set labels documents, so metrics are scored at document level. A gold document split across multiple chunks counts only once, which stops a chunking variant from inflating its score by repeating the same unit.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d019",
+      "question": "Why do I need to add new fields to the api-gateway proxy model when I add them to the squeeze analysis request?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/src/llm_research_svc/squeeze_analysis/api.py::SqueezeAnalyzeRequest"
+      ],
+      "reference": "Fields missing from the api-gateway proxy model are silently dropped, so the analysis would quietly ignore values like the requested language or backend. Every field in SqueezeAnalyzeRequest must therefore be mirrored in the gateway model.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d020",
+      "question": "What happens if the narrative service re-runs a snapshot cycle with the same generated_at timestamp for a dashboard view?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/narrative-svc/src/narrative_svc/store/snapshots.py::PostgresSnapshotStore"
+      ],
+      "reference": "The write is idempotent on the natural key (view_key, generated_at), so re-running a cycle at the same generated_at overwrites the existing payload rather than creating a duplicate row.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d022",
+      "question": "When a classifier run fails to parse the model output, what happens to the LLM call records and the draft in the result?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/src/llm_research_svc/classifier.py::ClassifyResult"
+      ],
+      "reference": "The draft is None because failures are handled fail-soft, but the calls field still contains the audit records for any real LLM invocations that completed before the failure.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d023",
+      "question": "Why does the paper execution service's durable store enqueue events into an outbox table in the same transaction as order state changes, while the in-memory store has no outbox?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/paper-execution-svc/src/paper_execution_svc/repository.py"
+      ],
+      "reference": "The durable store writes to trading.paper_event_outbox in the same Postgres transaction as the state mutation (e.g., creating an order or applying a fill), so events and state commit together. The in-memory store can't take part in a Postgres transaction, so it has no outbox and instead returns events to the caller to publish directly, which is only for non-durable dev mode.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d024",
+      "question": "How can I run several outbox dispatcher replicas against the same table without messages getting published twice?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "libs/platform-events/src/platform_events/outbox.py::OutboxDispatcher"
+      ],
+      "reference": "The dispatcher uses SELECT ... FOR UPDATE SKIP LOCKED, so each replica skips rows already locked by another and no publishes are duplicated. Each process still keeps just a single poll loop.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d026",
+      "question": "Narrative analysis API'sinde bir sonuç tekrar istendiğinde ne olur, neden kuyruk veya kalıcı depolama yok?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/src/llm_research_svc/narrative_analysis/api.py"
+      ],
+      "reference": "API senkron çalışır: her istek tek bir yapılandırılmış LLM çağrısı yapar ve doğrulanmış tek bir karar döndürür. Kuyruk ya da kalıcı depolama olmadığı için tekrar tıklama sonucu yeniden üretir.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d027",
+      "question": "Why does a brand-new environment's default risk state let the first trade through even though the kill switch is off and counters are zero?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/risk-engine-svc/src/risk_engine_svc/state.py::_default_state"
+      ],
+      "reference": "The default state is deliberately conservative, but with all counters at zero most checks pass for the first trade. This is intentional so the first trade can succeed and the system can bootstrap.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d030",
+      "question": "In leveraged_trade_return, what return do I get if the worst price hit the liquidation level but the trade exited at a profit?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "identifier",
+      "gold": [
+        "libs/platform-risk/src/platform_risk/liquidation.py::leveraged_trade_return"
+      ],
+      "reference": "The return is -1.0 (a total loss of margin). Once worst_price breaches the liquidation price, the position is treated as irreversibly liquidated, so exit_price is ignored.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d031",
+      "question": "Why does a fresh install of the strategy registry come preloaded with example strategies, and should I treat their parameters as tuned recommendations?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/strategy-registry-svc/src/strategy_registry_svc/seed.py"
+      ],
+      "reference": "The seed script populates the registry with a small textbook catalog so a fresh install has something to backtest, evaluate and paper-trade. Parameters are classic defaults (e.g., RSI 14 with 30/70 bands, Bollinger 20/2), untuned, and not recommendations.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d034",
+      "question": "probabilistic_sharpe_ratio fonksiyonu, normal dağılmayan ve sonlu bir örneklemde gerçek Sharpe oranının bir eşik değerden büyük olma olasılığını nasıl hesaplıyor?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "identifier",
+      "gold": [
+        "libs/platform-risk/src/platform_risk/deflated_sharpe.py::probabilistic_sharpe_ratio"
+      ],
+      "reference": "Bailey & López de Prado (2012) formülünü kullanır: PSR = Φ[(ŜR − SR*)·√(n−1) / √(1 − γ₃·ŜR + (γ₄−1)/4·ŜR²)]. Burada çarpıklık (γ₃) ve basıklık (γ₄, non-excess, normal için 3) hesaba katılır; Sharpe değerleri dönem başınadır ve n_observations < 2 ise ValueError fırlatılır.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d036",
+      "question": "Why does the market analysis model schema mark list fields as requiring a minimum number of items instead of just telling the model in the prompt to return some?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/src/llm_research_svc/market_analysis/models.py::_require_min_items"
+      ],
+      "reference": "Schema-constrained backends enforce minItems, whereas prompt instructions alone don't work reliably: small local models tend to default to returning an empty list. The same guard is used in the news and narrative features.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d037",
+      "question": "Why does promotion-svc store evaluation reports and gate results as JSONB blobs instead of normalized columns in the candidate artifacts table?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/promotion-svc/src/promotion_svc/store.py"
+      ],
+      "reference": "Metrics are still under active development, so using JSONB for the EvaluationReport and gate_results gives schema flexibility and avoids needing a database migration every time a new metric is added.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d038",
+      "question": "What gets set up when the API gateway service starts up, before it begins handling requests?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/api-gateway/src/api_gateway/main.py::lifespan"
+      ],
+      "reference": "On startup the gateway initializes platform infrastructure (NATS) through service_lifespan, creates an httpx.AsyncClient signed as the gateway for calling downstream services, and sets up route dependencies for the admin and query routers.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d040",
+      "question": "Why does resetting the paper trading book require a stronger permission than viewing balances or positions?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/paper-execution-svc/src/paper_execution_svc/routes.py::build_router"
+      ],
+      "reference": "Reset wipes the entire paper book and is destructive, making it the paper-side equivalent of a kill switch. So POST /reset is guarded by the high-privilege OVERRIDE_RISK scope, the same as a live risk override, while read endpoints only need READ_TRADES.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d041",
+      "question": "Why does expected_move in the squeeze magnitude code return nothing for some direction and horizon combinations instead of falling back to a similar one's multiple?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "identifier",
+      "gold": [
+        "apps/market-data-svc/src/market_data_svc/squeeze/magnitude.py::expected_move"
+      ],
+      "reference": "An unmeasured (direction, horizon) cell must show nothing rather than borrow another cell's multiple, so expected_move returns None. It also returns None when the ATR is missing or degenerate, since there is nothing to scale.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d043",
+      "question": "Why does the daily drawdown breach check require a minimum number of trades in the window before it fires, even if the loss exceeds the threshold?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/evaluation-svc/src/evaluation_svc/metrics.py::_detect_daily_drawdown_breach"
+      ],
+      "reference": "The minimum trade count (default 3) prevents false positives from a single bad trade. Below it, the situation is treated as \"not enough samples\" rather than \"strategy is bleeding\", so the flag doesn't fire even if the loss is past the threshold.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d044",
+      "question": "Why does the code that converts flat Binance symbols like BTCUSDC back to dashed form check the longest quote suffix first?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/market-data-svc/src/market_data_svc/binance_symbols.py"
+      ],
+      "reference": "Binance's flat symbols drop the base/quote separator, so the split is done by matching a quote-asset suffix. Checking the longest suffix first avoids mis-splitting, e.g. BTCUSDC being split on a shorter USD suffix if that were tested first.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d045",
+      "question": "Birden fazla replika çalıştırırken neden bellek içi hız sınırlayıcı yerine Redis tabanlı olanı kullanmalıyım?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "libs/platform-security/src/platform_security/rate_limit.py"
+      ],
+      "reference": "Bellek içi sınırlayıcı süreç başınadır; birden çok replikada her replika ayrı kota tuttuğu için çağıran kişi etkin hızını replika sayısıyla çarpabilir. Redis tabanlı sınırlayıcı süreçler arasında paylaşıldığından çok replikalı dağıtımlarda gereklidir.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d046",
+      "question": "What happens to the market overview dashboard page if the external Fear & Greed index can't be fetched?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/market-data-svc/src/market_data_svc/overview/routes.py"
+      ],
+      "reference": "The Fear & Greed fetch is cached and fail-soft, so the panel shows \"unavailable\" instead of the whole overview page erroring out.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d047",
+      "question": "Squeeze verisi servisinde işlem hacmi neden ortalamaya göre değil de son dönemin medyanına göre oranlanarak raporlanıyor?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/market-data-svc/src/market_data_svc/squeeze/logic.py::compute_tape"
+      ],
+      "reference": "Önceki tek bir hacim patlaması ortalamayı çok yukarı çektiği için, sonraki gerçek hacim patlaması sıradan görünür. Alanın amacı gerçek patlamayı yakalamak olduğundan oran, ortalama yerine medyana göre hesaplanır.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d048",
+      "question": "Why does the squeeze analysis give the model a pre-measured set of price levels instead of just the last close when it asks for an entry price?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/src/llm_research_svc/squeeze_analysis/analyzer.py::_plan_block"
+      ],
+      "reference": "With only a last close, the model tends to invent a round-number entry price. Supplying the measured level plan with each level's basis gives it an anchor, so it can agree with a level, tighten it, or explain why none of them fits.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d050",
+      "question": "When I register a new strategy, why might it be rejected for exceeding a bucket cap even though I haven't activated it yet?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/strategy-registry-svc/src/strategy_registry_svc/service.py::StrategyRegistryService.create_strategy"
+      ],
+      "reference": "New strategies are created in the 'proposed' stage but with is_active=true by default, so their allocation immediately counts toward the bucket-cap check. If it pushes the bucket over cap, BucketCapExceededError is raised.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d051",
+      "question": "Piyasa analizi modelinde LLM çıktısının işlem talimatına dönüşmesini sunucu tarafında hangi tasarım kararları engelliyor?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/src/llm_research_svc/market_analysis/models.py"
+      ],
+      "reference": "Modelde giriş/çıkış, boyut, kaldıraç veya stop gibi işlem talimatını ifade edebilecek hiçbir alan yok; direction sadece yönsel eğilim, bölgeler ise ilgi alanlarıdır. Ayrıca extra=\"forbid\" ve enum tipli alanlar LLM çıktısını sıkı doğrular, uyarı metni doğrulamadan sonra sunucuda ezilir ve gözlenen fiyat aralığından fazla sapan fiyat çağrıları clamp_price_calls ile elenir.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d054",
+      "question": "Why does normalize_venue raise an error for an unrecognized venue id instead of just passing it along unchanged?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "identifier",
+      "gold": [
+        "libs/platform-models/src/platform_models/venue.py::normalize_venue"
+      ],
+      "reference": "Because a mistyped venue that silently got through to execution would result in an order being placed on the wrong exchange. So normalize_venue raises UnknownVenueError rather than passing unrecognized ids through.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d056",
+      "question": "Why does the news analysis worker poll for operator cancellation while an LLM call is running, instead of just awaiting the call?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/src/llm_research_svc/news/analysis.py::NewsAnalysisWorker._call_watching_cancel"
+      ],
+      "reference": "The worker processes the queue serially, so a slow backend (e.g. a CLI run taking minutes) would block everything even after the row was cancelled. Polling lets it cancel the call task on operator cancel, which kills the CLI subprocess via the runner's CancelledError handler, so the queue moves on immediately.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d057",
+      "question": "How does the platform figure out which tokens belong to a narrative before scoring them?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/narrative-svc/src/narrative_svc/scoring/membership.py"
+      ],
+      "reference": "Each narrative has a `narrative_members` Observation whose `meta.token_ids` lists its member tokens (a point-in-time snapshot). `score_narrative_members` reads that list and scores exactly those tokens using the existing TokenScorer.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d058",
+      "question": "How does raising leverage change how far the price has to move against an isolated-margin position before it gets force-closed?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "libs/platform-risk/src/platform_risk/liquidation.py::liquidation_price"
+      ],
+      "reference": "Higher leverage moves the liquidation price closer to entry. The adverse move needed to reach liquidation is (1/leverage − mmr), so it shrinks as leverage increases, for both longs and shorts.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d063",
+      "question": "What happens if the idempotency store tries to save a result after the reservation for that key has already expired?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "libs/platform-reliability/src/platform_reliability/idempotency.py::RedisIdempotencyStore.store_result"
+      ],
+      "reference": "Nothing is written. The Redis store uses SET with XX and KEEPTTL, so it only overwrites when the reservation still exists, and an expired reservation makes the write a no-op. When it does write, the original TTL is preserved.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d064",
+      "question": "Why does the funding rate poller keep working for other symbols when the HTTP request for one symbol fails?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/market-data-svc/src/market_data_svc/funding_rate_ingester.py::FundingRateIngester._poll_once"
+      ],
+      "reference": "Each symbol is fetched inside its own try/except, so an HTTP error for one symbol is isolated and doesn't stop the others from being fetched. Database write failures are also just logged rather than crashing the loop.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d065",
+      "question": "Why does the sector-rotation metric track a narrative's share of market cap, TVL and volume instead of raw changes in those values?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/narrative-svc/src/narrative_svc/narrative/flows.py"
+      ],
+      "reference": "Because the broad market-wide price move affects every sector equally, it cancels out in the share. What remains is genuine rotation between sectors rather than everything moving together.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d068",
+      "question": "BreakoutEvaluator hangi koşulda long sinyali üretiyor ve varsayılan take-profit/stop-loss mesafe oranı nedir?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "identifier",
+      "gold": [
+        "libs/platform-strategies/src/platform_strategies/evaluators.py::BreakoutEvaluator"
+      ],
+      "reference": "BreakoutEvaluator, fiyat Bollinger üst bandını aşıp (%B eşiği varsayılan 1.0) hacim oranı da en az 1.5 olduğunda long sinyali verir. Take-profit ile stop-loss mesafe oranı (reward_risk_ratio) varsayılan olarak 2.0'dır.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d069",
+      "question": "Büyüklük tablolarında fiyat hareketi neden ATR çarpanı ya da ham yüzde yerine sembolün kendi etiket eşiğinin katı olarak ifade ediliyor?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/market-data-svc/src/market_data_svc/squeeze/magnitude.py"
+      ],
+      "reference": "Panel yalnızca 7 majör sembolü kapsarken sayfa ince listelemeler dahil yaklaşık 120 sembolü sıralıyor. Ham yüzde semboller arasında aktarılamıyor, ATR çarpanı da 4,5x ile 7,1x arasında değişiyor. Sembolün kendi eşiğinin (max(2xATR%, %5)) katı ise volatilite farkını zaten içerdiği için yedi sembolde 1,33-1,49 arasında sabit kalıyor; bu kararlılık sayıların panel dışına uygulanmasının tek dayanağı.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d072",
+      "question": "How does the candle backfill system make sure it doesn't slow down live market data ingestion when calling Binance?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/market-data-svc/src/market_data_svc/backfill/worker.py"
+      ],
+      "reference": "A single rate_gate semaphore, sized only for backfill, caps concurrent Binance calls across all backfill jobs, while the live poller runs on a separate path that never waits on it. The runner also paces itself and backs off between chunks so backfill yields to live ingestion.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d074",
+      "question": "Pairs trading simülasyonunda hedge oranı neden her bar'da yeniden hesaplanmıyor da başlangıçtaki pencereden bir kez hesaplanıp sabit tutuluyor?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/backtest-engine-svc/src/backtest_engine_svc/pairs_trading.py"
+      ],
+      "reference": "Hedge oranı (beta) yalnızca ilk lookback penceresinden (in-sample) hesaplanıp simülasyon boyunca sabit tutulur, çünkü her bar'da yeniden tahmin etmek, kayan regresyonun eğimi hesaplarken gelecekteki getirileri görmesine yol açarak look-ahead bias oluşturur. Chan da GLD-USO örneğinde bu \"dondurulmuş\" hedge oranını kullanır.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d075",
+      "question": "Why does the outbox dispatcher throttle how often it refreshes its backlog metrics instead of doing it on every loop iteration?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "libs/platform-events/src/platform_events/outbox.py::OutboxDispatcher._maybe_sample_backlog"
+      ],
+      "reference": "Sampling on every loop iteration would add an extra aggregate query against the outbox table, especially when the dispatcher is draining flat out, so it is throttled to backlog_sample_interval_s. Errors during sampling are logged but not raised, so a failed sample never stalls the publish loop.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d076",
+      "question": "Why does the old hand-written httpx Ollama client still exist in the evals folder if the service doesn't import it?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/evals/baseline_ollama_client.py"
+      ],
+      "reference": "It's kept only as a measurement baseline. before_after.py runs it alongside the current LangChainClient on the same events to compare them, since it never validates output against the schema and never retries.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d077",
+      "question": "Why does the per-pair market analysis build its 4h and 1d timeframe facts from 1h candles instead of reading those intervals directly from the candles table?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/src/llm_research_svc/market_analysis/context.py"
+      ],
+      "reference": "Native 4h and 1d rows in market_data.candles are stale one-shot backfills, so the analysis reads one bounded set of 1h candles and aggregates them in-process into 1h/4h/1d facts, mirroring how market-data-svc serves those intervals.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d078",
+      "question": "Why does the news synthesis code set a minimum item count in the JSON schema instead of just telling the model in the prompt to return entries?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/src/llm_research_svc/news/synthesis.py::_require_min_items"
+      ],
+      "reference": "Schema-constrained backends enforce minItems, whereas prompt instructions alone often get ignored. Small local models tend to return a lazy empty list, so marking the field required with minItems prevents that.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d080",
+      "question": "Which metrics should I alert on for the llm-research service to catch a stalled process or poorly calibrated model predictions?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "identifier",
+      "gold": [
+        "apps/llm-research-svc/README.md#run"
+      ],
+      "reference": "Alert on a zero rate of `llm_research_ticks_total`, which indicates the service has stalled, and on a rising `llm_research_brier_score`, which indicates miscalibration.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d082",
+      "question": "Why is the AI engineering advisor built inside this existing repo instead of the private cryptoplatform repo?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/design/ai-engineering-advisor.md#1-intent-and-why"
+      ],
+      "reference": "This repo is already shaped for GitHub (crypto-only, paper-only, advisory-only agents, RBAC, CI, bilingual dashboard), so there's no sanitized copy or fresh history to maintain. Publishing becomes a leak scan of the existing history rather than an extraction.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d083",
+      "question": "Why does the outbox dispatcher keep failed rows in the table as poison instead of deleting them after too many publish attempts?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/architecture/transactional-outbox.md#dispatcher-side"
+      ],
+      "reference": "After max_attempts failed publishes a row is moved to the poison status rather than deleted, deliberately, so poison rows remain forensically recoverable and can be counted in monitoring.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d085",
+      "question": "After the risk engine approves a trade intent, how does it reach the paper execution service?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/architecture/README.md#system-map"
+      ],
+      "reference": "The risk-engine-svc publishes the approved intent to NATS JetStream on the subject signals.paper.intent.approved, and paper-execution-svc consumes it from there.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d086",
+      "question": "Why did the team pick bge-m3 over nomic-embed-text as the embedding model for the advisor's retrieval?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/design/ai-engineering-advisor.md#8-decisions"
+      ],
+      "reference": "The M1 ablation (ADR-003) chose bge-m3 because it is multilingual and the question set includes Turkish. nomic-embed-text lost 0.60 recall@10 on Turkish questions, while bge-m3 loses none.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d087",
+      "question": "Why did the advisor team decide not to build text-to-SQL for answering questions over tables?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/design/ai-engineering-advisor-book-map.md#1-rag-chapter-6"
+      ],
+      "reference": "Generated SQL is a write risk, so text-to-SQL was rejected. Live data is instead obtained through read-only service APIs.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d088",
+      "question": "In paper-execution-svc, what happens to outbox event parameters when the in-memory position manager is used instead of the durable one?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "identifier",
+      "gold": [
+        "docs/architecture/transactional-outbox.md#paper-execution-svc"
+      ],
+      "reference": "InMemoryPaperPositionManager accepts the same outbox_events/build_events parameters to keep the Protocol uniform, but ignores them. Callers still get events delivered through a live bus via _publish_events_directly.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d089",
+      "question": "Why does the advisor's prompt registry use a content hash instead of manually maintained prompt_version strings?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "identifier",
+      "gold": [
+        "docs/design/ai-engineering-advisor.md#3-goals"
+      ],
+      "reference": "Prompts are stored as versioned files, and the content hash replaces the hand-maintained prompt_version strings. That hash is written to every trace and cache key, so each answer is tied to the exact prompt content used.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d090",
+      "question": "What happens to a trade intent if the risk check service times out or throws an error before execution?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/architecture/README.md#invariants"
+      ],
+      "reference": "The synchronous risk gate in risk-engine-svc fails closed, so a timeout or an error is treated as a rejection and the trade intent is not executed.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d092",
+      "question": "Why is the work on GitHub dev-activity and token-unlock adapters postponed in the narrative service roadmap?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/narrative-svc/README.md#roadmap"
+      ],
+      "reference": "Both adapters need an API key or a new data source, so they are deferred until a key is provisioned. Adding them earlier would worsen the free-tier rate limits.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d096",
+      "question": "Outbox için Postgres'e bağımlı davranışlar hangi testlerle doğrulanıyor, paralel dispatcher'lar arasındaki izolasyon nasıl test ediliyor?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "identifier",
+      "gold": [
+        "docs/architecture/transactional-outbox.md#tests"
+      ],
+      "reference": "Postgres'e bağımlı davranışlar tests/integration/platform_events/test_outbox.py içindeki entegrasyon testleriyle doğrulanır; bunlar atomik enqueue commit'i, claim sorgusu semantiğini, yeniden deneme çizelgesini ve poison durumunu kapsar. Paralel dispatcher'lar arasındaki izolasyon ise `SKIP LOCKED` davranışını test ederek doğrulanır.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d097",
+      "question": "How does the advisor stop the agent from making changes to services if the model tries to take a write action?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/design/ai-engineering-advisor-book-map.md#2-agents-and-memory-chapter-6"
+      ],
+      "reference": "The advisor only gets a read-only tool inventory under a `viewer` token, and the services themselves refuse writes with a 403 regardless of what the model says. This is verified by the 403 test.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d100",
+      "question": "How does the news feature in llm-research-svc get exposed to clients, given that it has no NATS messaging interface?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/README.md#news"
+      ],
+      "reference": "The news feature uses only the database and HTTP, with no NATS surface. Its HTTP endpoints are proxied by api-gateway under /api/v1/news/*.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d101",
+      "question": "Zorunlu saat soyutlamasını kullanmanın platformdaki servisler için getirdiği bağımlılık ve öğrenme maliyeti nedir, bu kural nasıl uygulatılıyor?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/adr/002-clock-abstraction.md#consequences"
+      ],
+      "reference": "Her servis platform-config'e sert bir bağımlılık kazanır ve yeni geliştiricilerin bu kuralı öğrenmesi gerekir; ancak bu kural yalnızca dokümantasyonla değil, CI ile zorunlu kılınır.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d102",
+      "question": "Why doesn't portfolio-state-svc re-emit events through the outbox when it handles position and balance updates from other services?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/architecture/transactional-outbox.md#portfolio-state-svc"
+      ],
+      "reference": "Position and balance events arrive from paper-execution-svc's outbox, which is already the authoritative source for those subjects. So the handlers (_handle_position_event, _handle_balance_event) are deliberately not re-emitted, to avoid duplicating them.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d104",
+      "question": "Güvenlik kurallarını sadece prompt içinde tutmak neden bu platformun tasarımında başarısızlık sayılıyor?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/design/ai-engineering-advisor.md#5-anti-goals-a-failure-even-if-it-technically-works"
+      ],
+      "reference": "Çünkü bir yazma işlemi, modele nazikçe söylendiği için değil, platform onu reddettiği için imkânsız olmalıdır. Güvenlik yalnızca prompt'ta yaşıyorsa teknik olarak çalışsa bile tasarım hedeflerine göre başarısızlık sayılır.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d105",
+      "question": "How are the CI-gate tolerances for the eval supposed to be determined in the AI engineering advisor design?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/design/ai-engineering-advisor.md#13-left-to-the-builder"
+      ],
+      "reference": "They are left to the builder and should be derived from the confidence intervals of the first stable baseline run, rather than being fixed up front.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d106",
+      "question": "What can an operator do to replay outbox rows that got poisoned during a long broker outage once the broker is back up?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/architecture/transactional-outbox.md#operational-notes"
+      ],
+      "reference": "Rows that poisoned after the outage outlasted the retry horizon (about 17 minutes) remain in the table. After the broker recovers, an operator can run an UPDATE setting status='pending', attempt_count=0, and next_attempt_at=now() to replay them.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d107",
+      "question": "Why does the platform advisor use embeddings for retrieval when news clustering deliberately avoids them?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/adr/003-embeddings-for-qa-retrieval.md#context"
+      ],
+      "reference": "News clustering only groups near-duplicate headlines, where cheap, explainable normalised title similarity is good enough. The advisor must match paraphrased questions (sometimes in Turkish over an English corpus) to documents that use different wording, so it needs embeddings.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d108",
+      "question": "narrative-svc içinde bir izleme döngüsü çalışırken bir kaynak adaptörü hata verirse ne olur, bu davranış hangi modülde tanımlı?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/narrative-svc/README.md#modules"
+      ],
+      "reference": "`runner.py` modülü tek bir izleme döngüsünü çalıştırır ve adaptör başına 'fail-soft' davranır; yani bir adaptör başarısız olsa bile diğer adaptörlerle döngü devam eder.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d110",
+      "question": "In the research service's pipeline, what limits does the self-critique step after classification place on how it can change a classified event's confidence or direction?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/README.md#pipeline"
+      ],
+      "reference": "The self-critique step only tightens deterministically: confidence can only be lowered, never raised, and direction can only be neutralized, not flipped or strengthened.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d111",
+      "question": "AI Engineering Advisor tasarımında üç yaklaşımdan hangisi seçildi ve diğerlerine kıyasla çaba ile yayınlama riski açısından nasıl bir takas getiriyor?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/design/ai-engineering-advisor.md#7-approaches-considered"
+      ],
+      "reference": "A seçeneği (Advisor + RAG + eval) seçildi. Kendi eval paketiyle yeni bir uygulama olduğu için çaba en büyük seçenek, ancak kendi korpusu ve sızıntı taraması sayesinde yayınlama riski düşük; ayrıca gerçek bir sistemde tüm yaşam döngüsünü anlatma imkânı sunuyor.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d114",
+      "question": "Why did the retrieval evaluation find that combining BM25 with bge-m3 embeddings via RRF wasn't adopted over plain dense retrieval?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/adr/003-embeddings-for-qa-retrieval.md#evidence"
+      ],
+      "reference": "With bge-m3, equal-weight RRF hybrid with BM25 lowered recall@10 by about 0.05 (0.87 to 0.82), which is within noise. BM25 adds little that a strong multilingual embedder misses on this corpus, so hybrid remains just an arm until a larger golden set decides.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d116",
+      "question": "Değerlendirme tasarımında neden CI aşamasında canlı üretim ve judge çalıştırılmıyor da yerel/gecelik aşamaya bırakılıyor?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/design/ai-engineering-advisor.md#10-evaluation-design-the-centerpiece"
+      ],
+      "reference": "Çünkü GitHub Actions içinde Ollama ile canlı üretim yapmak yavaş ve ağırdır. Bu yüzden CI katmanı deterministik ve ucuz kalır (önbelleğe alınmış üretimlerin tekrarı, retrieval metrikleri, guard kuralları); canlı üretim ve judge yerel/gecelik katmanda çalışır ve sonuçlar rapor olarak commit edilir.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d117",
+      "question": "How does the AI Engineering Advisor design guard against the risk of its judge model being biased or drifting over time?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/design/ai-engineering-advisor.md#14-risks"
+      ],
+      "reference": "It uses human calibration, a different judge model than the one being evaluated, and a stored hash of the judge prompt so changes can be detected.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d119",
+      "question": "Where do the llm-research service's database and NATS connection settings come from, instead of its own LLM_RESEARCH_ prefixed config?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "identifier",
+      "gold": [
+        "apps/llm-research-svc/README.md#other-config-llm-research-prefix"
+      ],
+      "reference": "Infrastructure settings are taken from the platform-common DATABASE_URL and NATS_URL environment variables when those are set, rather than from LLM_RESEARCH_-prefixed settings.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d123",
+      "question": "Outbox üzerinden gelen NATS olaylarını işleyen tüketicilerin neden event_id üzerinden tekrar eleme yapması gerekiyor?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/architecture/transactional-outbox.md#delivery-semantics"
+      ],
+      "reference": "Teslimat en az bir kez (at-least-once) semantiğine sahip: NATS'a yayın başarılı olduktan sonra durum güncelleme commit'inden önce çökme olursa satır yeniden başlatmada tekrar yayınlanır. Bu yüzden tüketiciler envelope.event_id üzerinden mükerrer kayıtları elemelidir (mevcut tüketiciler bunu IdempotencyStore.reserve ile yapıyor).",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d126",
+      "question": "Değerlendirme raporunda neden 2 puanlık bir farkı \"kazanç\" olarak ilan etmiyoruz ve golden set boyutuyla bunun ilişkisi nedir?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/design/ai-engineering-advisor-book-map.md#5-evaluation-chapters-3-and-4"
+      ],
+      "reference": "Golden set 150'den 300 örneğe büyütülüyor ve rapor, setin ayırt edebildiği en küçük farkı belirtiyor; bu yüzden setin çözemeyeceği 2 puanlık bir \"kazanç\" asla iddia edilmiyor. Kaynakta, %95 güvenle 10 puanlık farkı görmek için yaklaşık 100, 3 puanlık farkı görmek için yaklaşık 1.000 örnek gerektiği, 300'ün ise yaygın bir asgari sayı olduğu belirtilir.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d127",
+      "question": "Hibrit arama ve rerank tek yöntemli aramadan daha iyi çıkmazsa, ablation tablosu başarı kriterlerine göre ne yapmalı?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/design/ai-engineering-advisor.md#12-success-criteria"
+      ],
+      "reference": "Ablation tablosu, hibrit + rerank'in recall@k açısından tek yöntemli aramayı güven aralıklarıyla birlikte geçip geçmediğini göstermelidir. Geçmiyorsa tablo bunu açıkça belirtmeli ve nedenini açıklamalıdır.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d130",
+      "question": "LLM araştırma servisinin ürettiği risk sinyalleri neden emir akışını etkilemiyor, shadow konusunu kimse tüketmiyorsa bu sinyaller ne işe yarıyor?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/README.md#llm-research-svc"
+      ],
+      "reference": "Sinyaller envelope'u environment=\"shadow\" olan research.signal.detected.shadow.{symbol} konusuna yayınlanıyor ve hiçbir servis bu konuyu tüketmediği için emir yoluna dokunmuyor. Yine de kaydediliyor ve gerçekleşen sonuçlara karşı Brier skoruyla puanlanıyor; yani servis yalnızca tavsiye niteliğinde ve reduce-only çalışıyor.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d142",
+      "question": "Squeeze modülündeki büyüklük (magnitude) tablolarını hangi veriyle ölçtüler?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "commit:eda82f410af6"
+      ],
+      "reference": "Tablolar, herkese açık Binance perpetual verileriyle ölçüldü: yedi büyük kripto para için mum verileri, açık pozisyon (open interest) ve fonlama oranı; her biri yaklaşık beş yıllık. Commit ayrıca olay etiketini ve istatistiği yeniden belirtiyor ve yeniden ölçümün nasıl yapılacağını açıklıyor.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d144",
+      "question": "Why did the drawdown and aggregate-leverage risk gates never actually block anything, leaving peak equity and drawdown percentage at zero?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "commit:e52fe2d36296"
+      ],
+      "reference": "DrawdownTracker was never started and it called RiskStateManager.refresh_drawdown, which didn't exist, so peak_equity and current_drawdown_pct stayed at 0. The fix adds refresh_drawdown (peak ratchets up, drawdown measured from it) and starts/stops the tracker in the lifespan.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d146",
+      "question": "What happens to candle freshness checks, the watchlist and candle backfill now that the platform dropped equities and funds?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "commit:705ba47e1da4"
+      ],
+      "reference": "After the refactor to a crypto-only platform, candle freshness, the watchlist and candle backfill all operate on a 24/7 crypto-only basis, since the US equity, Borsa Istanbul and TEFAS fund lanes and the market calendar were removed.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d148",
+      "question": "Where does the dashboard's Evaluation page now get its KPIs and results table data from, instead of mock data?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "commit:ae90260a7dd6"
+      ],
+      "reference": "It pulls from the backtest-engine endpoint GET /ops/backtest/jobs/results, which returns completed backtest runs joined with their metric summaries (with a bounded limit), and the gateway proxies this endpoint to the dashboard.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d150",
+      "question": "Bir ortam tipinde 'live' kaldırıldıktan sonra, live olarak ayarlanmış bir konfigürasyon veya niyet (intent) verilirse sistem ne yapar?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "commit:b94f8287b753"
+      ],
+      "reference": "Live, tüm ortam tiplerinden çıkarıldığı için live olarak ayarlanmış bir konfigürasyon ya da intent reddedilir. Testler de artık paper ile shadow arasındaki farkı karşılaştırır.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d152",
+      "question": "How did the LLM client library keep the existing llm_research_llm_* Prometheus metric names working after being moved out of llm-research-svc into a shared library?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "identifier",
+      "gold": [
+        "commit:c5fe1867249d"
+      ],
+      "reference": "The library exposes llm_metrics(namespace), which creates the collectors once per namespace. llm-research-svc keeps using the \"llm_research\" namespace, so the published llm_research_llm_* metric names and dashboards stay unchanged.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d153",
+      "question": "What happens to malformed lines in the Alertmanager and NATS journals when the notifications endpoint builds its feed?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "commit:078429f224b1"
+      ],
+      "reference": "Malformed journal lines are skipped and logged rather than breaking the feed. The endpoint flattens both journals into one newest-first feed with one item per alert.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d156",
+      "question": "With llm_backend left at its default, how does the platform decide whether to use Claude or a local model?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "identifier",
+      "gold": [
+        "commit:466b5a85d15d"
+      ],
+      "reference": "The default llm_backend value is auto: it uses Claude when ANTHROPIC_API_KEY is set, and otherwise falls back to local Ollama.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d159",
+      "question": "Why were the dollar-based net PnL and expectancy targets removed when the promotion gates were reworked into research, forward and production tiers?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "commit:9272b7a03425"
+      ],
+      "reference": "Dollar net-PnL and expectancy targets depend on account size, so they were dropped from the generic promotion gate ladder. The ladder now uses three named tiers (research, forward, production) with textbook starting-point thresholds instead of the tuned per-stage table.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d160",
+      "question": "In the before/after comparison of the LangChain layer, what advantage did the new client show over the old httpx clients on the partial qwen run?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "commit:b5fff4fd219d"
+      ],
+      "reference": "On the partial qwen run, which was cut off by the daily Workers AI limit, the new LangChain client's retry recovered truncated reasoning output. It got 6 of 7 events right versus 3 of 7 for the old httpx client.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d169",
+      "question": "Platformda RBAC rolleri ve servislerin geçerli token istemesi varken, admin API'de eylemler çağıran kişinin verdiği isme değil neden yapılandırılmış operatöre atfediliyor?",
+      "lang": "tr",
+      "type": "multi-hop",
+      "slice": "identifier",
+      "gold": [
+        "docs/design/ai-engineering-advisor.md#2-what-exists-today-verified-in-this-repo",
+        "apps/api-gateway/src/api_gateway/routes/admin.py"
+      ],
+      "reference": "Platform genelinde RBAC (viewer, analyst, operator, admin, service, gateway rolleri) ve token zorunluluğu vardır; ancak api-gateway çağıranlarını kendisi doğrulamaz, aşağı akış servislere kendi servis token'ı ile gider. Bu nedenle eylemler API_GATEWAY_OPERATOR_NAME ile yapılandırılan operatöre atfedilir ve çağıranın verdiği isme güvenilmez; her eylem audit.admin.* olayı olarak yayımlanır.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d172",
+      "question": "When the paper trading service runs with the non-durable in-memory position store, how do order and fill events still reach NATS despite ignoring the outbox parameters?",
+      "lang": "en",
+      "type": "multi-hop",
+      "slice": "concept",
+      "gold": [
+        "docs/architecture/transactional-outbox.md#paper-execution-svc",
+        "apps/paper-execution-svc/src/paper_execution_svc/service.py::PaperExecutionService._publish_events_directly"
+      ],
+      "reference": "The in-memory position manager accepts the outbox/build_events parameters but ignores them, so the service publishes events directly to NATS via _publish_events_directly, bypassing the outbox. This is best-effort, since there is no Postgres transaction to bind events to, and fills may be lost on crash.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d180",
+      "question": "Dashboard'un haber istekleri gateway'den sonra hangi servise gider, haber verisi için veritabanında hangi şema bulunur?",
+      "lang": "tr",
+      "type": "multi-hop",
+      "slice": "concept",
+      "gold": [
+        "docs/architecture/README.md#data",
+        "apps/api-gateway/src/api_gateway/routes/news.py"
+      ],
+      "reference": "Gateway'deki haber rotaları istekleri doğrudan llm-research-svc üzerindeki haber özelliğine iletir; bu araştırma/operatör aracıdır ve sermaye yolunun dışındadır. Veritabanı tek bir PostgreSQL/TimescaleDB olup haberle ilgili şema `news` şemasıdır.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d188",
+      "question": "Shadow mode's docs talk about validating a strategy before promotion to LIVE, so how can that square with the platform's rule on execution environments?",
+      "lang": "en",
+      "type": "multi-hop",
+      "slice": "concept",
+      "gold": [
+        "docs/architecture/README.md#invariants",
+        "apps/paper-execution-svc/src/paper_execution_svc/shadow.py"
+      ],
+      "reference": "The architecture invariants say only paper, shadow and backtest environments exist and live is not a valid value anywhere, so a live order can't be expressed. The shadow module's mention of promotion to LIVE is therefore only descriptive wording, since shadow orders are just logged for counterfactual analysis and never routed to exchanges.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d189",
+      "question": "How do I connect the platform to a Telegram bot so that fill alerts and risk breaches are pushed to my Telegram chat?",
+      "lang": "en",
+      "type": "unanswerable",
+      "slice": "concept",
+      "gold": [],
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d190",
+      "question": "Platformdaki vergi raporu özelliği ile yıllık kâr-zarar işlemlerimi nasıl vergi beyannamesi formatında dışa aktarabilirim?",
+      "lang": "tr",
+      "type": "unanswerable",
+      "slice": "concept",
+      "gold": [],
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d192",
+      "question": "Platformdaki bildirimler Telegram botuna da gönderilebiliyor mu, bunu nasıl yapılandırabilirim?",
+      "lang": "tr",
+      "type": "unanswerable",
+      "slice": "concept",
+      "gold": [],
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d194",
+      "question": "How do I configure the tax-lot reporting export so my simulated trades generate Form 8949 capital gains reports for each fiscal year?",
+      "lang": "en",
+      "type": "unanswerable",
+      "slice": "concept",
+      "gold": [],
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d207",
+      "question": "When calibrating a reduce-only signal, how does the system decide that a price drop counts as the signal having been right?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/src/llm_research_svc/calibration.py::adverse_move_occurred"
+      ],
+      "reference": "A reduce-only signal is considered right when a meaningful adverse (downward) move occurred, meaning the lowest price seen through the horizon end fell at least the threshold percentage below the reference price at or around the observation time.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d208",
+      "question": "Why does the risk engine require a trade's notional value to be strictly positive instead of just non-negative or unchecked?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "libs/platform-risk/src/platform_risk/contracts.py::RiskRequest"
+      ],
+      "reference": "A negative notional value would silently pass every downstream \"is it too large\" check, so the contract requires it to be strictly positive. This is enforced by Pydantic, so invalid payloads are rejected with HTTP 422 before reaching the check functions.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d209",
+      "question": "If my LLM endpoint doesn't support JSON-schema response formats, how can I still get structured output through the OpenAI-compatible backend?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "libs/platform-llm/src/platform_llm/providers.py"
+      ],
+      "reference": "Switch the OpenAI backend's structured-output mode to `prompt`, where the schema is placed in the prompt instead of being sent as a JSON-schema response format. This works with a base URL pointing at OpenAI-compatible servers such as OpenRouter, Groq, vLLM or LM Studio.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d210",
+      "question": "Why does the tracing code hash envelope trace IDs instead of using them directly as OpenTelemetry trace IDs, even when they look like UUIDs?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "libs/platform-observability/src/platform_observability/tracing.py::_envelope_trace_id_to_otel"
+      ],
+      "reference": "OTEL requires trace IDs to be strictly 128-bit (32 hex chars), while the envelope's trace_id is a free-form string. So it's hashed with SHA-256 and the first 128 bits are taken, giving a deterministic, valid ID; this is needed even for UUID-looking inputs because OTEL is strict about format.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d211",
+      "question": "Why does the risk engine keep an in-memory ledger but also reload from the database on startup, rather than relying only on the durable consumer's redelivery?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/risk-engine-svc/src/risk_engine_svc/exposure.py"
+      ],
+      "reference": "The ledger is rehydrated from trading.paper_orders at startup because that is the fast and correct path: missed fills, such as from consumer rotation, can't silently corrupt the position count. The durable consumer would also redeliver, but redelivery alone is less reliable for this.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d212",
+      "question": "Squeeze modülündeki Tape yapısında `status` alanı neden ayrı bir yorum değil de `progress` üzerinden hesaplanıyor?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "identifier",
+      "gold": [
+        "apps/market-data-svc/src/market_data_svc/squeeze/logic.py::Tape"
+      ],
+      "reference": "`status`, `progress` değeri üzerinde yapılan aritmetik bir hesaptır, bir görüş değildir. Böylece operatör ve yapay zekâ katmanı yüzdelerden kendi kovalarını türetmek yerine aynı kovayı okur.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d213",
+      "question": "What happens when a trial call fails while the circuit breaker is in its probing state after being open?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "libs/platform-reliability/src/platform_reliability/circuit_breaker.py"
+      ],
+      "reference": "In HALF_OPEN, a single probe call is allowed. If it fails, the breaker goes back to OPEN and stays there for another full reset_timeout window; if it succeeds, the breaker closes.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d214",
+      "question": "Why doesn't the risk engine's evaluate endpoint require JWT authentication when the other operational endpoints do?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/risk-engine-svc/src/risk_engine_svc/routes.py"
+      ],
+      "reference": "/evaluate is an internal service-to-service call on the private network, so JWT verification would add latency to its 200ms budget with no security benefit, since callers are platform services rather than end users. The operational endpoints (kill-switch, multiplier, symbol disable, maintenance, daily reset) require RBAC scopes.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d215",
+      "question": "Outbox backlog durumu neden üç ayrı sorgu yerine tek bir işlemde (transaction) tek seferde özetleniyor?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "libs/platform-events/src/platform_events/outbox.py::backlog_status"
+      ],
+      "reference": "Üç sorgu aynı sonucu verse de her sayının aynı anki zaman noktasından okunması gerekir; bunun tutarlılığını garanti etmenin tek yolu tek bir transaction kullanmaktır. Bu fonksiyon metrik örnekleme ve servis tarafı backpressure kontrolü için kullanılan sıcak yol gözlemidir.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d216",
+      "question": "Why can the gateway's narrative analysis routes safely use a long timeout without blocking the gateway's event loop?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/api-gateway/src/api_gateway/routes/narrative_analysis.py"
+      ],
+      "reference": "The downstream llm-research-svc makes one synchronous LLM call that can take up to the slowest backend budget, hence the long timeout. Since the whole gateway path is async I/O, awaiting that call doesn't block the event loop.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d217",
+      "question": "Why does a Turkish-language request change the prompt_version with a suffix instead of only altering the system prompt?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "libs/platform-llm/src/platform_llm/language.py"
+      ],
+      "reference": "The '-tr' suffix on prompt_version is load-bearing: the analysis cache keys on prompt_version, so a Turkish request can never return a cached English result, and calibration also segments by it.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d218",
+      "question": "Fırsatlar çıktısında token'lar hem genel sıralamada hem risk seviyesine göre nasıl sunuluyor, dashboard düşük/orta/yüksek riskli görünümü için neyi kullanıyor?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "identifier",
+      "gold": [
+        "apps/narrative-svc/src/narrative_svc/output/opportunities.py"
+      ],
+      "reference": "`tokens` alanı token'ların skora göre genel sıralamasını tutar; `by_risk_tier` ise aynı token'ları düşük, orta ve yüksek risk olarak ayırır. Böylece dashboard ayrı düşük/orta/yüksek riskli fırsatlar görünümünü doğrudan gösterebilir.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d219",
+      "question": "Why is the squeeze tape serialization done in a single shared function instead of separate ones for the ranked table and the detail drawer?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/market-data-svc/src/market_data_svc/squeeze/service.py::tape_payload"
+      ],
+      "reference": "The ranked table reads the tape from persisted evidence while the detail drawer reads it from a fresh computation. Using one function keeps both shapes identical, so a field can't exist in one but not the other, which would make a column appear to empty out when a row is opened.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d220",
+      "question": "Why can't an LLM news analysis in the news feature end up giving trade instructions or lose its disclaimer, even if the model misbehaves?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/src/llm_research_svc/news/models.py"
+      ],
+      "reference": "The NewsAiAnalysis schema is strictly validated server-side and has no fields that could express trade instructions such as entries, exits, sizes or stops. The disclaimer is also overwritten server-side after validation, so the model cannot remove it.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d221",
+      "question": "Borsa mutabakat servisi, drift olmayan semboller için temiz bir döngüden sonra checkpoint yenileme işlemini neden çağırıyor?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/portfolio-state-svc/src/portfolio_state_svc/routes.py::refresh_checkpoints"
+      ],
+      "reference": "Checkpoint'e dayalı toplayıcının replay penceresini kısa tutmak ve harici pozisyon değişikliklerinden sonra checkpoint'leri güncel kanonik pozisyonlara otomatik olarak yeniden sabitlemek için çağırıyor; böylece manuel reconcile gerekmiyor.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d222",
+      "question": "Pairs trading simülasyonunda rejim filtresi aktifken, mevcut rejim izin verilen kümede değilse açık pozisyonlara ve yeni sinyallere ne olur?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/backtest-engine-svc/src/backtest_engine_svc/pairs_trading.py::simulate_pairs_trading"
+      ],
+      "reference": "İzin verilmeyen rejimdeki barlarda sinyal değerlendirmesi atlanır; yeni giriş veya erken çıkış tetiklenmez, ancak açık pozisyonlar equity eğrisinde değerlenmeye devam eder. Rejim tekrar eşleşene kadar bu durum sürer; veri sonundaki zorunlu kapatma ise koşulsuz çalışır.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d223",
+      "question": "How does the backtest worker pick up a job and process it from start to finish without two workers grabbing the same one?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/backtest-engine-svc/src/backtest_engine_svc/jobs/worker.py"
+      ],
+      "reference": "The BacktestWorker first reclaims stale jobs, then claims a job using FOR UPDATE SKIP LOCKED so concurrent workers don't take the same row, runs it in a child task, then persists the result and marks the job terminal.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d224",
+      "question": "Why shouldn't I multiply the typical move size by the event probability to get an expected return in the squeeze move estimates?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/market-data-svc/src/market_data_svc/squeeze/magnitude.py::ExpectedMove"
+      ],
+      "reference": "All fields are conditional on the event occurring, so they aren't expected returns. Multiplying typical_pct by the probability would imply the signal is tradable, which two separate studies answered negatively, so the surface must not suggest it.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d225",
+      "question": "Bir outbox satırı maksimum deneme sayısını aşıp POISON durumuna geçtiğinde ne olur, dispatcher onu otomatik olarak tekrar dener mi?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "libs/platform-events/src/platform_events/outbox.py::OutboxStatus"
+      ],
+      "reference": "POISON durumundaki satır, max_attempts kadar başarısız yayın denemesinden sonra tabloda operatör incelemesi için tutulur. Dispatcher bu satırı otomatik olarak tekrar denemez.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d226",
+      "question": "Squeeze sıralı tablo uç noktası neden anlık hesaplama yerine kaydedilmiş snapshot'lardan okuyor, ama tek sembol detayı neden okuma anında hesaplıyor?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/market-data-svc/src/market_data_svc/squeeze/routes.py"
+      ],
+      "reference": "Sıralı tablo (~120 sembol) hızlı olmalı ve snapshot anında gerçekte tahmin edilen değerleri göstermeli, yeniden türetilmiş değerleri değil; bu yüzden kalıcı snapshot'lardan okunur. Tek sembol detay çekmecesi ise talep üzerine çalıştığı için önbellekten çok tazelik önemlidir, bu yüzden okuma anında hesaplanır.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d227",
+      "question": "In the research risk flag options, what does the PAUSE_STRATEGY action do when it's applied to a symbol?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "identifier",
+      "gold": [
+        "libs/platform-events/src/platform_events/payloads/research.py::ResearchRiskFlag"
+      ],
+      "reference": "PAUSE_STRATEGY halts new entries for strategies trading the symbol. It is one of the reduce-only, non-exposure-increasing actions.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d228",
+      "question": "Why does the watchlist read the entry's price source field to determine its tracking interval instead of using a default interval?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/market-data-svc/src/market_data_svc/watchlist/logic.py::interval_of_source"
+      ],
+      "reference": "The price source is stored as candle_<interval>, so parsing it returns the interval the entry was created with. This keeps a row on its original interval, so a 1h-tracked pair doesn't start querying 1m data it doesn't have and stop updating.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d229",
+      "question": "watchdog_auto_close_enabled ile watchdog_protective_close_enabled ayarları arasındaki fark nedir ve neden iki ayrı bayrak var?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "identifier",
+      "gold": [
+        "apps/portfolio-state-svc/src/portfolio_state_svc/watchdog/scheduler.py::_is_closable"
+      ],
+      "reference": "watchdog_auto_close_enabled tüm kuralları kapsayan genel anahtardır; watchdog_protective_close_enabled ise yalnızca koruyucu çıkışları (ör. stop-loss) kapsar. Böylece operatör, bir haftadan eski pozisyonlar gibi kuralların kazançlı bir pozisyonu kapatmasına yol açmadan stop-loss'ları bağlayıcı hale getirebilir.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d230",
+      "question": "Ileri tarihli mum verisi henüz yokken bir squeeze tahmini neden \"gerçekleşmedi\" (False) diye etiketlenmiyor da etiketsiz bırakılıyor?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/market-data-svc/src/market_data_svc/squeeze/outcome_worker.py"
+      ],
+      "reference": "Eksik ileri mum \"henüz çözülemedi\" anlamına gelir; bunu False olarak kaydetmek sahte ıskalamalar üretir ve ölçülen beceriyi sessizce aşağı çeker. Bu yüzden çözümlenemeyen snapshot'lar etiketsiz bırakılır.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d231",
+      "question": "If a trading pair string passes the platform's symbol validation at the HTTP boundary, does that mean it can actually be traded or has data?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "libs/platform-models/src/platform_models/symbols.py"
+      ],
+      "reference": "No. Passing validation only means the symbol has the well-formed BASE-QUOTE shape (like BTC-USDT). It is pure string validation with no universe lookup, so the data layer still decides whether candles exist for it.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d232",
+      "question": "NatsBus yeniden bağlandığında loglanan mesaj neden önemli, broker'a erişimin geri geldiğini başka hangi işaret gösterir?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "identifier",
+      "gold": [
+        "libs/platform-config/src/platform_config/nats_client.py::NatsBus._on_reconnected"
+      ],
+      "reference": "NatsBus._on_reconnected, nats-py bağlantıyı yeniden kurduğunda loglanır ve broker'a tekrar ulaşılabildiğinin tek olumlu sinyalidir. Ardından outbox boşalırken dispatcher'ın yayımlanmış satır sayısı artar.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d233",
+      "question": "Why does the news feature use a single shared HTTP fetcher for index polling, robots.txt and article extraction instead of separate clients?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/src/llm_research_svc/news/http.py"
+      ],
+      "reference": "Sharing one fetcher makes the politeness throttle, the minimum interval between any two outbound requests, global across index polls, robots.txt lookups and article-body extraction, rather than applying per task.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d234",
+      "question": "How does the swing detection handle flat tops or bottoms so that a plateau doesn't produce several swing points?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/market-data-svc/src/market_data_svc/levels/logic.py::find_swings"
+      ],
+      "reference": "Plateaus resolve to their first bar. The comparison is strict (> or <) against the left wing and non-strict (>= or <=) against the right wing, so a flat top yields a single swing rather than one per wing bar.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d235",
+      "question": "Why are the outbox events built inside the same session as the order fill update, instead of being enqueued after the commit?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/paper-execution-svc/src/paper_execution_svc/position_manager.py::PaperPositionManager.apply_fill_to_order"
+      ],
+      "reference": "The build_events callback runs before the session commits, so the outbox rows and the order/position/balance changes are committed together in one transaction. If anything fails, everything rolls back, which keeps the invariant that an event is emitted if and only if state changed.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d236",
+      "question": "Birden fazla sembol içeren bir sinyal yayınlanırken nasıl davranılıyor, sembolü olmayan MACRO sinyaller ise hangi subject'e gidiyor?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/src/llm_research_svc/publisher.py::ShadowPublisher.publish"
+      ],
+      "reference": "Birden fazla sembol içeren sinyal, her sembol için ayrı bir mesaja bölünerek yayınlanır; böylece sembol bazlı tüketiciler yalnızca ilgilendikleri sembole abone olabilir. Sembolü olmayan MACRO sinyaller ise tek bir kez, GLOBAL sentinel subject'ine yayınlanır.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d237",
+      "question": "Why do I need to clear trailing stops on existing positions when I remove a trailing exit from a strategy family's defaults?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/portfolio-state-svc/src/portfolio_state_svc/service.py::PortfolioStateService.clear_trailing_stops"
+      ],
+      "reference": "Changing the family defaults only affects future intents. Positions opened under the old default keep the trailing state saved on their row, so without clearing it the trailing exit would be removed only for new positions.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d238",
+      "question": "Once the sleeve breaker trips into the halted state, what conditions have to be met before it can be re-armed?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "libs/platform-risk/src/platform_risk/sleeve_breaker.py::SleeveBreakerThresholds"
+      ],
+      "reference": "Re-arming requires both that the drawdown has recovered below the `rearm_below` threshold and that the minimum `cooldown_hours` time has elapsed in HALTED. HALTED only clears once drawdown is below `rearm_below`, and re-arm isn't allowed before the cooldown ends.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d239",
+      "question": "What happens to the post-fill events in the paper execution service if the transaction that records the fill is rolled back?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/paper-execution-svc/src/paper_execution_svc/service.py::PaperExecutionService._build_fill_events"
+      ],
+      "reference": "The three post-fill events are written to the outbox in the same transaction as the fill, so on rollback none of them are visible to consumers. On commit and dispatch, consumers see all three together.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d240",
+      "question": "Why does the audit logger also emit each audit entry to normal structured logs instead of only sending it to its sink?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "libs/platform-security/src/platform_security/audit.py::AuditLogger"
+      ],
+      "reference": "Each audit entry is also written to structured logs at INFO level so ops can correlate audit events with service logs without having to cross-join two separate data sources.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d241",
+      "question": "Why does the risk engine add each fill's PnL to the running daily total using Decimal instead of plain float addition?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/risk-engine-svc/src/risk_engine_svc/state.py::_accumulate_daily_pnl"
+      ],
+      "reference": "The daily_pnl column is NUMERIC(18, 8) and the Tier 1 risk gate makes sign-based decisions on the running total. Float += drifts beyond 1e-12 over thousands of fills, which can shift the gate boundary by cents per fill, whereas Decimal(str(x)) matches what NUMERIC stores.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d242",
+      "question": "Üretici (producer) kodunda olayı doğrudan bus.publish ile yayınlamak yerine neden iş verisini değiştiren aynı oturumda outbox'a kuyruğa almalıyım?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/architecture/transactional-outbox.md#producer-side"
+      ],
+      "reference": "Olay, iş durumunu değiştiren aynı SQLAlchemy oturumunda enqueue_events ile outbox satırı olarak eklenmelidir; böylece oturum kapanırken her ikisi atomik olarak commit edilir. Doğrudan bus.publish çağrısı outbox'ı atlar ve bu değişmezi bozduğu için eklenmemelidir.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d243",
+      "question": "If the platform's message volume ever outgrows NATS JetStream, how could the team move to Kafka without rewriting everything?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/adr/001-nats-over-kafka.md#consequences"
+      ],
+      "reference": "Migration to Kafka is possible through the event envelope abstraction, so the bus can be swapped if volume exceeds NATS capacity, though that is considered unlikely for trading.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d244",
+      "question": "In the before/after LLM layer evaluation, why does the pipeline order alternate per event between the old and new client?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/llm-research-svc/evals/README.md#what-is-measured"
+      ],
+      "reference": "So that neither pipeline consistently benefits from a warm cache; alternating the order keeps the latency comparison fair between the frozen baseline client and the LangChainClient.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d245",
+      "question": "Why can two embedding models, like nomic and bge-m3, have indexes side by side in rag.indexes?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "identifier",
+      "gold": [
+        "docs/adr/003-embeddings-for-qa-retrieval.md#consequences"
+      ],
+      "reference": "Each embedding model gets its own build in rag.indexes, so a nomic index and a bge-m3 index can coexist while the larger golden question set is used to measure them.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d247",
+      "question": "How can CI and reviewers run the AI engineering advisor without needing a paid API key?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/design/ai-engineering-advisor.md#6-constraints"
+      ],
+      "reference": "The advisor is designed offline-first: everything runs against a local Ollama model, so no paid key is needed. Cloud models like Anthropic are optional, used only for the judge and for comparison runs.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d249",
+      "question": "Why should I schedule the narrative service's persistent ingest command to run daily instead of just running it once?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "apps/narrative-svc/README.md#persistent-ingest-history-compounds-across-runs"
+      ],
+      "reference": "Each persistent run writes point-in-time rows to narrative.observations, so running it daily builds real history. That lets momentum, acceleration and lifecycle metrics sharpen from actual data instead of relying on the day-one 24h-change fallback.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d251",
+      "question": "Üç servisin outbox tabloları neden tek bir dispatcher implementasyonunu paylaşabiliyor?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/architecture/transactional-outbox.md#design"
+      ],
+      "reference": "Üç servisin (paper-execution-svc, strategy-registry-svc, portfolio-state-svc) outbox tabloları kendi Postgres şemalarında aynı şekle sahip olduğu için, libs/platform-events/src/platform_events/outbox.py içindeki tek bir dispatcher implementasyonu hepsi tarafından ortak kullanılabilir.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d252",
+      "question": "How does the advisor treat retrieved documents, news items and tool results so that instructions hidden inside them don't hijack the model?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/design/ai-engineering-advisor.md#9-architecture"
+      ],
+      "reference": "Retrieved chunks, news items and tool outputs are treated as data, never as instructions. They are wrapped and labelled in the prompt, and an injection test suite verifies this rule.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d253",
+      "question": "Where do I configure the alerting rules that Prometheus uses when I run the platform's local development stack?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/architecture/README.md#local-stack"
+      ],
+      "reference": "Alert rules are defined in infrastructure/prometheus/alerts.yml. Prometheus in the local stack scrapes each service's /metrics endpoint and uses those rules.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d254",
+      "question": "What does LangChainClient do differently from the older per-provider LLM clients in the research service when a model response fails validation?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "identifier",
+      "gold": [
+        "apps/llm-research-svc/evals/README.md#llm-layer-before-after-measurement"
+      ],
+      "reference": "LangChainClient wraps a LangChain chat model with JSON-schema validation of the output, and on a validation failure it retries once, feeding the validation error back to the model. It replaced the hand-written per-provider httpx clients.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d256",
+      "question": "Why were risk engine decisions missing from audit.events, even though the AUDIT stream was capturing the risk evaluation messages?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "commit:f98203c72676"
+      ],
+      "reference": "audit-svc never subscribed to the risk.audit subject, where the risk engine publishes risk.evaluation.completed. The AUDIT stream captured the messages, but without a subscription they never reached audit.events; the fix adds the subscription.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d257",
+      "question": "Why did kill-switch pushes and strategy promotion publishes fail with \"no response from stream\" after setting up NATS locally with the setup script?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "commit:0456e91aee1a"
+      ],
+      "reference": "The setup script hard-coded its own subjects that drifted from the canonical Streams declaration: GOVERNANCE was created on governance.> while publishers use gov.*, and EVALUATION used evaluation.> instead of eval.>. So publishes to gov.* subjects had no matching stream and failed, meaning the kill-switch push never reached subscribers.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d259",
+      "question": "How can I get the dashboard's Vite dev server to respond when it's accessed through tailscale serve instead of just localhost?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "identifier",
+      "gold": [
+        "commit:56f971b57a35"
+      ],
+      "reference": "Set the DASHBOARD_ALLOWED_HOSTS environment variable to a comma-separated list of hosts, such as \".ts.net\". If it is unset, Vite keeps its default localhost-only host check.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d260",
+      "question": "API Gateway'de yönetici işlemlerinin denetim olaylarında görünen operatör adı nereden geliyor ve istek gönderen kişinin verdiği isim neden dikkate alınmıyor?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "identifier",
+      "gold": [
+        "commit:cea8223ff602"
+      ],
+      "reference": "Operatör adı API_GATEWAY_OPERATOR_NAME yapılandırmasından gelir (varsayılan \"operator\"); çünkü gateway çağıranları doğrulamaz, bu yüzden çağıranın gönderdiği isim yok sayılır. Her işlem bu operatörü ve hedefini (ortam, sembol, strateji id'si veya llm-research) adlandırır.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d261",
+      "question": "What happens on the gateway's strategies dashboard endpoint if one of the data sources it gathers fails?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "commit:1d94c8072f57"
+      ],
+      "reference": "The gateway's GET /api/v1/dashboard/strategies gathers the strategy registry and portfolio analytics, and if one part fails it is reported as an error slot rather than failing the whole response. The environment is validated first.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    },
+    {
+      "id": "d262",
+      "question": "Why were the gateway's downstream request helpers changed from returning dicts to a generic parsed-JSON type?",
+      "lang": "en",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "commit:dbdc3f3f1116"
+      ],
+      "reference": "Because list endpoints such as positions, snapshots, and approved strategies return JSON arrays that pass straight through, so annotating the helpers (_safe_get and _forward_request) as returning dicts was inaccurate. They were retyped as parsed JSON (Any), along with the two research-control passthrough routes.",
+      "origin": "llm",
+      "author": "sonnet",
+      "reviewed": false
+    }
+  ]
+}

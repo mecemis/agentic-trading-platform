@@ -1,0 +1,91 @@
+{
+  "snapshot": "4d9108c1685f54708acb5e4f3c8e38695dcfd980",
+  "description": "The owner's own questions, written without looking at the corpus. h001-h006 are taken from the owner's past prompts in Claude Code sessions on this project (Turkish characters restored; h006 reworded from 'bu izin neden sürekli düşüyor?' so it stands alone). Labels and references drafted by Claude; reviewed=false until the owner confirms. Reported separately from LLM-drafted questions, which echo chunk wording.",
+  "questions": [
+    {
+      "id": "h001",
+      "question": "LangChain entegre ettik mi?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "libs/platform-llm/src/platform_llm/langchain_client.py",
+        "libs/platform-llm/src/platform_llm/__init__.py"
+      ],
+      "reference": "Evet. platform-llm'deki bütün LLM sağlayıcıları LangChain chat modeli olarak çalışıyor; LangChainClient bunların üstüne yapılandırılmış çıktı, hata geri beslemeli tek retry, ret yönetimi ve metrik ekliyor.",
+      "origin": "human",
+      "author": "owner",
+      "reviewed": false
+    },
+    {
+      "id": "h002",
+      "question": "Basit pipeline'ın bize avantajı ne? Projeye LangGraph entegre etmek istemiştik ya.",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "docs/design/ai-engineering-advisor.md#8-decisions"
+      ],
+      "reference": "Tasarım LangGraph'ı seçiyor ama elle yazılmış, sığ bir StateGraph olarak: hazır agent ve framework prompt'u yok. LangGraph'ın kazandırdıkları çok turlu durum için checkpointer, belirsiz referansta kullanıcıya sormak için interrupt, router kararını görünür kılan koşullu kenarlar ve düğüm başına bir span.",
+      "origin": "human",
+      "author": "owner",
+      "reviewed": false
+    },
+    {
+      "id": "h003",
+      "question": "JWT ne için gerekli?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "libs/platform-security/src/platform_security/auth.py",
+        "libs/platform-security/src/platform_security/auth.py::create_access_token"
+      ],
+      "reference": "Kimlik doğrulama JWT erişim token'larıyla yapılıyor; token RBAC için gereken asgari claim'leri (subject, roller, scope'lar, ortam, audience/issuer) taşıyor. Varsayılan RS256 sayesinde servisler imzalama anahtarını tutmadan token'ı doğrulayabiliyor.",
+      "origin": "human",
+      "author": "owner",
+      "reviewed": false
+    },
+    {
+      "id": "h004",
+      "question": "LLM nerede seçiliyor?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "libs/platform-llm/src/platform_llm/registry.py",
+        "apps/llm-research-svc/src/llm_research_svc/control.py"
+      ],
+      "reference": "llm-research-svc'nin runtime control'ünde: backend ve model dashboard'dan seçilip research.control satırında kalıcı tutuluyor. Seçim platform-llm'in backend registry'si üzerinden çözülüyor; registry yalnızca o an gerçekten kullanılabilen backend'leri sunuyor.",
+      "origin": "human",
+      "author": "owner",
+      "reviewed": false
+    },
+    {
+      "id": "h005",
+      "question": "Codex ve Claude CLI ile çalışamıyor muyuz?",
+      "lang": "tr",
+      "type": "answerable",
+      "slice": "concept",
+      "gold": [
+        "libs/platform-llm/src/platform_llm/claude_cli.py",
+        "libs/platform-llm/src/platform_llm/codex_cli.py"
+      ],
+      "reference": "Çalışabiliyoruz: platform-llm'de cli (Claude Code CLI) ve codex (OpenAI Codex CLI) backend'leri var. API anahtarı yerine operatörün mevcut abonelik girişini kullanıyor, CLI'ı araçsız ve izole modda çalıştırıyorlar.",
+      "origin": "human",
+      "author": "owner",
+      "reviewed": false
+    },
+    {
+      "id": "h006",
+      "question": "EPERM izin hatası neden sürekli geri geliyor?",
+      "lang": "tr",
+      "type": "unanswerable",
+      "slice": "concept",
+      "gold": [],
+      "origin": "human",
+      "author": "owner",
+      "reviewed": false
+    }
+  ]
+}

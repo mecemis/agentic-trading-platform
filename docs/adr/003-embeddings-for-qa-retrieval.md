@@ -20,7 +20,7 @@ The corpus is the repository at a pinned commit: Python docstrings by AST unit, 
 
 ## Evidence
 
-Seed golden set: 45 questions (35 EN, 10 TR) drafted by Claude and not yet reviewed. Full report, reproducible with `uv run rag-ablation`: `evals/reports/retrieval-seed.md`. Recall@10 with 95% bootstrap intervals. Every Δ is paired on the same questions.
+Seed golden set: 45 questions (35 EN, 10 TR) drafted by Claude and not yet reviewed. Measured at snapshot `49ae70b`. The report, reproducible with `uv run rag-ablation`, now lives at `evals/reports/retrieval.md` and is regenerated as the golden set grows; re-pinned to `4d9108c` the recall@10 figures below are unchanged. Recall@10 with 95% bootstrap intervals. Every Δ is paired on the same questions.
 
 | arm | recall@10 | MRR@10 | Δ recall@10 vs BM25 | context chars@10 |
 |---|---|---|---|---|

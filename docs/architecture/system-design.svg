@@ -170,9 +170,9 @@
   <g class="box built">
     <rect x="1165" y="345" width="190" height="82" rx="8"/>
     <text class="title" x="1260.0" y="366">evals/</text>
-    <text class="sub" x="1260.0" y="383">golden set (seed 45, TR/EN)</text>
-    <text class="sub" x="1260.0" y="397">ablation · bootstrap CIs</text>
-    <text class="sub" x="1260.0" y="411">judge + CI gate (M2)</text>
+    <text class="sub" x="1260.0" y="383">golden set: 207 questions, 3 origins</text>
+    <text class="sub" x="1260.0" y="397">ablation · rag-gate in CI</text>
+    <text class="sub" x="1260.0" y="411">judge + calibration (M2)</text>
   </g>
   <g class="box planned">
     <rect x="950" y="450" width="405" height="70" rx="8"/>
@@ -239,7 +239,7 @@
     <path class="edge sync" d="M30,765 L80,765" marker-end="url(#arrow-sync)"/><text class="legend" x="90" y="769">synchronous HTTP</text>
     <path class="edge event" d="M230,765 L280,765" marker-end="url(#arrow-event)"/><text class="legend" x="290" y="769">NATS event</text>
     <path class="edge advisory" d="M400,765 L450,765" marker-end="url(#arrow-advisory)"/><text class="legend" x="460" y="769">advisory / read-only</text>
-    <rect x="620" y="754" width="34" height="22" rx="5" fill="#fff" stroke="#2563eb" stroke-width="2"/><text class="legend" x="662" y="769">built for the advisor (M0–M1)</text>
+    <rect x="620" y="754" width="34" height="22" rx="5" fill="#fff" stroke="#2563eb" stroke-width="2"/><text class="legend" x="662" y="769">built for the advisor (M0–M2)</text>
     <rect x="870" y="754" width="34" height="22" rx="5" fill="#f8fafc" stroke="#64748b" stroke-dasharray="6 4"/><text class="legend" x="912" y="769">planned</text>
     <rect x="990" y="754" width="34" height="22" rx="5" fill="#fff" stroke="#be123c" stroke-width="2"/><text class="legend" x="1032" y="769">fail-closed safety gate</text>
   </g>
