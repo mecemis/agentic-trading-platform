@@ -118,6 +118,49 @@ refusal.
 measures this layer against the earlier hand-written clients on a labelled
 event set.
 
+## Advisor: retrieval and evals
+
+The advisor answers questions about this platform from its own documentation,
+docstrings and commit messages ([design](../design/ai-engineering-advisor.md)).
+It is being built in milestones; retrieval and its evaluation exist, and the
+LangGraph agent is under way.
+
+- **Corpus.** `libs/platform-rag` reads `docs/`, ADRs, Python docstrings and
+  commit bodies at one git commit (the corpus snapshot) through `git show`, so
+  an index and a golden set always refer to the same text.
+- **Chunks.** Python by AST unit, Markdown by heading, one chunk per commit;
+  each carries a header with its path, title and enclosing context.
+- **Index.** `rag-index` writes `rag.indexes` and `rag.chunks` (pgvector
+  embeddings plus a full-text `tsvector`), keyed by snapshot, chunking,
+  embedding model and dimension, so a model change is a new index rather than
+  a silent mix.
+- **Retrieval.** BM25 and dense search (`bge-m3` through Ollama, chosen in
+  [ADR-003](../adr/003-embeddings-for-qa-retrieval.md) because Turkish
+  questions must match English text), fused with reciprocal rank fusion.
+- **Answers.** The baseline answerer retrieves eight chunks, labels them as
+  untrusted data and asks one model call for a cited answer or a refusal.
+- **Agent.** `apps/advisor-agent` is an explicit LangGraph `StateGraph`, no
+  prebuilt agent and no framework prompt: a router picks `corpus` or
+  `out_of_scope` (trade advice included), then retrieve and the answerer above,
+  or a fixed decline. A route the router invents counts as out of scope, the
+  graph has a hard step budget, and every run records its trajectory.
+  `uv run advisor ask "..."` runs it from a terminal. Read-only tools on a
+  viewer token, multi-turn follow-ups and an HTTP endpoint come next.
+
+Everything is measured against a golden set of 207 questions in English and
+Turkish ([evals](../../evals/README.md)):
+
+| Check | Where it runs | What fails it |
+|---|---|---|
+| Golden labels resolve at the snapshot | CI | a gold document that no longer exists |
+| Lexical retrieval vs. the stored baseline | CI (`rag-gate`) | a paired-bootstrap interval of recall@10, MRR or nDCG below zero |
+| Every retrieval arm, with intervals | local | — (report: `evals/reports/retrieval.md`) |
+| Answer correctness and faithfulness | local, Claude Sonnet as judge | — (report: `evals/reports/answers.md`) |
+
+The judge is a different model family from the generator, grades in classes
+rather than scores, and counts only as far as it agrees with hand labels
+(Cohen's kappa).
+
 ## Strategy lifecycle
 
 `proposed → backtested → walk_forward → wf_validated → sandbox → sb_validated
@@ -176,11 +219,12 @@ authentication before exposing it beyond a private network.
 
 ## Data
 
-One PostgreSQL database with TimescaleDB. The schema is created by a single
-baseline migration (`infrastructure/alembic`) into ten schemas: `audit`,
-`backtest`, `evaluation`, `market_data`, `narrative`, `news`, `portfolio`,
-`research`, `strategies`, `trading`. Candle and derivatives tables are
-hypertables with compression and retention policies.
+One PostgreSQL database with TimescaleDB and pgvector. A baseline migration
+(`infrastructure/alembic`) creates ten schemas: `audit`, `backtest`,
+`evaluation`, `market_data`, `narrative`, `news`, `portfolio`, `research`,
+`strategies`, `trading`; later migrations enable pgvector and add `rag` for
+the advisor's index. Candle and derivatives tables are hypertables with
+compression and retention policies.
 
 ## Local stack
 
