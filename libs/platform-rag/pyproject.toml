@@ -13,10 +13,14 @@ dependencies = [
 
 [project.scripts]
 rag-ablation = "platform_rag.ablation:main"
+rag-answer = "platform_rag.answer_run:main_answer"
+rag-answer-report = "platform_rag.answer_report:main"
 rag-golden-check = "platform_rag.golden_check:main"
 rag-golden-draft = "platform_rag.draft_cli:main"
 rag-gate = "platform_rag.gate:main"
 rag-index = "platform_rag.indexer:main"
+rag-judge = "platform_rag.answer_run:main_judge"
+rag-label = "platform_rag.labeling:main"
 rag-search = "platform_rag.search:main"
 
 [build-system]
