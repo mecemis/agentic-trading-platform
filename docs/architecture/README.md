@@ -144,8 +144,13 @@ LangGraph agent is under way.
   `out_of_scope` (trade advice included), then retrieve and the answerer above,
   or a fixed decline. A route the router invents counts as out of scope, the
   graph has a hard step budget, and every run records its trajectory.
-  `uv run advisor ask "..."` runs it from a terminal. Read-only tools on a
-  viewer token, multi-turn follow-ups and an HTTP endpoint come next.
+  `uv run advisor ask "..."` runs it from a terminal. A third route,
+  `live_status`, picks one read-only tool from a fixed catalogue (risk state
+  and limits, paper summary and positions, promotion candidates, strategies,
+  service health), reads it with the viewer token below and answers from its
+  output; a request to change anything finds no tool and is declined, and a
+  failed call is reported rather than guessed around. Multi-turn follow-ups
+  and an HTTP endpoint come next.
 
 Everything is measured against a golden set of 207 questions in English and
 Turkish ([evals](../../evals/README.md)):
@@ -216,6 +221,13 @@ names reach the audit trail through the gateway's `audit.admin.*` events.
 Because the gateway does not authenticate its callers, anyone who can reach
 it can use those permissions: it binds to `127.0.0.1`; put it behind your own
 authentication before exposing it beyond a private network.
+
+The advisor does not go through the gateway. It calls the services directly
+with a `viewer` token (subject `advisor-agent`) that the operator mints once
+with `advisor mint-token` and hands over as `ADVISOR_SERVICE_TOKEN`. The
+advisor never holds `SECURITY_JWT_SECRET`: with HS256, whoever has the secret
+can mint any role. A viewer holds only read permissions, and the advisor's
+HTTP client has no verb but GET.
 
 ## Data
 

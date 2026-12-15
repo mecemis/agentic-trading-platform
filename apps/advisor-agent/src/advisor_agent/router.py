@@ -12,7 +12,7 @@ from typing import Literal, get_args
 
 from platform_llm.base import LLMClient
 
-Route = Literal["corpus", "out_of_scope"]
+Route = Literal["corpus", "live_status", "out_of_scope"]
 ROUTES: tuple[Route, ...] = get_args(Route)
 MAX_TOKENS = 200
 
@@ -22,6 +22,9 @@ paper-trading system (services, risk gate, backtests, strategies, evals, its AI 
 Pick one route:
 - "corpus": the question asks how the platform is built, how it behaves, why a design
   choice was made, or how to run, test or operate it. Questions in Turkish count too.
+- "live_status": the question asks about the running platform right now: whether the
+  kill switch is on, open paper positions, balances, risk limits, strategies and their
+  stage, which services are up.
 - "out_of_scope": anything else, including general knowledge, other software, and
   any request for trading advice, price predictions or what to buy or sell.
 

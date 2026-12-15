@@ -413,6 +413,11 @@ docs/adr/                  003-embeddings-for-qa-retrieval.md, ...
       answerer) and decline nodes, a step budget of 8, a recorded trajectory, and
       `advisor ask`. One model serves router and answerer by default so only one
       stays loaded on a 16 GB machine; `--router-model` splits them.
+    - M3b: a `live_status` route picks one tool from a fixed GET-only catalogue
+      (an unknown tool name or a write request declines), calls it with a viewer
+      token from `ADVISOR_SERVICE_TOKEN` (`advisor mint-token`; the advisor never
+      holds the signing secret) and answers from the output, labelled untrusted.
+      A refused or unreachable service is answered by rule, without the model.
   - CLI and HTTP endpoint.
   - Trajectory eval.
 - **M4. Safety.**

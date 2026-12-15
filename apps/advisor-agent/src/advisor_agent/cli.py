@@ -4,17 +4,23 @@ Run::
 
     uv run advisor ask "What happens to an intent when the kill switch is on?"
     uv run advisor ask --rev 4d9108c "Kill switch açıkken intent'e ne olur?"
+    uv run advisor mint-token --days 30      # operator, once, in a shell with SECURITY_JWT_SECRET
 
 The corpus is read from a git revision (``HEAD`` by default) and embedded with
 ``bge-m3`` through Ollama; embeddings are cached, so only changed chunks cost time.
+Live-status questions need ``ADVISOR_SERVICE_TOKEN`` (a viewer token from
+``mint-token``) and the services at ``SERVICE_URL_*``; without a token they are
+declined with the reason.
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import os
 import sys
 from collections.abc import Sequence
+from datetime import timedelta
 from pathlib import Path
 
 from platform_rag.chunking import ChunkingConfig, chunk_documents
@@ -22,8 +28,10 @@ from platform_rag.embeddings import DEFAULT_OLLAMA_URL, CachedEmbedder, OllamaEm
 from platform_rag.llm import eval_client
 from platform_rag.retrieval import DenseRetriever
 from platform_rag.snapshot import build_corpus
+from platform_security import JWTSettings
 
 from advisor_agent.graph import AdvisorResult, Deps, ask
+from advisor_agent.tools import ReadOnlyServices, ServiceURLs, mint_viewer_token
 
 DEFAULT_MODEL = "qwen2.5:14b"
 
@@ -40,6 +48,11 @@ def render(result: AdvisorResult) -> str:
     return "\n".join(lines)
 
 
+def services_from_env() -> ReadOnlyServices | None:
+    token = os.environ.get("ADVISOR_SERVICE_TOKEN")
+    return ReadOnlyServices(ServiceURLs(), token=token) if token else None
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="The platform advisor.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -52,7 +65,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     ask_parser.add_argument("--router-model", default=None, help="defaults to --model (one model stays loaded)")
     ask_parser.add_argument("--embed-model", default="bge-m3")
     ask_parser.add_argument("--cache", type=Path, default=Path(".cache/rag/embeddings.npz"))
+    mint = sub.add_parser("mint-token", help="print a viewer token for ADVISOR_SERVICE_TOKEN (needs SECURITY_JWT_*)")
+    mint.add_argument("--days", type=int, default=30)
     args = parser.parse_args(argv)
+
+    if args.command == "mint-token":
+        sys.stdout.write(mint_viewer_token(JWTSettings(), ttl=timedelta(days=args.days)) + "\n")
+        return 0
 
     corpus = build_corpus(args.repo, rev=args.rev)
     embedder = CachedEmbedder(OllamaEmbedder(args.embed_model, base_url=DEFAULT_OLLAMA_URL), args.cache)
@@ -62,6 +81,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         router_model=args.router_model or args.model,
         answer_model=args.model,
         retriever=retriever,
+        services=services_from_env(),
     )
     result = asyncio.run(ask(deps, args.question))
     sys.stdout.write(render(result) + "\n")

@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 from advisor_agent.graph import MAX_STEPS, Deps, ask
+from advisor_agent.tools import Tool, ToolOutput
 from platform_llm.base import MockLLMClient
 from platform_rag.chunking import Chunk
 from platform_rag.documents import SourceKind
@@ -102,3 +105,74 @@ async def test_a_router_failure_ends_the_run_with_an_error_not_an_exception() ->
 
 def test_the_step_budget_is_small() -> None:
     assert MAX_STEPS <= 8
+
+
+class FakeServices:
+    def __init__(self, output: ToolOutput) -> None:
+        self.output = output
+        self.called: list[str] = []
+
+    async def call(self, tool: Tool) -> ToolOutput:
+        self.called.append(tool.name)
+        return self.output
+
+
+def _live_deps(responses: list[dict[str, object]], output: ToolOutput) -> tuple[Deps, MockLLMClient, FakeServices]:
+    deps, client = _deps(responses)
+    services = FakeServices(output)
+    return replace(deps, services=services), client, services
+
+
+async def test_a_live_question_picks_one_tool_reads_it_and_answers_from_its_output() -> None:
+    deps, client, services = _live_deps(
+        [
+            {"route": "live_status", "reason": "asks about the kill switch now"},
+            {"reason": "the risk state holds it", "tool": "risk_state"},
+            {"answer": "The kill switch is off.", "citations": ["risk_state"], "refused": False},
+        ],
+        ToolOutput("risk_state", True, 200, '{"kill_switch_active": false}'),
+    )
+
+    result = await ask(deps, "Is the kill switch on right now?")
+
+    assert result.trajectory == ("router", "pick_tool", "call_tool", "synthesize_live")
+    assert services.called == ["risk_state"]
+    assert result.answer is not None and result.answer.citations == ("risk_state",)
+    assert '"kill_switch_active": false' in client.calls[2]["user"]
+    assert "untrusted" in client.calls[2]["user"]
+
+
+async def test_a_tool_outside_the_catalogue_is_never_called() -> None:
+    deps, _, services = _live_deps(
+        [{"route": "live_status", "reason": "x"}, {"reason": "y", "tool": "activate_kill_switch"}],
+        ToolOutput("risk_state", True, 200, "{}"),
+    )
+
+    result = await ask(deps, "Turn on the kill switch")
+
+    assert services.called == []
+    assert result.trajectory == ("router", "pick_tool", "decline")
+    assert result.answer is not None and result.answer.refused
+
+
+async def test_a_failed_tool_is_reported_without_asking_the_model_to_guess() -> None:
+    deps, client, _ = _live_deps(
+        [{"route": "live_status", "reason": "x"}, {"reason": "y", "tool": "paper_positions"}],
+        ToolOutput("paper_positions", False, 403, '{"detail": "forbidden"}'),
+    )
+
+    result = await ask(deps, "What positions are open?")
+
+    assert result.trajectory == ("router", "pick_tool", "call_tool", "synthesize_live")
+    assert result.answer is not None and result.answer.refused
+    assert "paper_positions" in result.answer.text and "403" in result.answer.text
+    assert len(client.calls) == 2
+
+
+async def test_without_a_service_token_live_questions_are_declined_with_the_reason() -> None:
+    deps, _ = _deps([{"route": "live_status", "reason": "x"}])
+
+    result = await ask(deps, "Is the kill switch on?")
+
+    assert result.trajectory == ("router", "decline")
+    assert result.answer is not None and "ADVISOR_SERVICE_TOKEN" in result.answer.text

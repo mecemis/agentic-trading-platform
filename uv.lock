@@ -48,16 +48,22 @@ name = "advisor-agent"
 version = "0.1.0"
 source = { editable = "apps/advisor-agent" }
 dependencies = [
+    { name = "httpx" },
     { name = "langgraph" },
     { name = "platform-llm" },
     { name = "platform-rag" },
+    { name = "platform-security" },
+    { name = "pydantic-settings" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "httpx", specifier = ">=0.27" },
     { name = "langgraph", specifier = ">=1.0" },
     { name = "platform-llm", editable = "libs/platform-llm" },
     { name = "platform-rag", editable = "libs/platform-rag" },
+    { name = "platform-security", editable = "libs/platform-security" },
+    { name = "pydantic-settings", specifier = ">=2.0" },
 ]
 
 [[package]]

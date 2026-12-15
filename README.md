@@ -72,7 +72,7 @@ uv run advisor ask "What happens to an intent when the kill switch is on?"
 | M0 Foundations: shared LLM client, pgvector | done |
 | M1 Retrieval: snapshot corpus, chunking, BM25 + dense + RRF, pgvector index | done |
 | M2 Eval: 207-question golden set, CI gate, baseline answers, LLM judge | done; judge calibration against hand labels pending |
-| M3 Agent: LangGraph advisor with read-only tools | in progress: router, retrieval and answer graph, `advisor ask` CLI |
+| M3 Agent: LangGraph advisor with read-only tools | in progress: router, retrieval, GET-only tools on a viewer token, `advisor ask` CLI |
 | M4–M6 Safety, observability, publish readiness | planned |
 
 First numbers, at corpus snapshot `4d9108c`:
