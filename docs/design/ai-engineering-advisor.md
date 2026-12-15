@@ -391,6 +391,15 @@ docs/adr/                  003-embeddings-for-qa-retrieval.md, ...
     - The drafted questions already show the expected bias: they lift BM25
       recall@10 from 0.64 (seed) to 0.84, close to bge-m3.
   - Judge plus calibration.
+    - Status: the baseline RAG answerer (`rag-answer`, qwen2.5:14b over bge-m3
+      dense+ctx, k=8, an 8,000-character source budget so Ollama's 4k window never
+      cuts the system prompt) answered all 207 questions; Claude Sonnet judges them
+      (`rag-judge`, rubric classes, refusals and failed generations graded by rule).
+      First run: correct 0.56 [0.48, 0.63], correct or partial 0.88, faithful 0.78;
+      false refusals 9/194, unanswerable handled 13/13, 2 generations looped. Report:
+      `evals/reports/answers.md`.
+    - Not yet trusted: the owner's labels (`rag-label`, 50 answers, blind to the judge)
+      are pending, so the judge-human kappa is still open.
   - Baseline and the CI-tier gate.
     - Status: `rag-gate` in CI compares lexical+ctx with
       `evals/baselines/retrieval.json` per question and fails when the paired
