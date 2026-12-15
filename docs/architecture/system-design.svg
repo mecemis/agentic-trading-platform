@@ -154,11 +154,11 @@
     <text class="title" x="822.5" y="441">Ollama (local)</text>
     <text class="sub" x="822.5" y="458">chat: qwen2.5 · embeddings: bge-m3</text>
   </g>
-  <g class="box planned">
+  <g class="box built">
     <rect x="1165" y="255" width="190" height="70" rx="8"/>
-    <text class="title" x="1260.0" y="276">advisor-agent</text>
-    <text class="sub" x="1260.0" y="293">LangGraph StateGraph (M3)</text>
-    <text class="sub" x="1260.0" y="307">route → retrieve/tool → answer</text>
+    <text class="title" x="1260.0" y="276">apps/advisor-agent</text>
+    <text class="sub" x="1260.0" y="293">LangGraph StateGraph · CLI</text>
+    <text class="sub" x="1260.0" y="307">M3: route → retrieve → answer</text>
   </g>
   <g class="box built">
     <rect x="950" y="345" width="195" height="82" rx="8"/>
@@ -239,7 +239,7 @@
     <path class="edge sync" d="M30,765 L80,765" marker-end="url(#arrow-sync)"/><text class="legend" x="90" y="769">synchronous HTTP</text>
     <path class="edge event" d="M230,765 L280,765" marker-end="url(#arrow-event)"/><text class="legend" x="290" y="769">NATS event</text>
     <path class="edge advisory" d="M400,765 L450,765" marker-end="url(#arrow-advisory)"/><text class="legend" x="460" y="769">advisory / read-only</text>
-    <rect x="620" y="754" width="34" height="22" rx="5" fill="#fff" stroke="#2563eb" stroke-width="2"/><text class="legend" x="662" y="769">built for the advisor (M0–M2)</text>
+    <rect x="620" y="754" width="34" height="22" rx="5" fill="#fff" stroke="#2563eb" stroke-width="2"/><text class="legend" x="662" y="769">built for the advisor (M0–M3)</text>
     <rect x="870" y="754" width="34" height="22" rx="5" fill="#f8fafc" stroke="#64748b" stroke-dasharray="6 4"/><text class="legend" x="912" y="769">planned</text>
     <rect x="990" y="754" width="34" height="22" rx="5" fill="#fff" stroke="#be123c" stroke-width="2"/><text class="legend" x="1032" y="769">fail-closed safety gate</text>
   </g>

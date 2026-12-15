@@ -408,6 +408,11 @@ docs/adr/                  003-embeddings-for-qa-retrieval.md, ...
       200-character chunk size does not: lexical retrieval does not get worse.
 - **M3. Agent.**
   - LangGraph advisor (explicit `StateGraph`, section 8) with viewer-token tools.
+    - Status: `apps/advisor-agent` (M3a) has the router (`corpus` /
+      `out_of_scope`, anything else declines), retrieve, synthesize (the M2
+      answerer) and decline nodes, a step budget of 8, a recorded trajectory, and
+      `advisor ask`. One model serves router and answerer by default so only one
+      stays loaded on a 16 GB machine; `--router-model` splits them.
   - CLI and HTTP endpoint.
   - Trajectory eval.
 - **M4. Safety.**
@@ -419,7 +424,8 @@ docs/adr/                  003-embeddings-for-qa-retrieval.md, ...
 - **M6. Publish readiness.**
   - Leak scan of the full git history (secrets, `.env` values, private paths) plus
     the owner's review.
-  - README with the ablation table, the eval report and an architecture diagram.
+  - Final pass on the README (it exists since M2 and is updated each milestone):
+    the ablation table, the eval report and the architecture diagram.
 - **M7. Optional.** An Advisor page in the dashboard (EN/TR).
 
 **Timebox:** M0 to M2 must stand alone as a shippable story ("I built retrieval and
