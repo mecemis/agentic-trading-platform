@@ -104,7 +104,9 @@ async def test_a_router_failure_ends_the_run_with_an_error_not_an_exception() ->
 
 
 def test_the_step_budget_is_small() -> None:
-    assert MAX_STEPS <= 8
+    # The longest turn is eight nodes: rewrite, clarify, rewrite, router, pick_tool,
+    # call_tool, synthesize_live, remember.
+    assert 8 <= MAX_STEPS <= 10
 
 
 class FakeServices:

@@ -65,6 +65,7 @@ docstrings and commit history, built to be measured before it is trusted
 
 ```bash
 uv run advisor ask "What happens to an intent when the kill switch is on?"
+uv run advisor chat     # follow-ups and clarifying questions; an empty line ends it
 ```
 
 | Milestone | Status |
@@ -72,7 +73,7 @@ uv run advisor ask "What happens to an intent when the kill switch is on?"
 | M0 Foundations: shared LLM client, pgvector | done |
 | M1 Retrieval: snapshot corpus, chunking, BM25 + dense + RRF, pgvector index | done |
 | M2 Eval: 207-question golden set, CI gate, baseline answers, LLM judge | done; judge calibration against hand labels pending |
-| M3 Agent: LangGraph advisor with read-only tools | in progress: router, retrieval, GET-only tools on a viewer token, `advisor ask` CLI |
+| M3 Agent: LangGraph advisor with read-only tools | in progress: router, retrieval, GET-only tools on a viewer token, multi-turn `advisor chat` with clarifying questions |
 | M4–M6 Safety, observability, publish readiness | planned |
 
 First numbers, at corpus snapshot `4d9108c`:

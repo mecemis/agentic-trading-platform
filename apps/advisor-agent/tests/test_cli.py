@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from advisor_agent.cli import main, render, services_from_env
+from advisor_agent.cli import chat, main, render, services_from_env
 from advisor_agent.graph import AdvisorResult
 from platform_rag.answer import Answer
 from platform_security import JWTSettings, decode_access_token
@@ -48,3 +48,37 @@ def test_services_are_wired_only_when_a_token_is_set(monkeypatch: pytest.MonkeyP
 
     monkeypatch.setenv("ADVISOR_SERVICE_TOKEN", "tok")
     assert services_from_env() is not None
+
+
+async def test_chat_sends_follow_ups_to_one_thread_and_routes_a_reply_to_a_clarifying_question() -> None:
+    class ScriptedAdvisor:
+        def __init__(self) -> None:
+            self.calls: list[tuple[str, str, str]] = []
+
+        async def ask(self, thread_id: str, question: str) -> AdvisorResult:
+            self.calls.append(("ask", thread_id, question))
+            if question == "which one?":
+                return AdvisorResult(question, None, None, ("rewrite",), clarification="Limits or state?")
+            return AdvisorResult(
+                question, "corpus", Answer("", f"A: {question}", (), (), False, (), (), "m"), ("router",)
+            )
+
+        async def reply(self, thread_id: str, text: str) -> AdvisorResult:
+            self.calls.append(("reply", thread_id, text))
+            return AdvisorResult(
+                "Q", "corpus", Answer("", "A: limits", (), (), False, (), (), "m"), ("rewrite", "clarify")
+            )
+
+    advisor = ScriptedAdvisor()
+    lines = iter(["first", "which one?", "limits", "", None])
+    out: list[str] = []
+
+    await chat(advisor, read=lambda prompt: next(lines), write=out.append)
+
+    assert [(kind, text) for kind, _, text in advisor.calls] == [
+        ("ask", "first"),
+        ("ask", "which one?"),
+        ("reply", "limits"),
+    ]
+    assert len({thread for _, thread, _ in advisor.calls}) == 1
+    assert any("Limits or state?" in chunk for chunk in out) and any("A: limits" in chunk for chunk in out)

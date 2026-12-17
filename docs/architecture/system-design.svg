@@ -157,7 +157,7 @@
   <g class="box built">
     <rect x="1165" y="255" width="190" height="70" rx="8"/>
     <text class="title" x="1260.0" y="276">apps/advisor-agent</text>
-    <text class="sub" x="1260.0" y="293">LangGraph StateGraph · CLI</text>
+    <text class="sub" x="1260.0" y="293">LangGraph StateGraph · chat CLI</text>
     <text class="sub" x="1260.0" y="307">docs + GET-only tools (viewer token)</text>
   </g>
   <g class="box built">

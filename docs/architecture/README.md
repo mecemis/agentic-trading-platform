@@ -149,8 +149,14 @@ LangGraph agent is under way.
   and limits, paper summary and positions, promotion candidates, strategies,
   service health), reads it with the viewer token below and answers from its
   output; a request to change anything finds no tool and is declined, and a
-  failed call is reported rather than guessed around. Multi-turn follow-ups
-  and an HTTP endpoint come next.
+  failed call is reported rather than guessed around.
+- **Conversation.** `uv run advisor chat` keeps one thread per conversation in
+  a LangGraph checkpointer. A follow-up ("and close intents?") is first
+  rewritten into a standalone question from the last three turns; when two
+  readings are equally plausible, the graph pauses with `interrupt` and asks
+  the user, at most once per turn. Checkpoints deserialize only the advisor's
+  own types (LangGraph's default accepts any type, with a warning). An HTTP
+  endpoint and the trajectory eval come next.
 
 Everything is measured against a golden set of 207 questions in English and
 Turkish ([evals](../../evals/README.md)):

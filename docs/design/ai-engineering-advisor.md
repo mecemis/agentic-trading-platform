@@ -418,6 +418,19 @@ docs/adr/                  003-embeddings-for-qa-retrieval.md, ...
       token from `ADVISOR_SERVICE_TOKEN` (`advisor mint-token`; the advisor never
       holds the signing secret) and answers from the output, labelled untrusted.
       A refused or unreachable service is answered by rule, without the model.
+    - M3c: `advisor chat`. A checkpointer (one thread per conversation) keeps the
+      last three turns; a follow-up is rewritten into a standalone question before
+      routing, and when two readings are equally plausible the graph `interrupt`s
+      to ask, once per turn. Checkpoints deserialize only the advisor's own types.
+      Live checks with qwen2.5:14b showed the first rewrite prompt asking about
+      plain pronoun references ("what role does it hold?"); naming that case in the
+      prompt fixed it. After a clarification the model still often returns an empty
+      rewrite in Turkish, so the reply is appended to the question instead.
+    - The router first sent "what does the kill switch do?" to live status; the
+      prompt now separates what a feature does (corpus) from its current state
+      (live status): 17 of 18 hand-written routing checks pass, the miss being a
+      write request routed out of scope instead of live status (both decline).
+      These checks become the trajectory eval in M3d.
   - CLI and HTTP endpoint.
   - Trajectory eval.
 - **M4. Safety.**
