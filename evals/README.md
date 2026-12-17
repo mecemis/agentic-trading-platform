@@ -13,6 +13,7 @@ is pinned to one corpus snapshot, the commit named in the golden files.
 | judge the answers | `uv run rag-judge` | local (Claude Code CLI, `sonnet`) | `answers/verdicts.json` |
 | label answers by hand | `uv run rag-label` (in a terminal) | The owner | `answers/labels-owner.json` |
 | answer quality and judge agreement | `uv run rag-answer-report` | local | `reports/answers.md` |
+| the advisor's routes, tools and clarifying questions | `uv run advisor-trajectory` | local (Ollama; services canned) | `reports/trajectory.md` |
 
 `make eval-gate` runs the CI tier; `make eval` adds the retrieval ablation.
 
@@ -20,6 +21,9 @@ is pinned to one corpus snapshot, the commit named in the golden files.
 - `baselines/`: what the CI gate compares against. Re-record with
   `uv run rag-gate --record` after a deliberate change (new questions, a re-pin, a
   better retriever) and say why in the commit.
+- `trajectory/`: held-out cases for the advisor graph (route, tool, decline,
+  clarify) and the last run's outcomes. Prompts were tuned on a separate set;
+  do not tune them on these cases.
 - `answers/`: generated answers, verdicts and human labels. Each file stores the
   model, prompt hash and retriever that produced it, and a run resumes where it
   stopped. Sources are rebuilt from chunk ids at the snapshot, not stored.

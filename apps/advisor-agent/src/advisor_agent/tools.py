@@ -58,7 +58,12 @@ class ToolOutput:
 
 
 TOOLS: tuple[Tool, ...] = (
-    Tool("risk_state", "kill switch, drawdown, daily loss and exposure right now", "risk_engine", "/api/v1/risk/state"),
+    Tool(
+        "risk_state",
+        "kill switch, maintenance mode, drawdown, daily PnL, exposure and disabled symbols right now",
+        "risk_engine",
+        "/api/v1/risk/state",
+    ),
     Tool(
         "risk_limits",
         "the configured risk limits (position size, leverage, exposure, drawdown)",

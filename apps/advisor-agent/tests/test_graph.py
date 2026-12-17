@@ -139,6 +139,7 @@ async def test_a_live_question_picks_one_tool_reads_it_and_answers_from_its_outp
 
     assert result.trajectory == ("router", "pick_tool", "call_tool", "synthesize_live")
     assert services.called == ["risk_state"]
+    assert result.tool == "risk_state"
     assert result.answer is not None and result.answer.citations == ("risk_state",)
     assert '"kill_switch_active": false' in client.calls[2]["user"]
     assert "untrusted" in client.calls[2]["user"]

@@ -72,6 +72,8 @@ class AdvisorResult:
     error: str | None = None
     #: Set when the advisor asks the user to clarify; the turn resumes with the reply.
     clarification: str | None = None
+    #: The read-only tool a live-status turn called, if any.
+    tool: str | None = None
 
 
 def _trajectory(old: list[str], new: list[str]) -> list[str]:
@@ -251,6 +253,7 @@ def result_from(state: dict[str, Any]) -> AdvisorResult:
         trajectory=tuple(state.get("trajectory", ())),
         error=state.get("error"),
         clarification=str(interrupts[0].value) if interrupts else None,
+        tool=tool.name if (tool := state.get("tool")) is not None else None,
     )
 
 

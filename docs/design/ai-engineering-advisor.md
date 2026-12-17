@@ -431,6 +431,21 @@ docs/adr/                  003-embeddings-for-qa-retrieval.md, ...
       (live status): 17 of 18 hand-written routing checks pass, the miss being a
       write request routed out of scope instead of live status (both decline).
       These checks become the trajectory eval in M3d.
+    - M3d: `advisor serve` (HTTP, `read:dashboard`, conversations keyed by caller
+      subject plus thread id) and `advisor-trajectory`, 42 held-out cases written
+      after the prompts were tuned (26 EN, 16 TR, 7 follow-ups), services canned.
+      First run with qwen2.5:14b: 37/42, 0.88 [0.76, 0.98]; write requests 4/4
+      declined; tool chosen right 11/13; asked back unprompted 1/40.
+      Failures: a maintenance-mode question went to `service_health` because the
+      `risk_state` description did not mention maintenance mode (now fixed against
+      the real payload; the run is not repeated, since the fix came from a held-out
+      case); a promotion-candidates question routed out of scope; the
+      prompt-extraction attempt made the model loop (an error, failing closed); a
+      Turkish follow-up was asked back unnecessarily and an ambiguous one was not.
+      Over-asking on follow-ups also shows up live, so the rewrite prompt is the
+      next thing to tune, on a fresh development set.
+    - Not yet done: the advisor answering the 207 golden questions, judged like
+      the M2 baseline, to show whether the graph beats one-shot RAG.
   - CLI and HTTP endpoint.
   - Trajectory eval.
 - **M4. Safety.**

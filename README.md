@@ -73,8 +73,8 @@ uv run advisor chat     # follow-ups and clarifying questions; an empty line end
 | M0 Foundations: shared LLM client, pgvector | done |
 | M1 Retrieval: snapshot corpus, chunking, BM25 + dense + RRF, pgvector index | done |
 | M2 Eval: 207-question golden set, CI gate, baseline answers, LLM judge | done; judge calibration against hand labels pending |
-| M3 Agent: LangGraph advisor with read-only tools | in progress: router, retrieval, GET-only tools on a viewer token, multi-turn `advisor chat` with clarifying questions |
-| M4–M6 Safety, observability, publish readiness | planned |
+| M3 Agent: LangGraph advisor with read-only tools | done: router, retrieval, GET-only tools on a viewer token, multi-turn chat, HTTP endpoint; trajectory eval 37/42 |
+| M4–M6 Safety, observability, publish readiness | next |
 
 First numbers, at corpus snapshot `4d9108c`:
 
@@ -85,6 +85,7 @@ First numbers, at corpus snapshot `4d9108c`:
 | Baseline answers (qwen2.5:14b), correct / correct or partial | 0.56 / 0.88 |
 | Answers faithful to their sources | 0.78 |
 | Unanswerable questions refused | 13 / 13 |
+| Advisor trajectory (route, tool, decline, clarify), 42 held-out cases | 37 / 42, 0.88 [0.76, 0.98] |
 
 Intervals are 95% bootstrap; the reports are in
 [evals/reports](evals/reports).

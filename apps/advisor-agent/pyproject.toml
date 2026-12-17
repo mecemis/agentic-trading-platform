@@ -4,16 +4,20 @@ version = "0.1.0"
 description = "The platform advisor: an explicit LangGraph StateGraph over platform-rag retrieval, read-only by construction."
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi>=0.115",
     "httpx>=0.27",
     "langgraph>=1.0",
     "platform-llm",
+    "platform-observability",
     "platform-rag",
     "platform-security",
     "pydantic-settings>=2.0",
+    "uvicorn[standard]>=0.30",
 ]
 
 [project.scripts]
 advisor = "advisor_agent.cli:main"
+advisor-trajectory = "advisor_agent.trajectory:main"
 
 [build-system]
 requires = ["hatchling"]
@@ -24,5 +28,6 @@ packages = ["src/advisor_agent"]
 
 [tool.uv.sources]
 platform-llm = { workspace = true }
+platform-observability = { workspace = true }
 platform-rag = { workspace = true }
 platform-security = { workspace = true }

@@ -76,6 +76,7 @@ flowchart LR
 | portfolio-state-svc | 8017 | Canonical positions, balances, analytics; protective-exit watchdog |
 | notification-svc | 8019 | Operator notifications: Alertmanager webhook plus kill-switch, promotion and admin events from NATS; JSONL journal, Slack when configured |
 | llm-research-svc | 8020 | Chart and news analyses, squeeze and narrative reads, research signals; LangChain chat models (local Ollama by default; Anthropic, OpenAI-compatible or Claude CLI when added) |
+| advisor-agent | 8021 | Question answering over the platform's own docs and read-only live state (`advisor serve`; not started by `run_services.sh`, it needs Ollama) |
 | narrative-svc | 8080 | Narrative and capital-flow snapshots from public market data |
 | dashboard | 3000 | React UI |
 
@@ -155,8 +156,14 @@ LangGraph agent is under way.
   rewritten into a standalone question from the last three turns; when two
   readings are equally plausible, the graph pauses with `interrupt` and asks
   the user, at most once per turn. Checkpoints deserialize only the advisor's
-  own types (LangGraph's default accepts any type, with a warning). An HTTP
-  endpoint and the trajectory eval come next.
+  own types (LangGraph's default accepts any type, with a warning).
+- **HTTP.** `uv run advisor serve` exposes `POST /api/v1/advisor/ask` and
+  `/reply` on port 8021 for callers with `read:dashboard`, with the standard
+  hardening (rate limit, metrics, health).
+- **Trajectory eval.** `uv run advisor-trajectory` scores the path each of 42
+  held-out cases takes (route, tool, declining writes, asking back only when
+  needed) against canned service outputs; first run 37/42
+  ([report](../../evals/reports/trajectory.md)).
 
 Everything is measured against a golden set of 207 questions in English and
 Turkish ([evals](../../evals/README.md)):
@@ -234,6 +241,13 @@ with `advisor mint-token` and hands over as `ADVISOR_SERVICE_TOKEN`. The
 advisor never holds `SECURITY_JWT_SECRET`: with HS256, whoever has the secret
 can mint any role. A viewer holds only read permissions, and the advisor's
 HTTP client has no verb but GET.
+
+`advisor serve`, the advisor's HTTP endpoint, must also verify its callers'
+tokens (`read:dashboard`). Under HS256 the verifying key is the signing secret,
+so that process does hold it; set `SECURITY_JWT_ALGORITHM=RS256` and give it
+only `SECURITY_JWT_PUBLIC_KEY` to keep the advisor out of the signing path. Its
+conversations are keyed by the caller's subject plus the thread id, so a
+thread id alone does not reach someone else's conversation.
 
 ## Data
 

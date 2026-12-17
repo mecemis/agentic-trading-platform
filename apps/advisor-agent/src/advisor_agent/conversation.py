@@ -11,7 +11,7 @@ built in this run are handed out, never values read back from a checkpoint.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Protocol
 
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
@@ -24,9 +24,16 @@ from platform_rag.retrieval import Hit
 from advisor_agent.graph import HISTORY_TURNS, MAX_STEPS, AdvisorResult, Deps, build_graph, result_from, turn_input
 from advisor_agent.tools import Tool, ToolOutput
 
-__all__ = ["HISTORY_TURNS", "Advisor", "checkpoint_serde"]
+__all__ = ["HISTORY_TURNS", "Advisor", "Conversation", "checkpoint_serde"]
 
 CHECKPOINT_TYPES: tuple[type, ...] = (Answer, Chunk, Hit, SourceKind, Tool, ToolOutput)
+
+
+class Conversation(Protocol):
+    """What the CLI and the HTTP endpoint need from the advisor."""
+
+    async def ask(self, thread_id: str, question: str) -> AdvisorResult: ...
+    async def reply(self, thread_id: str, text: str) -> AdvisorResult: ...
 
 
 def checkpoint_serde() -> JsonPlusSerializer:
