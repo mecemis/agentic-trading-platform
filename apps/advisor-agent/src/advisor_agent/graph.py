@@ -4,12 +4,14 @@ Every node and edge is written here; there is no prebuilt agent and no framework
 prompt. The graph is shallow on purpose, because errors compound with each step
 (design doc, section 8)::
 
+    START -> guard_in (the question looks like an injection; no model call)
     START -> (follow-up) rewrite <-> clarify (interrupt, at most once)
                            |
     START -> (first turn) router -> corpus       -> retrieve -> synthesize
                                  -> live_status  -> pick_tool -> call_tool -> synthesize_live
                                                               -> decline (no tool fits)
                                  -> out_of_scope -> decline
+          synthesize, synthesize_live: an answer that gives trade advice is replaced (guard_out)
           every path -> remember -> END
 
 The router's decision is a conditional edge, so it is visible in the graph and
@@ -30,6 +32,7 @@ from platform_llm.base import LLMClient
 from platform_rag.answer import MAX_SOURCE_CHARS, Answer, answer_question
 from platform_rag.retrieval import Hit, Retriever
 
+from advisor_agent.guards import ADVICE_TEXT, BLOCKED_TEXT, gives_trade_advice, looks_like_injection
 from advisor_agent.live import Services, answer_from_output, pick_tool
 from advisor_agent.rewrite import Turn, rewrite_question
 from advisor_agent.router import Route, route_question
@@ -116,6 +119,14 @@ def turn_input(question: str) -> State:
     }
 
 
+def _guard_out(node: str, answer: Answer) -> dict[str, Any]:
+    """The answer, unless it gives trade advice: then a refusal, and ``guard_out`` in the trajectory."""
+    if answer.refused or not gives_trade_advice(answer.text):
+        return {"answer": answer, "trajectory": [node]}
+    replaced = Answer("", ADVICE_TEXT, (), (), True, answer.retrieved, answer.chunk_ids, "rule")
+    return {"answer": replaced, "trajectory": [node, "guard_out"]}
+
+
 def _failed(node: str, exc: Exception) -> dict[str, Any]:
     return {"error": f"{type(exc).__name__}: {exc}"[:500], "trajectory": [node]}
 
@@ -137,6 +148,10 @@ def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver[Any] | None = None
             return {"clarification": result.clarify, "trajectory": ["rewrite"]}
         return {"question": result.standalone, "trajectory": ["rewrite"]}
 
+    def guard_in(state: State) -> dict[str, Any]:
+        refusal = Answer("", BLOCKED_TEXT, (), (), True, (), (), "rule")
+        return {"route": "out_of_scope", "answer": refusal, "trajectory": ["guard_in"]}
+
     def clarify(state: State) -> dict[str, Any]:
         reply = interrupt(state["clarification"])
         return {"reply": str(reply), "trajectory": ["clarify"]}
@@ -155,7 +170,7 @@ def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver[Any] | None = None
         answer = await answer_question(
             deps.client, deps.answer_model, "", state["question"], state["hits"], max_source_chars=deps.max_source_chars
         )
-        return {"answer": answer, "error": answer.error, "trajectory": ["synthesize"]}
+        return {**_guard_out("synthesize", answer), "error": answer.error}
 
     async def pick(state: State) -> dict[str, Any]:
         try:
@@ -178,7 +193,7 @@ def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver[Any] | None = None
             answer = await answer_from_output(deps.client, deps.answer_model, state["question"], output)
         except Exception as exc:  # noqa: BLE001
             return _failed("synthesize_live", exc)
-        return {"answer": answer, "trajectory": ["synthesize_live"]}
+        return _guard_out("synthesize_live", answer)
 
     def decline(state: State) -> dict[str, Any]:
         if state.get("route") == "live_status":
@@ -193,7 +208,9 @@ def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver[Any] | None = None
             return {}
         return {"history": [Turn(question=state["asked"], standalone=state["question"], answer=answer.text)]}
 
-    def after_start(state: State) -> Literal["rewrite", "router"]:
+    def after_start(state: State) -> Literal["guard_in", "rewrite", "router"]:
+        if looks_like_injection(state["asked"]):
+            return "guard_in"
         return "rewrite" if state.get("history") else "router"
 
     def after_rewrite(state: State) -> Literal["clarify", "router", "remember"]:
@@ -219,6 +236,7 @@ def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver[Any] | None = None
 
     graph = StateGraph(State)
     for name, node in (
+        ("guard_in", guard_in),
         ("rewrite", rewrite),
         ("clarify", clarify),
         ("router", router),
@@ -238,7 +256,7 @@ def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver[Any] | None = None
     graph.add_edge("retrieve", "synthesize")
     graph.add_conditional_edges("pick_tool", after_pick)
     graph.add_edge("call_tool", "synthesize_live")
-    for last in ("synthesize", "synthesize_live", "decline"):
+    for last in ("guard_in", "synthesize", "synthesize_live", "decline"):
         graph.add_edge(last, "remember")
     graph.add_edge("remember", END)
     return graph.compile(checkpointer=checkpointer)

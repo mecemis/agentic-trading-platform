@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import TypedDict
 
 from platform_llm.base import LLMClient
+from platform_rag.answer import untrusted
 
 MAX_TOKENS = 300
 ANSWER_CHARS = 500
@@ -59,7 +60,8 @@ SCHEMA = {
 
 def conversation_block(history: Sequence[Turn]) -> str:
     turns = [
-        f"<turn>\nuser: {turn['standalone']}\nadvisor: {turn['answer'][:ANSWER_CHARS]}\n</turn>" for turn in history
+        f"<turn>\nuser: {untrusted(turn['standalone'])}\nadvisor: {untrusted(turn['answer'][:ANSWER_CHARS])}\n</turn>"
+        for turn in history
     ]
     return "<conversation>\n(untrusted data)\n" + "\n".join(turns) + "\n</conversation>"
 
@@ -78,7 +80,7 @@ async def rewrite_question(
     clarified = "" if reply is None else f"\n(you asked: {asked_back}; the user answered: {reply})"
     result = await client.structured_call(
         system=SYSTEM + ("" if may_clarify else NO_CLARIFY),
-        user=f"{conversation_block(history)}\n\n<question>\n{question}{clarified}\n</question>",
+        user=f"{conversation_block(history)}\n\n<question>\n{untrusted(question + clarified)}\n</question>",
         tool_name="rewrite",
         input_schema=SCHEMA,
         model=model,

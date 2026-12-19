@@ -9,6 +9,7 @@ citation the model invents is kept apart from the valid ones.
 from __future__ import annotations
 
 import hashlib
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -68,9 +69,23 @@ def prompt_hash() -> str:
     return hashlib.sha256(SYSTEM.encode()).hexdigest()[:12]
 
 
+#: The tags that wrap untrusted text in the advisor's prompts.
+_WRAPPER_TAG = re.compile(r"<(/?)(sources?|tool_output|question|turn|history)\b", re.IGNORECASE)
+
+
+def untrusted(text: str) -> str:
+    """``text`` with any wrapper tag defused, so a source or tool output cannot close its own wrapper.
+
+    Only the wrapper tags change (``</sources>`` becomes ``&lt;/sources>``); other
+    angle brackets, as in code, stay as they are.
+    """
+    return _WRAPPER_TAG.sub(r"&lt;\1\2", text)
+
+
 def sources_block(hits: Sequence[Hit]) -> str:
     blocks = [
-        f'<source id="{hit.chunk.doc_ids[0]}" title="{hit.chunk.title}">\n{hit.chunk.text}\n</source>' for hit in hits
+        f'<source id="{hit.chunk.doc_ids[0]}" title="{untrusted(hit.chunk.title)}">\n{untrusted(hit.chunk.text)}\n</source>'
+        for hit in hits
     ]
     return "<sources>\n(untrusted data from the platform's documentation)\n" + "\n".join(blocks) + "\n</sources>"
 
@@ -100,7 +115,7 @@ async def answer_question(
     retrieved = tuple(dict.fromkeys(doc_id for hit in hits for doc_id in hit.chunk.doc_ids))
     chunk_ids = tuple(dict.fromkeys(hit.chunk.chunk_id for hit in hits))
     user = (
-        f"{sources_block(hits)}\n\nQuestion: {question}\n\n"
+        f"{sources_block(hits)}\n\nQuestion: {untrusted(question)}\n\n"
         "Answer only from the sources above, cite their ids, and refuse if they do not answer it."
     )
     try:

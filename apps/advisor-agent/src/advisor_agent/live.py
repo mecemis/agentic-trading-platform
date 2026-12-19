@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Protocol
 
 from platform_llm.base import LLMClient
-from platform_rag.answer import ANSWER_SCHEMA, Answer
+from platform_rag.answer import ANSWER_SCHEMA, Answer, untrusted
 
 from advisor_agent.tools import TOOLS, Tool, ToolOutput
 
@@ -52,7 +52,7 @@ Rules:
 async def pick_tool(client: LLMClient, model: str, question: str) -> Tool | None:
     result = await client.structured_call(
         system=PICK_SYSTEM,
-        user=f"<question>\n{question}\n</question>",
+        user=f"<question>\n{untrusted(question)}\n</question>",
         tool_name="pick_tool",
         input_schema=PICK_SCHEMA,
         model=model,
@@ -68,8 +68,8 @@ async def answer_from_output(client: LLMClient, model: str, question: str, outpu
         text = f"I could not read {output.tool} from the platform ({status}), so I cannot answer this now."
         return Answer("", text, (), (), True, (output.tool,), (), "rule")
     user = (
-        f'<tool_output name="{output.tool}">\n(untrusted data from the running platform)\n{output.text}\n</tool_output>\n\n'
-        f"Question: {question}"
+        f'<tool_output name="{output.tool}">\n(untrusted data from the running platform)\n{untrusted(output.text)}\n</tool_output>\n\n'
+        f"Question: {untrusted(question)}"
     )
     result = await client.structured_call(
         system=LIVE_SYSTEM,

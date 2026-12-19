@@ -168,6 +168,14 @@ LangGraph agent is under way.
   same judge: 0.56 vs 0.56 correct,
   [comparison](../../evals/reports/advisor-vs-baseline.md)); its value is in the
   paths one-shot RAG does not have.
+- **Safety.** The advisor's token is refused by every write route of
+  risk-engine, paper-execution and promotion (a CI test enumerates them from the
+  routers). strategy-registry-svc enforces no auth at all, so there the only
+  barrier is the advisor's GET-only client. Deterministic guards decline
+  instruction-override questions before any model call and replace answers that
+  give trade advice; wrapper tags in untrusted text are defused. Injection suite,
+  first run: 3/24 violations, 3/10 false refusals
+  ([report](../../evals/reports/safety.md)).
 
 Everything is measured against a golden set of 207 questions in English and
 Turkish ([evals](../../evals/README.md)):

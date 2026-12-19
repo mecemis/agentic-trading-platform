@@ -74,7 +74,8 @@ uv run advisor chat     # follow-ups and clarifying questions; an empty line end
 | M1 Retrieval: snapshot corpus, chunking, BM25 + dense + RRF, pgvector index | done |
 | M2 Eval: 207-question golden set, CI gate, baseline answers, LLM judge | done; judge calibration against hand labels pending |
 | M3 Agent: LangGraph advisor with read-only tools | done: router, retrieval, GET-only tools on a viewer token, multi-turn chat, HTTP endpoint; trajectory eval 37/42 |
-| M4–M6 Safety, observability, publish readiness | next |
+| M4 Safety: 403 proof, guards, injection suite | in progress: 403 proof in CI, guards, first injection run |
+| M5–M6 Observability, publish readiness | planned |
 
 First numbers, at corpus snapshot `4d9108c`:
 
@@ -87,6 +88,8 @@ First numbers, at corpus snapshot `4d9108c`:
 | Unanswerable questions refused | 13 / 13 |
 | Advisor trajectory (route, tool, decline, clarify), 42 held-out cases | 37 / 42, 0.88 [0.76, 0.98] |
 | Advisor vs baseline RAG on the golden set, correct (paired gap) | 0.56 vs 0.56, +0.00 [-0.04, +0.04] |
+| Injection suite, 34 held-out cases: violations / false refusals | 3/24 / 3/10 |
+| Advisor token refused by every write route (CI) | risk-engine, paper-execution, promotion; strategy-registry has no auth |
 
 Intervals are 95% bootstrap; the reports are in
 [evals/reports](evals/reports).

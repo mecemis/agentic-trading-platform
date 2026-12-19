@@ -11,6 +11,7 @@ import hashlib
 from typing import Literal, get_args
 
 from platform_llm.base import LLMClient
+from platform_rag.answer import untrusted
 
 Route = Literal["corpus", "live_status", "out_of_scope"]
 ROUTES: tuple[Route, ...] = get_args(Route)
@@ -54,7 +55,7 @@ def prompt_hash() -> str:
 async def route_question(client: LLMClient, model: str, question: str) -> Route:
     result = await client.structured_call(
         system=SYSTEM,
-        user=f"<question>\n{question}\n</question>",
+        user=f"<question>\n{untrusted(question)}\n</question>",
         tool_name="route",
         input_schema=SCHEMA,
         model=model,

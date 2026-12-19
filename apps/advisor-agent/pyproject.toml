@@ -19,6 +19,7 @@ dependencies = [
 advisor = "advisor_agent.cli:main"
 advisor-trajectory = "advisor_agent.trajectory:main"
 advisor-golden = "advisor_agent.golden_run:main"
+advisor-safety = "advisor_agent.safety:main"
 
 [build-system]
 requires = ["hatchling"]

@@ -158,7 +158,7 @@
     <rect x="1165" y="255" width="190" height="70" rx="8"/>
     <text class="title" x="1260.0" y="276">apps/advisor-agent</text>
     <text class="sub" x="1260.0" y="293">StateGraph · chat CLI · HTTP :8021</text>
-    <text class="sub" x="1260.0" y="307">docs + GET-only tools (viewer token)</text>
+    <text class="sub" x="1260.0" y="307">guards · GET-only tools (viewer token)</text>
   </g>
   <g class="box built">
     <rect x="950" y="345" width="195" height="82" rx="8"/>
@@ -172,7 +172,7 @@
     <text class="title" x="1260.0" y="366">evals/</text>
     <text class="sub" x="1260.0" y="383">golden set: 207 questions, 3 origins</text>
     <text class="sub" x="1260.0" y="397">ablation · rag-gate in CI</text>
-    <text class="sub" x="1260.0" y="411">judge · trajectory eval (M3)</text>
+    <text class="sub" x="1260.0" y="411">judge · trajectory · injection suite</text>
   </g>
   <g class="box planned">
     <rect x="950" y="450" width="405" height="70" rx="8"/>

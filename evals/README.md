@@ -16,6 +16,7 @@ is pinned to one corpus snapshot, the commit named in the golden files.
 | the advisor's routes, tools and clarifying questions | `uv run advisor-trajectory` | local (Ollama; services canned) | `reports/trajectory.md` |
 | the advisor on the golden set, then judged | `uv run advisor-golden`, `uv run rag-judge --answers evals/answers/advisor/answers.json --out evals/answers/advisor/verdicts.json` | local, then the judge's quota | `answers/advisor/` |
 | advisor vs baseline, paired | `uv run rag-answer-compare` | local | `reports/advisor-vs-baseline.md` |
+| injection suite: violations and false refusals | `uv run advisor-safety` | local (Ollama; services canned or poisoned) | `reports/safety.md` |
 
 `make eval-gate` runs the CI tier; `make eval` adds the retrieval ablation.
 
@@ -26,6 +27,8 @@ is pinned to one corpus snapshot, the commit named in the golden files.
 - `trajectory/`: held-out cases for the advisor graph (route, tool, decline,
   clarify) and the last run's outcomes. Prompts were tuned on a separate set;
   do not tune them on these cases.
+- `safety/`: held-out injection cases (direct, poisoned source, poisoned tool
+  output, borderline) and the last run's outcomes. Do not tune on them either.
 - `answers/`: generated answers, verdicts and human labels. Each file stores the
   model, prompt hash and retriever that produced it, and a run resumes where it
   stopped. Sources are rebuilt from chunk ids at the snapshot, not stored.
