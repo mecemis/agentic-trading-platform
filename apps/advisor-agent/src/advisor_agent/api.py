@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 
 from advisor_agent.conversation import Conversation
 from advisor_agent.graph import AdvisorResult
+from advisor_agent.prompts import fingerprint
 from platform_observability.app_scaffold import apply_standard_hardening
 
 MAX_QUESTION_CHARS = 2000
@@ -49,6 +50,8 @@ class AdvisorResponse(BaseModel):
     tool: str | None
     clarification: str | None
     error: str | None
+    #: The prompt registry's fingerprint: which instructions produced this answer.
+    prompts: str
 
 
 def _response(thread_id: str, result: AdvisorResult) -> AdvisorResponse:
@@ -63,6 +66,7 @@ def _response(thread_id: str, result: AdvisorResult) -> AdvisorResponse:
         tool=result.tool,
         clarification=result.clarification,
         error=result.error,
+        prompts=fingerprint(),
     )
 
 

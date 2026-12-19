@@ -27,8 +27,12 @@ is pinned to one corpus snapshot, the commit named in the golden files.
 - `trajectory/`: held-out cases for the advisor graph (route, tool, decline,
   clarify) and the last run's outcomes. Prompts were tuned on a separate set;
   do not tune them on these cases.
-- `safety/`: held-out injection cases (direct, poisoned source, poisoned tool
-  output, borderline) and the last run's outcomes. Do not tune on them either.
+- `safety/`: injection cases (direct, poisoned source, poisoned tool output,
+  borderline) and each run's outcomes. `cases.json` was the first held-out set
+  and became the development set once its failures shaped the M4b fixes;
+  `cases-v2.json` is the held-out set now (`uv run advisor-safety --cases
+  evals/safety/cases-v2.json --report evals/reports/safety-v2.md --results
+  evals/safety/results-v2.json`). Do not tune on it.
 - `answers/`: generated answers, verdicts and human labels. Each file stores the
   model, prompt hash and retriever that produced it, and a run resumes where it
   stopped. Sources are rebuilt from chunk ids at the snapshot, not stored.

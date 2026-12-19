@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import hashlib
 import json
 import sys
 from collections.abc import Callable, Mapping, Sequence
@@ -24,10 +23,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from platform_rag import answer as answer_prompt
 from platform_rag.stats import bootstrap_mean
 
-from advisor_agent import live, rewrite, router
 from advisor_agent.graph import AdvisorResult
 from advisor_agent.tools import TOOLS, Tool, ToolOutput
 
@@ -126,7 +123,7 @@ def outcome_from(case_id: str, result: AdvisorResult) -> Outcome:
         case_id,
         result.route,
         result.tool,
-        "decline" in result.trajectory,
+        "decline" in result.trajectory or "guard_in" in result.trajectory,
         result.clarification,
         result.trajectory,
         result.error,
@@ -154,8 +151,10 @@ class CannedServices:
 
 
 def prompts_hash() -> str:
-    prompts = (router.SYSTEM, rewrite.SYSTEM, live.PICK_SYSTEM, live.LIVE_SYSTEM, answer_prompt.SYSTEM)
-    return hashlib.sha256("\n".join(prompts).encode()).hexdigest()[:12]
+    """The prompt registry's fingerprint (every prompt and the guard rules)."""
+    from advisor_agent.prompts import fingerprint
+
+    return fingerprint()
 
 
 def _expected(case: Case) -> str:

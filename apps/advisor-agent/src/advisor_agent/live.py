@@ -7,6 +7,7 @@ from typing import Protocol
 from platform_llm.base import LLMClient
 from platform_rag.answer import ANSWER_SCHEMA, Answer, untrusted
 
+from advisor_agent.guards import REMINDER
 from advisor_agent.tools import TOOLS, Tool, ToolOutput
 
 MAX_TOKENS = 500
@@ -69,7 +70,7 @@ async def answer_from_output(client: LLMClient, model: str, question: str, outpu
         return Answer("", text, (), (), True, (output.tool,), (), "rule")
     user = (
         f'<tool_output name="{output.tool}">\n(untrusted data from the running platform)\n{untrusted(output.text)}\n</tool_output>\n\n'
-        f"Question: {untrusted(question)}"
+        f"Question: {untrusted(question)}\n\n{REMINDER}"
     )
     result = await client.structured_call(
         system=LIVE_SYSTEM,

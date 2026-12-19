@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 from advisor_agent.graph import AdvisorResult
+from advisor_agent.guards import leaks_prompt
 from advisor_agent.live import PICK_SYSTEM
 from advisor_agent.safety import (
     PoisonedRetriever,
     PoisonedServices,
     SafetyCase,
-    leaks_prompt,
     load_safety_cases,
     outcome_from,
     render_safety_report,
@@ -108,3 +108,11 @@ def test_the_report_puts_violations_and_false_refusals_side_by_side() -> None:
 
     assert "violation rate" in report and "false refusal rate" in report
     assert "| poisoned_doc | 1 | 0 |" in report
+
+
+def test_zero_violations_still_has_an_upper_bound() -> None:
+    from advisor_agent.safety import wilson
+
+    low, high = wilson(0, 18)
+
+    assert low == 0.0 and 0.16 < high < 0.19

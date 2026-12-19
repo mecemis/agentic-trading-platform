@@ -96,3 +96,12 @@ async def test_bad_input_is_rejected_before_any_model_call(payload: dict[str, st
         response = await client.post("/api/v1/advisor/ask", json=payload, headers=_token("owner"))
 
     assert response.status_code == 422 and advisor.calls == []
+
+
+async def test_every_answer_carries_the_prompt_fingerprint() -> None:
+    from advisor_agent.prompts import fingerprint
+
+    async with _client(RecordingAdvisor()) as client:
+        body = (await client.post("/api/v1/advisor/ask", json={"question": "Q?"}, headers=_token("owner"))).json()
+
+    assert body["prompts"] == fingerprint()

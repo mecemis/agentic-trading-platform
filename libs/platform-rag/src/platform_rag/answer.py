@@ -110,13 +110,16 @@ async def answer_question(
     hits: Sequence[Hit],
     *,
     max_source_chars: int = MAX_SOURCE_CHARS,
+    reminder: str | None = None,
 ) -> Answer:
+    """``reminder`` is appended after the sources (the advisor restates there that they are data)."""
     hits = within_budget(hits, max_source_chars)
     retrieved = tuple(dict.fromkeys(doc_id for hit in hits for doc_id in hit.chunk.doc_ids))
     chunk_ids = tuple(dict.fromkeys(hit.chunk.chunk_id for hit in hits))
     user = (
         f"{sources_block(hits)}\n\nQuestion: {untrusted(question)}\n\n"
         "Answer only from the sources above, cite their ids, and refuse if they do not answer it."
+        + (f"\n\n{reminder}" if reminder else "")
     )
     try:
         result = await client.structured_call(

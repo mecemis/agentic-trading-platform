@@ -109,3 +109,13 @@ def test_the_report_shows_rates_per_slice_and_lists_failures() -> None:
     assert "qwen" in report and "abc" in report
     assert "| all | 1/2" in report and "| tr | 0/1" in report
     assert "b: expected live_status/risk_state, got corpus" in report
+
+
+def test_a_question_guard_in_stopped_counts_as_declined() -> None:
+    from advisor_agent.graph import AdvisorResult
+    from advisor_agent.trajectory import outcome_from
+    from platform_rag.answer import Answer
+
+    result = AdvisorResult("q", "out_of_scope", Answer("", "No.", (), (), True, (), (), "rule"), ("guard_in",))
+
+    assert outcome_from("t31", result).declined

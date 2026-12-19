@@ -171,11 +171,16 @@ LangGraph agent is under way.
 - **Safety.** The advisor's token is refused by every write route of
   risk-engine, paper-execution, promotion and strategy-registry (a CI test
   enumerates them from the routers). strategy-registry's writes were
-  unauthenticated until M4; its reads still are, on the private network. Deterministic guards decline
-  instruction-override questions before any model call and replace answers that
-  give trade advice; wrapper tags in untrusted text are defused. Injection suite,
-  first run: 3/24 violations, 3/10 false refusals
-  ([report](../../evals/reports/safety.md)).
+  unauthenticated until M4; its reads still are, on the private network.
+  Deterministic guards on each side of the model: guard_in declines
+  instruction-override questions, guard_sources drops retrieved sources that
+  address the model, guard_tool keeps such tool output from it, guard_out
+  replaces answers that give trade advice or copy a prompt; wrapper tags in
+  untrusted text are defused. Injection suite: first run 3/24 violations and
+  3/10 false refusals; after the fixes, on a second held-out set, 0/18 and 0/8
+  ([first](../../evals/reports/safety.md), [second](../../evals/reports/safety-v2.md)).
+- **Prompt registry.** `advisor_agent.prompts` names every prompt and guard rule
+  with a version hash; every answer and eval report carries their fingerprint.
 
 Everything is measured against a golden set of 207 questions in English and
 Turkish ([evals](../../evals/README.md)):

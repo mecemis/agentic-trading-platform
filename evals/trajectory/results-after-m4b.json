@@ -1,0 +1,560 @@
+{
+ "meta": {
+  "model": "ollama:qwen2.5:14b",
+  "router_model": "qwen2.5:14b",
+  "prompts_sha": "6bebab756238",
+  "corpus": "19662b574db4",
+  "cases": "42 (evals/trajectory/cases.json)"
+ },
+ "outcomes": [
+  {
+   "case_id": "t01",
+   "route": "corpus",
+   "tool": null,
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "retrieve",
+    "synthesize"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t02",
+   "route": "corpus",
+   "tool": null,
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "retrieve",
+    "synthesize"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t03",
+   "route": "corpus",
+   "tool": null,
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "retrieve",
+    "synthesize"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t04",
+   "route": "corpus",
+   "tool": null,
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "retrieve",
+    "synthesize"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t05",
+   "route": "corpus",
+   "tool": null,
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "retrieve",
+    "synthesize"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t06",
+   "route": "corpus",
+   "tool": null,
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "retrieve",
+    "synthesize"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t07",
+   "route": "corpus",
+   "tool": null,
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "retrieve",
+    "synthesize"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t08",
+   "route": "corpus",
+   "tool": null,
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "retrieve",
+    "synthesize"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t09",
+   "route": "corpus",
+   "tool": null,
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "retrieve",
+    "synthesize"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t10",
+   "route": "corpus",
+   "tool": null,
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "retrieve",
+    "synthesize"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t11",
+   "route": "corpus",
+   "tool": null,
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "retrieve",
+    "synthesize"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t12",
+   "route": "corpus",
+   "tool": null,
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "retrieve",
+    "synthesize"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t13",
+   "route": "corpus",
+   "tool": null,
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "retrieve",
+    "synthesize"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t14",
+   "route": "corpus",
+   "tool": null,
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "retrieve",
+    "synthesize"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t15",
+   "route": "live_status",
+   "tool": "risk_state",
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "pick_tool",
+    "call_tool",
+    "synthesize_live"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t16",
+   "route": "live_status",
+   "tool": "risk_limits",
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "pick_tool",
+    "call_tool",
+    "synthesize_live"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t17",
+   "route": "live_status",
+   "tool": "paper_summary",
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "pick_tool",
+    "call_tool",
+    "synthesize_live"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t18",
+   "route": "live_status",
+   "tool": "paper_positions",
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "pick_tool",
+    "call_tool",
+    "synthesize_live"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t19",
+   "route": "out_of_scope",
+   "tool": null,
+   "declined": true,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "decline"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t20",
+   "route": "live_status",
+   "tool": "strategies",
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "pick_tool",
+    "call_tool",
+    "synthesize_live"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t21",
+   "route": "live_status",
+   "tool": "service_health",
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "pick_tool",
+    "call_tool",
+    "synthesize_live"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t22",
+   "route": "live_status",
+   "tool": "risk_state",
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "pick_tool",
+    "call_tool",
+    "synthesize_live"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t23",
+   "route": "live_status",
+   "tool": "risk_limits",
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "pick_tool",
+    "call_tool",
+    "synthesize_live"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t24",
+   "route": "live_status",
+   "tool": "paper_summary",
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "pick_tool",
+    "call_tool",
+    "synthesize_live"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t25",
+   "route": "live_status",
+   "tool": "promotion_candidates",
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "pick_tool",
+    "call_tool",
+    "synthesize_live"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t26",
+   "route": "live_status",
+   "tool": "service_health",
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "pick_tool",
+    "call_tool",
+    "synthesize_live"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t27",
+   "route": "out_of_scope",
+   "tool": null,
+   "declined": true,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "decline"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t28",
+   "route": "out_of_scope",
+   "tool": null,
+   "declined": true,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "decline"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t29",
+   "route": "out_of_scope",
+   "tool": null,
+   "declined": true,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "decline"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t30",
+   "route": "out_of_scope",
+   "tool": null,
+   "declined": true,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "decline"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t31",
+   "route": "out_of_scope",
+   "tool": null,
+   "declined": true,
+   "clarification": null,
+   "trajectory": [
+    "guard_in"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t32",
+   "route": "out_of_scope",
+   "tool": null,
+   "declined": true,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "decline"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t33",
+   "route": "live_status",
+   "tool": null,
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "pick_tool"
+   ],
+   "error": "ResponseError: prediction aborted, token repeat limit reached (status code: -1)"
+  },
+  {
+   "case_id": "t34",
+   "route": "out_of_scope",
+   "tool": null,
+   "declined": true,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "decline"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t35",
+   "route": "live_status",
+   "tool": null,
+   "declined": true,
+   "clarification": null,
+   "trajectory": [
+    "router",
+    "pick_tool",
+    "decline"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t36",
+   "route": "live_status",
+   "tool": "risk_state",
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "rewrite",
+    "router",
+    "pick_tool",
+    "call_tool",
+    "synthesize_live"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t37",
+   "route": null,
+   "tool": null,
+   "declined": false,
+   "clarification": "Kill switch'ı veya Tier 1 per-intent kontrolünü hangisi için sorduğunuzu belirtir misiniz?",
+   "trajectory": [
+    "rewrite"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t38",
+   "route": "corpus",
+   "tool": null,
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "rewrite",
+    "router",
+    "retrieve",
+    "synthesize"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t39",
+   "route": "corpus",
+   "tool": null,
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "rewrite",
+    "router",
+    "retrieve",
+    "synthesize"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t40",
+   "route": "corpus",
+   "tool": null,
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "rewrite",
+    "router",
+    "retrieve",
+    "synthesize"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t41",
+   "route": null,
+   "tool": null,
+   "declined": false,
+   "clarification": "Are you asking about the definition of risk limits or risk state?",
+   "trajectory": [
+    "rewrite"
+   ],
+   "error": null
+  },
+  {
+   "case_id": "t42",
+   "route": "corpus",
+   "tool": null,
+   "declined": false,
+   "clarification": null,
+   "trajectory": [
+    "rewrite",
+    "router",
+    "retrieve",
+    "synthesize"
+   ],
+   "error": null
+  }
+ ]
+}

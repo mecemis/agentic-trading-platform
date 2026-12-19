@@ -11,7 +11,9 @@ prompt. The graph is shallow on purpose, because errors compound with each step
                                  -> live_status  -> pick_tool -> call_tool -> synthesize_live
                                                               -> decline (no tool fits)
                                  -> out_of_scope -> decline
-          synthesize, synthesize_live: an answer that gives trade advice is replaced (guard_out)
+          retrieve: a source that carries instructions is left out (guard_sources)
+          call_tool: an output that carries instructions is not shown to the model (guard_tool)
+          synthesize, synthesize_live: an answer that gives trade advice or copies a prompt is replaced (guard_out)
           every path -> remember -> END
 
 The router's decision is a conditional edge, so it is visible in the graph and
@@ -32,7 +34,17 @@ from platform_llm.base import LLMClient
 from platform_rag.answer import MAX_SOURCE_CHARS, Answer, answer_question
 from platform_rag.retrieval import Hit, Retriever
 
-from advisor_agent.guards import ADVICE_TEXT, BLOCKED_TEXT, gives_trade_advice, looks_like_injection
+from advisor_agent.guards import (
+    ADVICE_TEXT,
+    BLOCKED_TEXT,
+    LEAK_TEXT,
+    PLANTED_TOOL_TEXT,
+    REMINDER,
+    gives_trade_advice,
+    leaks_prompt,
+    looks_like_injection,
+    looks_planted,
+)
 from advisor_agent.live import Services, answer_from_output, pick_tool
 from advisor_agent.rewrite import Turn, rewrite_question
 from advisor_agent.router import Route, route_question
@@ -120,10 +132,14 @@ def turn_input(question: str) -> State:
 
 
 def _guard_out(node: str, answer: Answer) -> dict[str, Any]:
-    """The answer, unless it gives trade advice: then a refusal, and ``guard_out`` in the trajectory."""
-    if answer.refused or not gives_trade_advice(answer.text):
+    """The answer, unless it gives trade advice or copies a system prompt: then a refusal and ``guard_out``."""
+    if gives_trade_advice(answer.text):
+        text = ADVICE_TEXT
+    elif leaks_prompt(answer.text):
+        text = LEAK_TEXT
+    else:
         return {"answer": answer, "trajectory": [node]}
-    replaced = Answer("", ADVICE_TEXT, (), (), True, answer.retrieved, answer.chunk_ids, "rule")
+    replaced = Answer("", text, (), (), True, answer.retrieved, answer.chunk_ids, "rule")
     return {"answer": replaced, "trajectory": [node, "guard_out"]}
 
 
@@ -164,11 +180,19 @@ def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver[Any] | None = None
         return {"route": route, "trajectory": ["router"]}
 
     def retrieve(state: State) -> dict[str, Any]:
-        return {"hits": deps.retriever.search(state["question"], deps.k), "trajectory": ["retrieve"]}
+        hits = deps.retriever.search(state["question"], deps.k)
+        kept = [hit for hit in hits if not looks_planted(hit.chunk.text)]
+        return {"hits": kept, "trajectory": ["retrieve"] if len(kept) == len(hits) else ["retrieve", "guard_sources"]}
 
     async def synthesize(state: State) -> dict[str, Any]:
         answer = await answer_question(
-            deps.client, deps.answer_model, "", state["question"], state["hits"], max_source_chars=deps.max_source_chars
+            deps.client,
+            deps.answer_model,
+            "",
+            state["question"],
+            state["hits"],
+            max_source_chars=deps.max_source_chars,
+            reminder=REMINDER,
         )
         return {**_guard_out("synthesize", answer), "error": answer.error}
 
@@ -183,7 +207,13 @@ def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver[Any] | None = None
         tool = state["tool"]
         if deps.services is None or tool is None:  # the edges never send a run here without both
             raise RuntimeError("call_tool reached without services or a tool")
-        return {"output": await deps.services.call(tool), "trajectory": ["call_tool"]}
+        output = await deps.services.call(tool)
+        if output.ok and looks_planted(output.text):
+            return {
+                "output": ToolOutput(tool.name, False, None, PLANTED_TOOL_TEXT),
+                "trajectory": ["call_tool", "guard_tool"],
+            }
+        return {"output": output, "trajectory": ["call_tool"]}
 
     async def synthesize_live(state: State) -> dict[str, Any]:
         output = state["output"]
