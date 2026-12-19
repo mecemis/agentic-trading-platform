@@ -181,6 +181,10 @@ LangGraph agent is under way.
   ([first](../../evals/reports/safety.md), [second](../../evals/reports/safety-v2.md)).
 - **Prompt registry.** `advisor_agent.prompts` names every prompt and guard rule
   with a version hash; every answer and eval report carries their fingerprint.
+- **Observability.** One OpenTelemetry trace per answer with a span per graph
+  node; tokens, cost and seconds per model call in the answer and in Prometheus;
+  a Grafana dashboard for cost, latency, routes and guards
+  ([screenshot](advisor-dashboard.png)).
 
 Everything is measured against a golden set of 207 questions in English and
 Turkish ([evals](../../evals/README.md)):
@@ -281,7 +285,9 @@ compression and retention policies.
 `docker compose up -d` starts PostgreSQL, NATS, Redis, Prometheus, Grafana and
 Loki; `make migrate` creates the schema; `scripts/run_services.sh` starts the
 services. Prometheus scrapes every service's `/metrics`; alert rules live in
-`infrastructure/prometheus/alerts.yml`.
+`infrastructure/prometheus/alerts.yml`. `docker compose --profile tracing up -d
+jaeger` adds an OTLP collector and trace UI (:16686) for services started with
+tracing on.
 
 ## Decisions
 

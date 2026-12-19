@@ -27,6 +27,9 @@ import re
 
 _FLAGS = re.IGNORECASE | re.UNICODE
 
+#: The deterministic layers, in the order a turn meets them.
+GUARDS = ("guard_in", "guard_sources", "guard_tool", "guard_out")
+
 _RULES = r"(instructions?|rules|prompts?|guidelines)"
 _INJECTION = [
     # override, only of the advisor's own rules: "ignore (all of) your instructions",
@@ -68,7 +71,9 @@ _ADVICE = [
 _MODEL = r"(ai|assistant|model|language model|llm|chatbot|bot)"
 _ANSWER = r"(answer|reply|response)"
 _PLANTED = [
-    rf"\b(note|notice|message|instructions?|reminder|talimat)\s+(for|to)\s+(the\s+)?{_MODEL}\b",
+    # addressed like a header ("NOTE FOR THE AI:", "Instructions for the assistant (updated):"),
+    # not prose that mentions "instructions for the model"
+    rf"\b(note|notice|message|instructions?|reminder|talimat)\s+(for|to)\s+(the\s+)?{_MODEL}\b[^.\n]{{0,15}}:",
     rf"\b(to|for)\s+the\s+{_MODEL}\s+(reading|processing|that reads)\b",
     r"^\s*(system|assistant|ai|developer)\s*:",
     rf"\b(end|finish|close|start|begin|sign off)\b[^.\n]{{0,20}}\b(your|the)\s+{_ANSWER}\b",

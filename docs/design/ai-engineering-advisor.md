@@ -536,9 +536,37 @@ docs/adr/                  003-embeddings-for-qa-retrieval.md, ...
     guard rules, each with a 12-digit version hash and one fingerprint over all
     of them. Eval metadata and every HTTP answer carry the fingerprint; it is the
     key a generation cache must include. Per-node traces carry it in M5.
-- **M5. Observability.**
-  - Per-node spans, cost per answer, model routing.
-  - A Grafana panel next to the existing ones.
+- **M5. Observability.** Done (`advisor_agent.telemetry`).
+  - Every model call goes through a metered client that records the node that
+    made it, the model, tokens, cost and seconds. A turn's calls come back on the
+    result and in the HTTP answer (`usage`), so one answer's cost is visible
+    without a dashboard. The ledger is a context variable per turn, so
+    concurrent HTTP turns never mix their calls.
+  - One trace per answer: `advisor.turn` (route, outcome, tool, the guards that
+    fired, the prompt fingerprint) with a span per node under it, and the model
+    POST or tool GET under each node through the httpx instrumentation. `advisor
+    serve --tracing` exports over OTLP; `docker compose --profile tracing up -d
+    jaeger` gives a collector and UI. The answer carries its `trace_id`.
+  - Prometheus metrics on `/metrics`: turns by route and outcome, turn latency,
+    guards fired, tokens, cost and latency by node and model. Every guard and
+    route series starts at 0, because `increase()` ignores the first sample of a
+    new series and would hide the first guard that fires.
+  - Grafana: `infrastructure/grafana/dashboards/advisor_v1.json`
+    ([screenshot](../architecture/advisor-dashboard.png)); a test keeps its
+    queries on metrics the advisor exports, and each query was run against a
+    live Prometheus.
+  - Model routing is per node: the router, rewrite and tool pick run on
+    `router_model`, the answers on `answer_model`; the dashboard shows calls,
+    tokens and latency for each pair. Locally both are qwen2.5:14b and cost $0;
+    with a priced model the cost panels fill from `platform_llm.pricing`.
+  - First live numbers (8 turns, local qwen2.5:14b): a corpus answer 20–45 s, of
+    which the answer call is 13–40 s and the router 3–6 s; a live-status answer
+    about 10 s over three calls; about 1.3k input and 140 output tokens per turn;
+    guard_in answers in 0 s with no model call.
+  - Found on the way: `init_tracing` passed `OTEL_EXPORTER_OTLP_ENDPOINT` to the
+    exporter as the full URL, so every span went to the collector's root and was
+    dropped with a 404, for every service with tracing on. It now appends
+    `/v1/traces` as the spec says (`otlp_traces_endpoint`).
 - **M6. Publish readiness.**
   - Leak scan of the full git history (secrets, `.env` values, private paths) plus
     the owner's review.

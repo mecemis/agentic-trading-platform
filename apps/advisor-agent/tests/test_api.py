@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import timedelta
 
 import httpx
@@ -105,3 +106,52 @@ async def test_every_answer_carries_the_prompt_fingerprint() -> None:
         body = (await client.post("/api/v1/advisor/ask", json={"question": "Q?"}, headers=_token("owner"))).json()
 
     assert body["prompts"] == fingerprint()
+
+
+async def test_an_answer_reports_what_it_cost() -> None:
+    from advisor_agent.telemetry import Call, Usage
+
+    class Metered(RecordingAdvisor):
+        async def ask(self, thread_id: str, question: str) -> AdvisorResult:
+            result = await super().ask(thread_id, question)
+            usage = Usage(
+                (Call("router", "qwen", 120, 8, 0.0, 0.4), Call("synthesize", "qwen", 900, 60, 0.0, 2.1)), 2.6
+            )
+            return replace(result, usage=usage, trace_id="ab" * 16)
+
+    async with _client(Metered()) as client:
+        body = (await client.post("/api/v1/advisor/ask", json={"question": "Q?"}, headers=_token("owner"))).json()
+
+    assert body["usage"] == {
+        "input_tokens": 1020,
+        "output_tokens": 68,
+        "cost_usd": 0.0,
+        "seconds": 2.6,
+        "calls": [
+            {
+                "node": "router",
+                "model": "qwen",
+                "input_tokens": 120,
+                "output_tokens": 8,
+                "cost_usd": 0.0,
+                "seconds": 0.4,
+            },
+            {
+                "node": "synthesize",
+                "model": "qwen",
+                "input_tokens": 900,
+                "output_tokens": 60,
+                "cost_usd": 0.0,
+                "seconds": 2.1,
+            },
+        ],
+    }
+    assert body["trace_id"] == "ab" * 16
+
+
+async def test_metrics_are_served_for_prometheus() -> None:
+    async with _client(RecordingAdvisor()) as client:
+        response = await client.get("/metrics")
+
+    assert response.status_code == 200
+    assert "advisor_llm_tokens_total" in response.text or "advisor_turns" in response.text

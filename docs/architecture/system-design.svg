@@ -158,7 +158,7 @@
     <rect x="1165" y="255" width="190" height="70" rx="8"/>
     <text class="title" x="1260.0" y="276">apps/advisor-agent</text>
     <text class="sub" x="1260.0" y="293">StateGraph · chat CLI · HTTP :8021</text>
-    <text class="sub" x="1260.0" y="307">guards · GET-only tools (viewer token)</text>
+    <text class="sub" x="1260.0" y="307">guards · GET-only tools · spans, metrics</text>
   </g>
   <g class="box built">
     <rect x="950" y="345" width="195" height="82" rx="8"/>
@@ -174,11 +174,11 @@
     <text class="sub" x="1260.0" y="397">ablation · rag-gate in CI</text>
     <text class="sub" x="1260.0" y="411">judge · trajectory · injection suite</text>
   </g>
-  <g class="box planned">
+  <g class="box built">
     <rect x="950" y="450" width="405" height="70" rx="8"/>
-    <text class="title" x="1152.5" y="471">guardrails · prompt registry · traces</text>
-    <text class="sub" x="1152.5" y="488">M4: citations, violation + false-refusal rates, writes refused (403)</text>
-    <text class="sub" x="1152.5" y="502">M5: one trace per answer, span and cost per node</text>
+    <text class="title" x="1152.5" y="471">guards · prompt registry · telemetry</text>
+    <text class="sub" x="1152.5" y="488">M4: four guards, injection suite, writes refused (403), prompt hashes</text>
+    <text class="sub" x="1152.5" y="502">M5: one trace per answer, a span, tokens and cost per node</text>
   </g>
   <path class="edge sync" d="M925,290 L947,290" marker-end="url(#arrow-sync)"/>
   <path class="edge sync" d="M1047,325 L1047,342" marker-end="url(#arrow-sync)"/>
@@ -222,8 +222,8 @@
   <g class="box store">
     <rect x="1165" y="640" width="190" height="60" rx="8"/>
     <text class="title" x="1260.0" y="661">Observability</text>
-    <text class="sub" x="1260.0" y="678">Prometheus · Grafana · Loki</text>
-    <text class="sub" x="1260.0" y="692">OpenTelemetry traces</text>
+    <text class="sub" x="1260.0" y="678">Prometheus · Grafana · Loki · Jaeger</text>
+    <text class="sub" x="1260.0" y="692">OTLP traces · advisor dashboard</text>
   </g>
   <path class="edge sync" d="M200,670 L227,670" marker-end="url(#arrow-sync)"/>
   <path class="edge event" d="M440,670 L472,670" marker-end="url(#arrow-event)"/>
@@ -233,13 +233,15 @@
   <path class="edge event" d="M690,300 L663,300" marker-end="url(#arrow-event)"/>
   <text class="edge-label" x="1050" y="206">NATS events → audit, notifications</text>
   <text class="edge-label" x="690" y="590">events</text>
+  <path class="edge advisory" d="M1355,300 C1378,300 1378,600 1345,637" marker-end="url(#arrow-advisory)"/>
+  <text class="edge-label" x="1386" y="470" transform="rotate(90 1386 470)">spans · metrics</text>
   <path class="edge advisory" d="M950,415 L937,415 L937,580 C937,600 845,600 845,637" marker-end="url(#arrow-advisory)"/>
   <text class="edge-label" x="1010" y="592">rag index (migration 0003)</text>
   <g class="legend-group">
     <path class="edge sync" d="M30,765 L80,765" marker-end="url(#arrow-sync)"/><text class="legend" x="90" y="769">synchronous HTTP</text>
     <path class="edge event" d="M230,765 L280,765" marker-end="url(#arrow-event)"/><text class="legend" x="290" y="769">NATS event</text>
     <path class="edge advisory" d="M400,765 L450,765" marker-end="url(#arrow-advisory)"/><text class="legend" x="460" y="769">advisory / read-only</text>
-    <rect x="620" y="754" width="34" height="22" rx="5" fill="#fff" stroke="#2563eb" stroke-width="2"/><text class="legend" x="662" y="769">built for the advisor (M0–M3)</text>
+    <rect x="620" y="754" width="34" height="22" rx="5" fill="#fff" stroke="#2563eb" stroke-width="2"/><text class="legend" x="662" y="769">built for the advisor (M0–M5)</text>
     <rect x="870" y="754" width="34" height="22" rx="5" fill="#f8fafc" stroke="#64748b" stroke-dasharray="6 4"/><text class="legend" x="912" y="769">planned</text>
     <rect x="990" y="754" width="34" height="22" rx="5" fill="#fff" stroke="#be123c" stroke-width="2"/><text class="legend" x="1032" y="769">fail-closed safety gate</text>
   </g>

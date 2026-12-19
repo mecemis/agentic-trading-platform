@@ -21,7 +21,8 @@ from platform_rag.chunking import Chunk
 from platform_rag.documents import SourceKind
 from platform_rag.retrieval import Hit
 
-from advisor_agent.graph import HISTORY_TURNS, MAX_STEPS, AdvisorResult, Deps, build_graph, result_from, turn_input
+from advisor_agent.graph import HISTORY_TURNS, MAX_STEPS, AdvisorResult, Deps, build_graph, finish_turn, turn_input
+from advisor_agent.telemetry import run_turn
 from advisor_agent.tools import Tool, ToolOutput
 
 __all__ = ["HISTORY_TURNS", "Advisor", "Conversation", "checkpoint_serde"]
@@ -42,6 +43,7 @@ def checkpoint_serde() -> JsonPlusSerializer:
 
 class Advisor:
     def __init__(self, deps: Deps, checkpointer: Any | None = None) -> None:
+        self._tracer = deps.tracer
         self._graph = build_graph(deps, checkpointer or InMemorySaver(serde=checkpoint_serde()))
 
     async def ask(self, thread_id: str, question: str) -> AdvisorResult:
@@ -52,5 +54,10 @@ class Advisor:
         return await self._run(Command(resume=text), thread_id)
 
     async def _run(self, payload: Any, thread_id: str) -> AdvisorResult:
+        from advisor_agent.prompts import fingerprint
+
         config = {"configurable": {"thread_id": thread_id}, "recursion_limit": MAX_STEPS}
-        return result_from(await self._graph.ainvoke(payload, config=config))
+        result: AdvisorResult = await run_turn(
+            self._tracer, fingerprint(), lambda: self._graph.ainvoke(payload, config=config), finish_turn
+        )
+        return result

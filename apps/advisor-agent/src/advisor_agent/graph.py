@@ -24,12 +24,13 @@ trajectory.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from typing import Annotated, Any, Literal, TypedDict
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
+from opentelemetry.trace import Tracer
 from platform_llm.base import LLMClient
 from platform_rag.answer import MAX_SOURCE_CHARS, Answer, answer_question
 from platform_rag.retrieval import Hit, Retriever
@@ -48,7 +49,9 @@ from advisor_agent.guards import (
 from advisor_agent.live import Services, answer_from_output, pick_tool
 from advisor_agent.rewrite import Turn, rewrite_question
 from advisor_agent.router import Route, route_question
+from advisor_agent.telemetry import MeteredClient, Usage, run_turn, traced_node
 from advisor_agent.tools import Tool, ToolOutput
+from platform_observability.tracing import get_tracer
 
 #: A hard ceiling on node executions per run. The longest turn is rewrite,
 #: clarify, rewrite, router, pick_tool, call_tool, synthesize_live, remember.
@@ -76,6 +79,8 @@ class Deps:
     max_source_chars: int = MAX_SOURCE_CHARS
     #: Read-only access to the running services; ``None`` when no token is configured.
     services: Services | None = None
+    #: Spans go here; the default is the global tracer (a no-op until ``init_tracing``).
+    tracer: Tracer = field(default_factory=lambda: get_tracer("advisor_agent"))
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,6 +94,10 @@ class AdvisorResult:
     clarification: str | None = None
     #: The read-only tool a live-status turn called, if any.
     tool: str | None = None
+    #: Every model call of the turn (node, model, tokens, cost, seconds).
+    usage: Usage | None = None
+    #: The turn's OpenTelemetry trace id, when tracing is on.
+    trace_id: str | None = None
 
 
 def _trajectory(old: list[str], new: list[str]) -> list[str]:
@@ -148,6 +157,9 @@ def _failed(node: str, exc: Exception) -> dict[str, Any]:
 
 
 def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver[Any] | None = None) -> Any:  # noqa: C901 - one closure per node
+    if not isinstance(deps.client, MeteredClient):
+        deps = replace(deps, client=MeteredClient(deps.client))
+
     async def rewrite(state: State) -> dict[str, Any]:
         try:
             result = await rewrite_question(
@@ -278,7 +290,7 @@ def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver[Any] | None = None
         ("decline", decline),
         ("remember", remember),
     ):
-        graph.add_node(name, node)
+        graph.add_node(name, traced_node(name, node, deps.tracer))
     graph.add_conditional_edges(START, after_start)
     graph.add_conditional_edges("rewrite", after_rewrite)
     graph.add_edge("clarify", "rewrite")
@@ -305,7 +317,19 @@ def result_from(state: dict[str, Any]) -> AdvisorResult:
     )
 
 
+def finish_turn(state: dict[str, Any], usage: Usage, trace_id: str | None) -> AdvisorResult:
+    return replace(result_from(state), usage=usage, trace_id=trace_id)
+
+
 async def ask(deps: Deps, question: str) -> AdvisorResult:
     """One question, no conversation."""
-    state = await build_graph(deps).ainvoke(turn_input(question), config={"recursion_limit": MAX_STEPS})
-    return result_from(state)
+    from advisor_agent.prompts import fingerprint
+
+    graph = build_graph(deps)
+    result: AdvisorResult = await run_turn(
+        deps.tracer,
+        fingerprint(),
+        lambda: graph.ainvoke(turn_input(question), config={"recursion_limit": MAX_STEPS}),
+        finish_turn,
+    )
+    return result

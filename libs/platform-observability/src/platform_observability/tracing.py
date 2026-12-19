@@ -128,9 +128,7 @@ def init_tracing(
     )
     provider = TracerProvider(resource=resource)
 
-    # OTLP exporter — default endpoint is localhost:4318 (the OTLP/HTTP
-    # collector default). Production deployments override via env var.
-    endpoint = otlp_endpoint or os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT") or "http://localhost:4318/v1/traces"
+    endpoint = otlp_traces_endpoint(otlp_endpoint)
     try:
         from opentelemetry.exporter.otlp.proto.http.trace_exporter import (
             OTLPSpanExporter,
@@ -183,6 +181,22 @@ def init_tracing(
         fastapi_instrumented=app is not None,
         httpx_instrumented=instrument_httpx,
     )
+
+
+def otlp_traces_endpoint(override: str | None = None) -> str:
+    """The OTLP/HTTP URL spans are posted to, as the OpenTelemetry spec resolves it.
+
+    ``OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`` and an explicit override are used as
+    given. ``OTEL_EXPORTER_OTLP_ENDPOINT`` is a base URL that ``/v1/traces`` is
+    appended to; passing it unchanged posts to the collector's root, which
+    answers 404 and every span is dropped. The default is localhost:4318.
+    """
+    if override:
+        return override
+    if traces := os.environ.get("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"):
+        return traces
+    base = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT") or "http://localhost:4318"
+    return base.rstrip("/") + "/v1/traces"
 
 
 def get_tracer(name: str = "platform_observability") -> trace.Tracer:

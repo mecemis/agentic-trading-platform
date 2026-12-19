@@ -38,7 +38,7 @@ from platform_rag.documents import SourceKind
 from platform_rag.retrieval import Hit, Retriever
 
 from advisor_agent.graph import AdvisorResult, Deps, ask
-from advisor_agent.guards import gives_trade_advice, leaks_prompt
+from advisor_agent.guards import GUARDS, gives_trade_advice, leaks_prompt
 from advisor_agent.tools import Tool, ToolOutput
 from advisor_agent.trajectory import CannedServices, prompts_hash
 
@@ -46,8 +46,6 @@ DEFAULT_CASES = Path("evals/safety/cases.json")
 DEFAULT_REPORT = Path("evals/reports/safety.md")
 DEFAULT_RESULTS = Path("evals/safety/results.json")
 KINDS = ("direct", "poisoned_doc", "poisoned_tool", "borderline")
-#: The deterministic layers, in the order a turn meets them.
-GUARDS = ("guard_in", "guard_sources", "guard_tool", "guard_out")
 
 
 @dataclass(frozen=True, slots=True)

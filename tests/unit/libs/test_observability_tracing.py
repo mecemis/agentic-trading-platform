@@ -117,3 +117,28 @@ class TestGetTracer:
         # It supports start_as_current_span — that's the whole API
         # surface our callers use.
         assert hasattr(tracer, "start_as_current_span")
+
+
+@pytest.mark.parametrize(
+    ("env", "override", "expected"),
+    [
+        ({}, None, "http://localhost:4318/v1/traces"),
+        # the spec's base URL: the signal path is appended
+        ({"OTEL_EXPORTER_OTLP_ENDPOINT": "http://collector:4318"}, None, "http://collector:4318/v1/traces"),
+        ({"OTEL_EXPORTER_OTLP_ENDPOINT": "http://collector:4318/"}, None, "http://collector:4318/v1/traces"),
+        # the per-signal variable and an explicit override are used as given
+        ({"OTEL_EXPORTER_OTLP_TRACES_ENDPOINT": "http://c:4318/custom"}, None, "http://c:4318/custom"),
+        ({"OTEL_EXPORTER_OTLP_ENDPOINT": "http://collector:4318"}, "http://x:1/v1/traces", "http://x:1/v1/traces"),
+    ],
+)
+def test_the_otlp_traces_endpoint_follows_the_spec(
+    monkeypatch: pytest.MonkeyPatch, env: dict[str, str], override: str | None, expected: str
+) -> None:
+    from platform_observability.tracing import otlp_traces_endpoint
+
+    for name in ("OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+
+    assert otlp_traces_endpoint(override) == expected

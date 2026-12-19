@@ -83,6 +83,10 @@ scrape_configs:
     static_configs:
       - targets: ["host.docker.internal:8020"]
 
+  - job_name: "advisor-agent"
+    static_configs:
+      - targets: ["host.docker.internal:8021"]
+
   - job_name: "narrative-svc"
     static_configs:
       - targets: ["host.docker.internal:8080"]

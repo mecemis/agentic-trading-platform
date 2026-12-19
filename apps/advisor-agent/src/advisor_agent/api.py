@@ -13,6 +13,7 @@ costly, so the rate limit is tight.
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI
@@ -22,6 +23,7 @@ from pydantic import BaseModel, Field
 from advisor_agent.conversation import Conversation
 from advisor_agent.graph import AdvisorResult
 from advisor_agent.prompts import fingerprint
+from advisor_agent.telemetry import Usage
 from platform_observability.app_scaffold import apply_standard_hardening
 
 MAX_QUESTION_CHARS = 2000
@@ -40,6 +42,23 @@ class ReplyRequest(BaseModel):
     text: str = Field(min_length=1, max_length=MAX_QUESTION_CHARS)
 
 
+class CallInfo(BaseModel):
+    node: str
+    model: str
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float
+    seconds: float
+
+
+class UsageInfo(BaseModel):
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float
+    seconds: float
+    calls: list[CallInfo]
+
+
 class AdvisorResponse(BaseModel):
     thread_id: str
     answer: str | None
@@ -52,6 +71,10 @@ class AdvisorResponse(BaseModel):
     error: str | None
     #: The prompt registry's fingerprint: which instructions produced this answer.
     prompts: str
+    #: Every model call of the turn, with tokens, cost and seconds.
+    usage: UsageInfo | None = None
+    #: The OpenTelemetry trace of the turn, when tracing is on.
+    trace_id: str | None = None
 
 
 def _response(thread_id: str, result: AdvisorResult) -> AdvisorResponse:
@@ -67,6 +90,20 @@ def _response(thread_id: str, result: AdvisorResult) -> AdvisorResponse:
         clarification=result.clarification,
         error=result.error,
         prompts=fingerprint(),
+        usage=_usage(result.usage),
+        trace_id=result.trace_id,
+    )
+
+
+def _usage(usage: Usage | None) -> UsageInfo | None:
+    if usage is None:
+        return None
+    return UsageInfo(
+        input_tokens=usage.input_tokens,
+        output_tokens=usage.output_tokens,
+        cost_usd=usage.cost_usd,
+        seconds=usage.seconds,
+        calls=[CallInfo(**asdict(call)) for call in usage.calls],
     )
 
 
@@ -74,7 +111,8 @@ def _thread_key(principal: AuthenticatedPrincipal, thread_id: str) -> str:
     return f"{principal.subject}:{thread_id}"
 
 
-def build_app(advisor: Conversation, *, jwt_settings: JWTSettings) -> FastAPI:
+def build_app(advisor: Conversation, *, jwt_settings: JWTSettings, tracing: bool = False) -> FastAPI:
+    """``tracing`` exports spans over OTLP (``OTEL_EXPORTER_OTLP_ENDPOINT``, default localhost:4318)."""
     app = FastAPI(title="advisor-agent", version="0.1.0")
     apply_standard_hardening(
         app,
@@ -82,6 +120,7 @@ def build_app(advisor: Conversation, *, jwt_settings: JWTSettings) -> FastAPI:
         version="0.1.0",
         rate_limit_requests=RATE_LIMIT_REQUESTS,
         rate_limit_window_seconds=RATE_LIMIT_WINDOW_S,
+        enable_tracing=tracing,
     )
     reader = Depends(require_scopes(Permission.READ_DASHBOARD, settings=jwt_settings))
 

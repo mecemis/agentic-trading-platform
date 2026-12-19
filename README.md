@@ -73,9 +73,10 @@ uv run advisor chat     # follow-ups and clarifying questions; an empty line end
 | M0 Foundations: shared LLM client, pgvector | done |
 | M1 Retrieval: snapshot corpus, chunking, BM25 + dense + RRF, pgvector index | done |
 | M2 Eval: 207-question golden set, CI gate, baseline answers, LLM judge | done; judge calibration against hand labels pending |
-| M3 Agent: LangGraph advisor with read-only tools | done: router, retrieval, GET-only tools on a viewer token, multi-turn chat, HTTP endpoint; trajectory eval 37/42 |
+| M3 Agent: LangGraph advisor with read-only tools | done: router, retrieval, GET-only tools on a viewer token, multi-turn chat, HTTP endpoint; trajectory eval 38/42 |
 | M4 Safety: 403 proof, guards, injection suite | done: 403 proof in CI, four deterministic guards, two injection runs, prompt registry |
-| M5–M6 Observability, publish readiness | planned |
+| M5 Observability | done: a trace per answer with a span per node, tokens and cost per call, Prometheus metrics, Grafana dashboard |
+| M6 Publish readiness | planned |
 
 First numbers, at corpus snapshot `4d9108c`:
 

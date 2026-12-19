@@ -78,6 +78,18 @@ services:
       - "${LOKI_PORT:-3100}:3100"
     restart: unless-stopped
 
+  # Trace UI and OTLP collector for spans (advisor serve --tracing). Optional:
+  # docker compose --profile tracing up -d jaeger
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    profiles: ["tracing"]
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "${JAEGER_UI_PORT:-16686}:16686"
+      - "${OTLP_HTTP_PORT:-4318}:4318"
+    restart: unless-stopped
+
 volumes:
   nats-data:
   postgres-data:

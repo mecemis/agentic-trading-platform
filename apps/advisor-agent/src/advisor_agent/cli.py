@@ -110,6 +110,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     serve_parser = sub.add_parser("serve", help="the HTTP endpoint (needs SECURITY_JWT_* to verify callers)")
     serve_parser.add_argument("--host", default="127.0.0.1")
     serve_parser.add_argument("--port", type=int, default=int(os.environ.get("ADVISOR_PORT", DEFAULT_PORT)))
+    serve_parser.add_argument("--tracing", action="store_true", help="export OpenTelemetry spans over OTLP")
     for command in (ask_parser, chat_parser, serve_parser):
         add_model_arguments(command)
     mint = sub.add_parser("mint-token", help="print a viewer token for ADVISOR_SERVICE_TOKEN (needs SECURITY_JWT_*)")
@@ -126,7 +127,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         from advisor_agent.api import build_app
 
-        uvicorn.run(build_app(Advisor(deps), jwt_settings=JWTSettings()), host=args.host, port=args.port)
+        app = build_app(Advisor(deps), jwt_settings=JWTSettings(), tracing=args.tracing)
+        uvicorn.run(app, host=args.host, port=args.port)
         return 0
     if args.command == "chat":
         asyncio.run(chat(Advisor(deps), read=_read_line, write=sys.stdout.write))
