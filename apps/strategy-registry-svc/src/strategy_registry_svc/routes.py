@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Query
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from platform_security import AuthenticatedPrincipal, JWTSettings, Permission, require_scopes
 from sqlalchemy import select
 
 from platform_config import get_session
@@ -26,21 +29,8 @@ from strategy_registry_svc.service import (
 
 logger = get_logger(__name__)
 
+#: Reads, unauthenticated (private network). Writes are in ``build_write_router``.
 router = APIRouter(prefix="/api/v1/strategies", tags=["strategies"])
-
-
-@router.post("/", response_model=StrategyResponse, status_code=201)
-async def create_strategy(body: StrategyCreate) -> StrategyResponse:
-    """Create a new strategy definition."""
-    async with get_session() as session:
-        svc = StrategyRegistryService(session)
-        try:
-            strategy = await svc.create_strategy(body)
-        except StrategyAlreadyExistsError as exc:
-            raise HTTPException(status_code=409, detail=str(exc)) from exc
-        except BucketCapExceededError as exc:
-            raise HTTPException(status_code=422, detail=str(exc)) from exc
-        return StrategyResponse.model_validate(strategy)
 
 
 @router.get("/", response_model=StrategyListResponse)
@@ -90,53 +80,6 @@ async def get_strategy(strategy_id: str) -> StrategyResponse:
         svc = StrategyRegistryService(session)
         try:
             strategy = await svc.get_strategy(strategy_id)
-        except StrategyNotFoundError as exc:
-            raise HTTPException(status_code=404, detail=str(exc)) from exc
-        return StrategyResponse.model_validate(strategy)
-
-
-@router.patch("/{strategy_id}", response_model=StrategyResponse)
-async def update_strategy(strategy_id: str, body: StrategyUpdate) -> StrategyResponse:
-    """Partially update a strategy definition."""
-    async with get_session() as session:
-        svc = StrategyRegistryService(session)
-        try:
-            strategy = await svc.update_strategy(strategy_id, body)
-        except StrategyNotFoundError as exc:
-            raise HTTPException(status_code=404, detail=str(exc)) from exc
-        except BucketCapExceededError as exc:
-            raise HTTPException(status_code=422, detail=str(exc)) from exc
-        return StrategyResponse.model_validate(strategy)
-
-
-@router.post("/{strategy_id}/promote", response_model=PromotionResponse, status_code=201)
-async def promote_strategy(strategy_id: str, body: PromoteRequest) -> PromotionResponse:
-    """Promote a strategy to the next lifecycle stage."""
-    async with get_session() as session:
-        svc = StrategyRegistryService(session)
-        try:
-            record = await svc.promote_strategy(
-                strategy_id,
-                body.target_stage,
-                body.promoted_by,
-                gate_checks=body.gate_checks,
-                evaluation_summary=body.evaluation_summary,
-                notes=body.notes,
-            )
-        except StrategyNotFoundError as exc:
-            raise HTTPException(status_code=404, detail=str(exc)) from exc
-        except InvalidStageTransitionError as exc:
-            raise HTTPException(status_code=422, detail=str(exc)) from exc
-        return PromotionResponse.model_validate(record)
-
-
-@router.post("/{strategy_id}/retire", response_model=StrategyResponse)
-async def retire_strategy(strategy_id: str) -> StrategyResponse:
-    """Retire a strategy, removing it from active trading."""
-    async with get_session() as session:
-        svc = StrategyRegistryService(session)
-        try:
-            strategy = await svc.retire_strategy(strategy_id)
         except StrategyNotFoundError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         return StrategyResponse.model_validate(strategy)
@@ -199,3 +142,96 @@ async def get_family_defaults(family: str) -> dict:
             "time_stop_bars": row.time_stop_bars,
             "notes": row.notes,
         }
+
+
+def build_write_router(*, jwt_settings: JWTSettings, auth_required: bool = True) -> APIRouter:
+    """The routes that change strategies, each behind its scope.
+
+    * create, update — PROPOSE_STRATEGY (analyst and up)
+    * promote        — PROMOTE_STRATEGY (operator, and the gateway for the dashboard)
+    * retire         — RETIRE_STRATEGY (operator, and the gateway for the dashboard)
+
+    Reads stay on the module-level ``router`` without auth, as before: the
+    service is reached on the private network only, and other services read it.
+    """
+    router = APIRouter(prefix="/api/v1/strategies", tags=["strategies"])
+
+    def _scope(perm: Permission) -> Any:
+        if not auth_required:
+
+            async def _noop() -> None:
+                return None
+
+            return Depends(_noop)
+        return Depends(require_scopes(perm, settings=jwt_settings))
+
+    propose_guard = _scope(Permission.PROPOSE_STRATEGY)
+    promote_guard = _scope(Permission.PROMOTE_STRATEGY)
+    retire_guard = _scope(Permission.RETIRE_STRATEGY)
+
+    @router.post("/", response_model=StrategyResponse, status_code=201)
+    async def create_strategy(
+        body: StrategyCreate, _principal: AuthenticatedPrincipal | None = propose_guard
+    ) -> StrategyResponse:
+        """Create a new strategy definition."""
+        async with get_session() as session:
+            svc = StrategyRegistryService(session)
+            try:
+                strategy = await svc.create_strategy(body)
+            except StrategyAlreadyExistsError as exc:
+                raise HTTPException(status_code=409, detail=str(exc)) from exc
+            except BucketCapExceededError as exc:
+                raise HTTPException(status_code=422, detail=str(exc)) from exc
+            return StrategyResponse.model_validate(strategy)
+
+    @router.patch("/{strategy_id}", response_model=StrategyResponse)
+    async def update_strategy(
+        strategy_id: str, body: StrategyUpdate, _principal: AuthenticatedPrincipal | None = propose_guard
+    ) -> StrategyResponse:
+        """Partially update a strategy definition."""
+        async with get_session() as session:
+            svc = StrategyRegistryService(session)
+            try:
+                strategy = await svc.update_strategy(strategy_id, body)
+            except StrategyNotFoundError as exc:
+                raise HTTPException(status_code=404, detail=str(exc)) from exc
+            except BucketCapExceededError as exc:
+                raise HTTPException(status_code=422, detail=str(exc)) from exc
+            return StrategyResponse.model_validate(strategy)
+
+    @router.post("/{strategy_id}/promote", response_model=PromotionResponse, status_code=201)
+    async def promote_strategy(
+        strategy_id: str, body: PromoteRequest, _principal: AuthenticatedPrincipal | None = promote_guard
+    ) -> PromotionResponse:
+        """Promote a strategy to the next lifecycle stage."""
+        async with get_session() as session:
+            svc = StrategyRegistryService(session)
+            try:
+                record = await svc.promote_strategy(
+                    strategy_id,
+                    body.target_stage,
+                    body.promoted_by,
+                    gate_checks=body.gate_checks,
+                    evaluation_summary=body.evaluation_summary,
+                    notes=body.notes,
+                )
+            except StrategyNotFoundError as exc:
+                raise HTTPException(status_code=404, detail=str(exc)) from exc
+            except InvalidStageTransitionError as exc:
+                raise HTTPException(status_code=422, detail=str(exc)) from exc
+            return PromotionResponse.model_validate(record)
+
+    @router.post("/{strategy_id}/retire", response_model=StrategyResponse)
+    async def retire_strategy(
+        strategy_id: str, _principal: AuthenticatedPrincipal | None = retire_guard
+    ) -> StrategyResponse:
+        """Retire a strategy, removing it from active trading."""
+        async with get_session() as session:
+            svc = StrategyRegistryService(session)
+            try:
+                strategy = await svc.retire_strategy(strategy_id)
+            except StrategyNotFoundError as exc:
+                raise HTTPException(status_code=404, detail=str(exc)) from exc
+            return StrategyResponse.model_validate(strategy)
+
+    return router

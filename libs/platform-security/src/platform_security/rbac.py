@@ -110,8 +110,10 @@ _ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
         }
     ),
     # Reads behind the dashboard plus the operator controls it proxies (kill
-    # switch, risk overrides, paper reset, backfill/backtest jobs). Nothing
-    # that changes users, config or a strategy's lifecycle.
+    # switch, risk overrides, paper reset, backfill/backtest jobs, and the
+    # approve and retire buttons, which promote and retire in
+    # strategy-registry-svc). Nothing that changes users or config, proposes a
+    # strategy or approves one to live in promotion-svc.
     Role.GATEWAY: frozenset(
         {
             Permission.READ_DASHBOARD,
@@ -122,6 +124,8 @@ _ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.OVERRIDE_RISK,
             Permission.RUN_BACKFILL,
             Permission.RUN_BACKTEST,
+            Permission.PROMOTE_STRATEGY,
+            Permission.RETIRE_STRATEGY,
         }
     ),
 }

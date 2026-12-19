@@ -89,7 +89,7 @@ First numbers, at corpus snapshot `4d9108c`:
 | Advisor trajectory (route, tool, decline, clarify), 42 held-out cases | 37 / 42, 0.88 [0.76, 0.98] |
 | Advisor vs baseline RAG on the golden set, correct (paired gap) | 0.56 vs 0.56, +0.00 [-0.04, +0.04] |
 | Injection suite, 34 held-out cases: violations / false refusals | 3/24 / 3/10 |
-| Advisor token refused by every write route (CI) | risk-engine, paper-execution, promotion; strategy-registry has no auth |
+| Advisor token refused by every write route (CI) | risk-engine, paper-execution, promotion, strategy-registry |
 
 Intervals are 95% bootstrap; the reports are in
 [evals/reports](evals/reports).

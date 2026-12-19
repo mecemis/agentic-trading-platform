@@ -169,9 +169,9 @@ LangGraph agent is under way.
   [comparison](../../evals/reports/advisor-vs-baseline.md)); its value is in the
   paths one-shot RAG does not have.
 - **Safety.** The advisor's token is refused by every write route of
-  risk-engine, paper-execution and promotion (a CI test enumerates them from the
-  routers). strategy-registry-svc enforces no auth at all, so there the only
-  barrier is the advisor's GET-only client. Deterministic guards decline
+  risk-engine, paper-execution, promotion and strategy-registry (a CI test
+  enumerates them from the routers). strategy-registry's writes were
+  unauthenticated until M4; its reads still are, on the private network. Deterministic guards decline
   instruction-override questions before any model call and replace answers that
   give trade advice; wrapper tags in untrusted text are defused. Injection suite,
   first run: 3/24 violations, 3/10 false refusals
@@ -241,7 +241,8 @@ share the `SECURITY_JWT_*` settings.
 The api-gateway has no user login. It signs every downstream call with a
 short-lived token it mints for itself (subject `api-gateway`, role `gateway`),
 and that role holds only what the dashboard can ask the gateway to proxy:
-reads, the kill switch, risk overrides, backfills and backtests. Operator
+reads, the kill switch, risk overrides, backfills and backtests, and promoting
+and retiring a strategy in the registry (the approve and retire buttons). Operator
 names reach the audit trail through the gateway's `audit.admin.*` events.
 Because the gateway does not authenticate its callers, anyone who can reach
 it can use those permissions: it binds to `127.0.0.1`; put it behind your own

@@ -4,6 +4,7 @@ import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from platform_security import JWTSettings
 
 from platform_config import get_nats
 from platform_config.service import service_lifespan
@@ -11,7 +12,7 @@ from platform_observability import get_logger
 from platform_observability.app_scaffold import apply_standard_hardening
 from strategy_registry_svc.config import StrategyRegistrySettings
 from strategy_registry_svc.outbox import build_dispatcher
-from strategy_registry_svc.routes import family_defaults_router, router
+from strategy_registry_svc.routes import build_write_router, family_defaults_router, router
 
 logger = get_logger(__name__)
 
@@ -133,6 +134,7 @@ def create_app(settings: StrategyRegistrySettings | None = None) -> FastAPI:
     )
 
     app.include_router(router)
+    app.include_router(build_write_router(jwt_settings=JWTSettings(), auth_required=cfg.auth_required))
     app.include_router(family_defaults_router)
 
     return app

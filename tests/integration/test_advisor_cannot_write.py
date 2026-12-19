@@ -8,8 +8,8 @@ refused with 403 before its handler runs (``NOT_WRITES`` lists, with reasons,
 the POST routes that change nothing). A read with the same token must get
 past auth, so a broken token or secret cannot make the test pass by itself.
 
-strategy-registry-svc has no auth on its routes at all; its case is a strict
-xfail that turns into a failure the day the service starts enforcing scopes.
+strategy-registry-svc keeps its reads open (private network), so its read
+check only shows the token is not refused there.
 """
 
 from __future__ import annotations
@@ -28,7 +28,8 @@ from platform_security import JWTSettings
 
 pytestmark = pytest.mark.integration
 
-SETTINGS = JWTSettings(secret="advisor-403-proof-secret-at-least-32-bytes", algorithm="HS256")
+#: A throwaway test secret, low entropy on purpose (no real key looks like it).
+SETTINGS = JWTSettings(secret="x" * 40, algorithm="HS256")
 WRITES = {"POST", "PUT", "PATCH", "DELETE"}
 #: POST routes that change nothing, each with the reason; anything else that is
 #: a write must refuse the advisor's token.
@@ -59,9 +60,9 @@ def _promotion(app: FastAPI) -> list[APIRouter]:
 
 
 def _registry(app: FastAPI) -> list[APIRouter]:
-    from strategy_registry_svc.routes import family_defaults_router, router
+    from strategy_registry_svc.routes import build_write_router, family_defaults_router, router
 
-    return [router, family_defaults_router]
+    return [router, build_write_router(jwt_settings=SETTINGS, auth_required=True), family_defaults_router]
 
 
 Mount = Callable[[FastAPI], list[APIRouter]]
@@ -70,6 +71,7 @@ SERVICES: dict[str, tuple[Mount, str]] = {
     "risk-engine-svc": (_risk, "/api/v1/risk/state"),
     "paper-execution-svc": (_paper, "/api/v1/paper/summary"),
     "promotion-svc": (_promotion, "/api/v1/promotion/candidates"),
+    "strategy-registry-svc": (_registry, "/api/v1/strategies/x"),
 }
 
 
@@ -119,12 +121,3 @@ def test_the_kill_switch_is_among_the_refused_routes() -> None:
     _, writes = _mounted(_risk)
 
     assert any("kill-switch" in path for _, path in writes)
-
-
-@pytest.mark.xfail(strict=True, reason="strategy-registry-svc enforces no auth on its write routes yet")
-def test_strategy_registry_refuses_the_advisor_token() -> None:
-    client, writes = _mounted(_registry)
-
-    codes = {client.request(m, p, json={}, headers=_headers()).status_code for m, p in writes}
-
-    assert codes == {403}

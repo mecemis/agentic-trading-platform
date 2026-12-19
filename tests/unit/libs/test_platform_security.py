@@ -85,15 +85,18 @@ class TestRBAC:
             Permission.OVERRIDE_RISK,
             Permission.RUN_BACKFILL,
             Permission.RUN_BACKTEST,
+            # the dashboard's approve and retire buttons (strategy-registry-svc)
+            Permission.PROMOTE_STRATEGY,
+            Permission.RETIRE_STRATEGY,
         }
         granted = {p for p in Permission if has_permission((Role.GATEWAY.value,), p)}
         assert granted == proxied
 
-    def test_gateway_cannot_manage_users_config_or_strategy_lifecycle(self) -> None:
+    def test_gateway_cannot_manage_users_config_or_propose_and_approve_strategies(self) -> None:
         for p in (
             Permission.MANAGE_USERS,
             Permission.UPDATE_CONFIG,
-            Permission.PROMOTE_STRATEGY,
+            Permission.PROPOSE_STRATEGY,
             Permission.APPROVE_STRATEGY,
             Permission.PLACE_MANUAL_ORDER,
             Permission.PUBLISH_INTENT,

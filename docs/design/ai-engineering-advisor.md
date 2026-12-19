@@ -470,11 +470,17 @@ docs/adr/                  003-embeddings-for-qa-retrieval.md, ...
       paper router made it fail, as it should. One POST is listed as not a write,
       with its reason: `/api/v1/risk/evaluate` computes a verdict and changes no
       state (unauthenticated by design, service to service).
-      **Gap found:** strategy-registry-svc has no auth on any route, writes
-      included (create, update, promote, retire), and the gateway calls it without
-      a token. The advisor still cannot write there, because its client has no verb
-      but GET, but the service does not refuse. The test is a strict xfail that
-      fails the day the service starts enforcing scopes.
+      **Gap found and closed:** strategy-registry-svc enforced no auth on any
+      route, writes included, although its settings had `auth_required=True`.
+      Its writes are now scoped (create and update `write:strategy.propose`,
+      promote `write:strategy.promote`, retire `write:strategy.retire`) and the
+      registry is part of the proof. Its reads stay open on the private network,
+      as other services read it. The gateway already signs its downstream calls
+      with its own service token; its role now also holds promote and retire,
+      because the dashboard's approve and retire buttons go through it (it still
+      cannot propose a strategy or approve one to live in promotion-svc). Found
+      on the way: the gateway's approve sends no `target_stage`, which the
+      registry requires, so that button gets a 422; left as it is, out of scope.
     - M4a, guards (`advisor_agent.guards`, no model): guard_in declines a question
       that tries to override or reveal the instructions before any model sees it;
       guard_out replaces an answer that gives trade advice. Regex, EN and TR, tuned
