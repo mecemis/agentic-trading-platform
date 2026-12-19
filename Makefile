@@ -1,4 +1,4 @@
-.PHONY: setup test test-unit test-integration test-correctness lint format docker-up docker-down migrate migrate-new clean check-clock check-lookahead check-i18n ci seed setup-nats run-all stop-all init eval eval-gate
+.PHONY: leak-scan setup test test-unit test-integration test-correctness lint format docker-up docker-down migrate migrate-new clean check-clock check-lookahead check-i18n ci seed setup-nats run-all stop-all init eval eval-gate
 
 setup:
 	uv sync --all-packages
@@ -88,6 +88,13 @@ check-lookahead:
 test-correctness: check-lookahead
 
 ci: lint test check-lookahead check-i18n
+
+# Pre-publish: gitleaks over the whole history (Docker, nothing leaves the
+# machine), then .env values and private details. Both must report clean.
+GITLEAKS_IMAGE ?= zricethezav/gitleaks:v8.21.2
+leak-scan:
+	docker run --rm -v "$(CURDIR)":/repo:ro $(GITLEAKS_IMAGE) git /repo --no-banner --redact
+	uv run python scripts/leak_scan.py
 
 # Advisor eval. CI tier: model-free retrieval gate on the pinned snapshot.
 eval-gate:

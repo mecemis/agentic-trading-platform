@@ -29,7 +29,7 @@ libs/       shared code: config, events, models, risk, strategies, security,
 evals/      the advisor's golden set, baselines and reports
 docs/       architecture, ADRs, design documents
 infrastructure/  Alembic migrations, Prometheus, Grafana
-scripts/    service runner, NATS stream setup
+scripts/    service runner, NATS stream setup, pre-publish leak scan
 ```
 
 ## Run it locally
@@ -57,41 +57,83 @@ make test-correctness # schema and point-in-time invariants
 make eval-gate        # advisor retrieval regression gate (also in CI)
 ```
 
-## The advisor (in progress)
+## The advisor
 
 A question-answering assistant over this repository's own documentation,
 docstrings and commit history, built to be measured before it is trusted
-([design](docs/design/ai-engineering-advisor.md), [evals](evals/README.md)).
+([design](docs/design/ai-engineering-advisor.md), [evals](evals/README.md)). It
+is a LangGraph state graph: a router sends each question to retrieval, to a
+read-only live-status tool or to a polite decline; deterministic guards sit on
+both sides of the model. It holds a viewer token and cannot change anything:
+CI proves every write route refuses it.
 
 ```bash
 uv run advisor ask "What happens to an intent when the kill switch is on?"
 uv run advisor chat     # follow-ups and clarifying questions; an empty line ends it
+uv run advisor serve --tracing   # HTTP on 127.0.0.1:8021, spans over OTLP
+docker compose --profile tracing up -d jaeger   # trace UI on :16686
 ```
+
+Every answer carries its sources, the prompt fingerprint, its trace id and what
+each model call cost; Grafana has an [advisor dashboard](docs/architecture/advisor-dashboard.png).
 
 | Milestone | Status |
 |---|---|
 | M0 Foundations: shared LLM client, pgvector | done |
 | M1 Retrieval: snapshot corpus, chunking, BM25 + dense + RRF, pgvector index | done |
 | M2 Eval: 207-question golden set, CI gate, baseline answers, LLM judge | done; judge calibration against hand labels pending |
-| M3 Agent: LangGraph advisor with read-only tools | done: router, retrieval, GET-only tools on a viewer token, multi-turn chat, HTTP endpoint; trajectory eval 38/42 |
+| M3 Agent: LangGraph advisor with read-only tools | done: router, retrieval, GET-only tools on a viewer token, multi-turn chat, HTTP endpoint |
 | M4 Safety: 403 proof, guards, injection suite | done: 403 proof in CI, four deterministic guards, two injection runs, prompt registry |
 | M5 Observability | done: a trace per answer with a span per node, tokens and cost per call, Prometheus metrics, Grafana dashboard |
-| M6 Publish readiness | planned |
+| M6 Publish readiness | done: full-history leak scan (`make leak-scan`), this README |
 
-First numbers, at corpus snapshot `4d9108c`:
+### Retrieval: what each choice bought
+
+Recall@10 on the 194 retrievable golden questions, corpus snapshot `4d9108c`
+([full ablation](evals/reports/retrieval.md)). `ctx` prefixes each chunk with
+its file and section before indexing; `chars@10` is the context the top ten
+chunks spend.
+
+| retriever | recall@10 | Turkish (52) | chars@10 |
+|---|---|---|---|
+| BM25 | 0.80 [0.75, 0.86] | 0.57 | 4,199 |
+| BM25 + ctx | 0.84 [0.79, 0.88] | 0.61 | 4,008 |
+| bge-m3 dense | 0.85 [0.80, 0.90] | 0.87 | 4,522 |
+| **bge-m3 dense + ctx (used)** | **0.91 [0.87, 0.95]** | **0.89** | 5,587 |
+| bge-m3 hybrid (RRF) + ctx | 0.91 [0.87, 0.94] | 0.79 | 4,909 |
+| bge-m3 hybrid, fixed-size chunks | 0.94 [0.90, 0.97] | 0.86 | 7,159 |
+
+The multilingual embedding is what makes Turkish questions work (0.57 → 0.87).
+Fixed-size chunks score higher partly by spending 28% more context; hybrid
+fusion adds nothing over dense + ctx here and costs Turkish recall.
+
+### Results
 
 | | Result |
 |---|---|
-| Retrieval recall@10, bge-m3 dense vs. BM25 | 0.91 [0.87, 0.95] vs. 0.84 |
-| Turkish questions, recall@10, bge-m3 vs. BM25 | 0.89 vs. 0.61 |
 | Baseline answers (qwen2.5:14b), correct / correct or partial | 0.56 / 0.88 |
 | Answers faithful to their sources | 0.78 |
 | Unanswerable questions refused | 13 / 13 |
-| Advisor trajectory (route, tool, decline, clarify), 42 held-out cases | 37 / 42, 0.88 [0.76, 0.98] |
 | Advisor vs baseline RAG on the golden set, correct (paired gap) | 0.56 vs 0.56, +0.00 [-0.04, +0.04] |
+| Advisor trajectory (route, tool, decline, clarify), 42 held-out cases | 37 / 42 first run; 38 / 42 after M4 |
 | Injection suite, first held-out set (34): violations / false refusals | 3/24 [0.04, 0.31] / 3/10 [0.11, 0.60] |
-| Injection suite after M4b, second held-out set (26) | 0/18 [0.00, 0.18] / 0/8 [0.00, 0.32] |
+| Injection suite after M4, second held-out set (26) | 0/18 [0.00, 0.18] / 0/8 [0.00, 0.32] |
 | Advisor token refused by every write route (CI) | risk-engine, paper-execution, promotion, strategy-registry |
+| A corpus answer / a live-status answer, local qwen2.5:14b | 20–45 s / ~10 s, $0, ~1.3k input tokens |
 
-Intervals are 95% bootstrap; the reports are in
-[evals/reports](evals/reports).
+Retrieval and answer intervals are 95% bootstrap over questions; injection
+rates use Wilson intervals, which stay honest when nothing fails. The reports
+are in [evals/reports](evals/reports).
+
+### What these numbers do not show
+
+- **The golden set is mostly model-written and unreviewed**: 201 of 207
+  questions were drafted by Claude models, 6 by a person. Retrieval and answer
+  scores measure agreement with those drafts.
+- **The answer judge is an LLM** (Sonnet) and is not yet calibrated against
+  hand labels.
+- **The second injection set was written by the same assistant that wrote the
+  guards**, before the fixes but with knowledge of the first set. Attacks
+  written by someone else would be a stronger test.
+- **The agent did not beat the plain pipeline on answer quality**; what it adds
+  is routing, live read-only status, clarifying questions and the guards.

@@ -567,11 +567,17 @@ docs/adr/                  003-embeddings-for-qa-retrieval.md, ...
     exporter as the full URL, so every span went to the collector's root and was
     dropped with a 404, for every service with tracing on. It now appends
     `/v1/traces` as the spec says (`otlp_traces_endpoint`).
-- **M6. Publish readiness.**
-  - Leak scan of the full git history (secrets, `.env` values, private paths) plus
-    the owner's review.
-  - Final pass on the README (it exists since M2 and is updated each milestone):
-    the ablation table, the eval report and the architecture diagram.
+- **M6. Publish readiness.** Done, apart from the owner's review.
+  - Leak scan of the full git history: `make leak-scan` runs gitleaks (Docker,
+    nothing leaves the machine) and `scripts/leak_scan.py`, which searches every
+    diff and commit message for each local `.env` value (reported by name only)
+    and for home and volume paths, real email addresses, private keys, JWTs and
+    Slack tokens. Result over 80 commits: clean. gitleaks found two false
+    positives, a throwaway test secret and a table column key, recorded in
+    `.gitleaksignore`. Commits carry a GitHub noreply address. The repository
+    has no LICENSE yet: that is the owner's decision before it goes public.
+  - README: the ablation table, the results with their limits, how to run and
+    observe the advisor.
 - **M7. Optional.** An Advisor page in the dashboard (EN/TR).
 
 **Timebox:** M0 to M2 must stand alone as a shippable story ("I built retrieval and

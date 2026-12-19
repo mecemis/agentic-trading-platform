@@ -1,0 +1,5 @@
+# Reviewed false positives (M6 full-history scan). One fingerprint per line.
+# A throwaway HS256 secret in the advisor 403 proof, replaced by "x" * 40 in 19662b5.
+9239e6ada2e3191736553a581227816a6dd5e7fa:tests/integration/test_advisor_cannot_write.py:generic-api-key:31
+# A table column key ("mevduat_farki_1y") in the dashboard's funds view.
+fb5d270ee3a5c540a1e9f6f4ab82199c1f87cea2:apps/dashboard/src/components/funds/columns.tsx:generic-api-key:130
