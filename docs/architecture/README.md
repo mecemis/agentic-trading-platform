@@ -164,6 +164,10 @@ LangGraph agent is under way.
   held-out cases takes (route, tool, declining writes, asking back only when
   needed) against canned service outputs; first run 37/42
   ([report](../../evals/reports/trajectory.md)).
+  On standalone docs questions the graph matches one-shot RAG (golden set,
+  same judge: 0.56 vs 0.56 correct,
+  [comparison](../../evals/reports/advisor-vs-baseline.md)); its value is in the
+  paths one-shot RAG does not have.
 
 Everything is measured against a golden set of 207 questions in English and
 Turkish ([evals](../../evals/README.md)):

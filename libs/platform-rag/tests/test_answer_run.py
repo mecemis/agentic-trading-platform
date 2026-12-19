@@ -91,3 +91,22 @@ async def test_a_failed_generation_is_judged_incorrect_by_rule() -> None:
     verdicts = await run_judgements([_q("q1")], {"q1": failed}, {KILL.chunk_id: KILL}, client, "judge", done=set())
 
     assert [(v.judge, v.correctness, v.rationale) for v in verdicts] == [("rule", "incorrect", "generation failed")]
+
+
+async def test_a_model_call_limit_stops_the_judge_but_rule_verdicts_are_free() -> None:
+    refused = Answer("q1", "", (), (), True, (), (), "gen")
+    answered = {qid: Answer(qid, "Closes pass.", (), (), False, (), (KILL.chunk_id,), "gen") for qid in ("q2", "q3")}
+    verdict = {"rationale": "ok", "correctness": "correct", "faithfulness": "supported"}
+    client = MockLLMClient(responses=[verdict, verdict])
+
+    verdicts = await run_judgements(
+        [_q("q1"), _q("q2"), _q("q3")],
+        {"q1": refused, **answered},
+        {KILL.chunk_id: KILL},
+        client,
+        "judge",
+        done=set(),
+        max_model_calls=1,
+    )
+
+    assert [(v.question_id, v.judge) for v in verdicts] == [("q1", "rule"), ("q2", "judge")]

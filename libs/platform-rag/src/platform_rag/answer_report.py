@@ -3,6 +3,8 @@
 Run::
 
     uv run rag-answer-report          # evals/answers/*.json -> evals/reports/answers.md
+    uv run rag-answer-report --answers evals/answers/advisor/answers.json \
+        --verdicts evals/answers/advisor/verdicts.json --title advisor --out evals/reports/advisor-answers.md
 """
 
 from __future__ import annotations
@@ -33,10 +35,11 @@ def render_answer_report(
     meta: Mapping[str, Mapping[str, Any]],
     *,
     labels: Sequence[Label],
+    title: str = "baseline RAG",
 ) -> str:
     rated = [q for q in questions if q.id in answers and q.id in verdicts]
     sections = [
-        _header(rated, meta),
+        _header(rated, meta, title),
         _quality(rated, verdicts),
         _refusals_and_citations(rated, answers, verdicts),
         _lengths(rated, answers, verdicts),
@@ -45,11 +48,11 @@ def render_answer_report(
     return "\n\n".join(sections) + "\n"
 
 
-def _header(rated: Sequence[GoldenQuestion], meta: Mapping[str, Mapping[str, Any]]) -> str:
+def _header(rated: Sequence[GoldenQuestion], meta: Mapping[str, Mapping[str, Any]], title: str) -> str:
     answers, judged = meta["answers"], meta["verdicts"]
     return "\n".join(
         [
-            "# Answer quality: baseline RAG",
+            f"# Answer quality: {title}",
             "",
             f"- Generator: `{answers['generator']}`, prompt `{answers['prompt_sha']}`"
             + (f", retriever `{answers['retriever']}` k={answers['k']}" if "retriever" in answers else ""),
@@ -183,17 +186,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--repo", type=Path, default=Path("."))
     parser.add_argument("--labels", type=Path, default=DEFAULT_LABELS)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--answers", type=Path, default=ANSWERS)
+    parser.add_argument("--verdicts", type=Path, default=VERDICTS)
+    parser.add_argument("--title", default="baseline RAG")
     args = parser.parse_args(argv)
 
     golden = load_golden(*sorted(args.repo.glob(DEFAULT_GOLDEN_GLOB)))
-    answer_meta, answer_records = load_records(ANSWERS)
-    verdict_meta, verdict_records = load_records(VERDICTS)
+    answer_meta, answer_records = load_records(args.answers)
+    verdict_meta, verdict_records = load_records(args.verdicts)
     report = render_answer_report(
         golden.questions,
         {r["question_id"]: answer_from_record(r) for r in answer_records},
         {r["question_id"]: verdict_from_record(r) for r in verdict_records},
         {"answers": answer_meta, "verdicts": verdict_meta},
         labels=_labels(args.labels),
+        title=args.title,
     )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(report, encoding="utf-8")

@@ -444,8 +444,19 @@ docs/adr/                  003-embeddings-for-qa-retrieval.md, ...
       Turkish follow-up was asked back unnecessarily and an ambiguous one was not.
       Over-asking on follow-ups also shows up live, so the rewrite prompt is the
       next thing to tune, on a fresh development set.
-    - Not yet done: the advisor answering the 207 golden questions, judged like
-      the M2 baseline, to show whether the graph beats one-shot RAG.
+    - Advisor on the 207 golden questions (`advisor-golden`, corpus at the golden
+      snapshot, same retriever, k and judge as the M2 baseline;
+      [comparison](../../evals/reports/advisor-vs-baseline.md)): no difference.
+      Correct 0.56 vs 0.56, gap +0.00 [-0.04, +0.04]; faithful 0.79 vs 0.78;
+      better on 7 questions, worse on 6, same on 150. 202 of 207 answers are
+      word for word the baseline's, because a standalone docs question takes
+      the same retrieve-then-synthesize path. The router cost two answerable
+      questions (one sent out of scope, one Turkish question sent to live
+      status) and declined two unanswerable ones correctly. So the graph does
+      not improve one-shot docs answers, and was not expected to: what it adds
+      is the live path, follow-ups, clarification and declining writes, which
+      the trajectory eval measures. Better docs answers have to come from
+      retrieval or the answer model.
   - CLI and HTTP endpoint.
   - Trajectory eval.
 - **M4. Safety.**

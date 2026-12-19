@@ -15,6 +15,7 @@ dependencies = [
 rag-ablation = "platform_rag.ablation:main"
 rag-answer = "platform_rag.answer_run:main_answer"
 rag-answer-report = "platform_rag.answer_report:main"
+rag-answer-compare = "platform_rag.compare:main"
 rag-golden-check = "platform_rag.golden_check:main"
 rag-golden-draft = "platform_rag.draft_cli:main"
 rag-gate = "platform_rag.gate:main"

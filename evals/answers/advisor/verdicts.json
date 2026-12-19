@@ -1,0 +1,1465 @@
+{
+ "meta": {
+  "judge": "cli:sonnet",
+  "judge_sha": "25acc1f606e5",
+  "answers": {
+   "snapshot": "4d9108c1685f54708acb5e4f3c8e38695dcfd980",
+   "generator": "advisor:ollama:qwen2.5:14b",
+   "prompt_sha": "b5df99c60332",
+   "retriever": "bge-m3:dense+ctx",
+   "k": 8,
+   "max_source_chars": 8000
+  }
+ },
+ "records": [
+  {
+   "question_id": "d003",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures both key points: y/x alignment by timestamp into a dedicated dual-symbol simulator, versus the per-symbol evaluator loop for single-symbol families, matching the reference; all claims are supported by the cited sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d005",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures both key points: order placers refuse when False to avoid the mock-adapter fallback accepting orders that reach no exchange, and pickers show unavailable venues so operators aren't confused by absence. All claims match the source, though the Bybit example is omitted, which is minor.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d006",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer correctly says to reject the snapshot due to look-ahead bias, but omits routing it to the DLQ, a key point of the reference. Everything it states is supported by the source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d007",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states the check passes when the timestamp can't be parsed and that it's a secondary guard behind exchange health check and data pipeline monitoring, matching the reference's core points. It omits the 13-char epoch-ms convention detail, but that is context rather than the main point, and all claims are in the source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d010",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer gives only the third condition (no usable trail distance) and omits the close-event (side 'flat') and missing/non-'trailing' exit_method conditions; what it states matches the source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d011",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures the Bybit quiet-market point (heartbeats/acks, zero frames means broken) and the silent-staleness trap, but omits the specific Binance futures WS handshake-then-silence scenario, and doesn't explicitly say the socket stays open with no reconnect or error. All stated claims are supported by the _check_silence source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d014",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer gives the key step (NARRATIVE_PERSIST=1 with DATABASE_URL pointing to Postgres) and says it saves history instead of in-memory, matching the reference. It omits the default in-memory fallback and daily scheduling, which are minor. Its claims about saving observations and dashboard snapshots are supported by run_persistent_ingest.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d015",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures the core reason: the separator can be read as a decimal point by the model. It omits the concrete 62,394 -> 62.394 example and the 'repeatedly' detail, but the key point is present and matches the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d016",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures that schema constraints only keep the shape honest and that the function guards against hallucinated prices far from the market. It omits the specific mention of the last close and MAX_LEVEL_DEVIATION and the 10x example, and says 'observed price range' (which the sources also mention) instead. Main points are present and nothing contradicts the reference, but the drop-vs-clamp detail is vague.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d017",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states it is a pure function of atr_pct and two measured constants, and that storing it would create a second copy that drifts and require a migration, matching the reference and the source docstring. It omits explicitly saying it is read from the feature vector, but it says computed from the snapshot's features, which is equivalent.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d018",
+   "correctness": "incorrect",
+   "faithfulness": null,
+   "rationale": "false refusal",
+   "judge": "rule"
+  },
+  {
+   "question_id": "d019",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states that missing fields are silently dropped, causing the analysis to ignore parameters like language or backend, and that fields must be mirrored in the proxy model. This matches the reference and is directly supported by the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d020",
+   "correctness": "incorrect",
+   "faithfulness": null,
+   "rationale": "false refusal",
+   "judge": "rule"
+  },
+  {
+   "question_id": "d022",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer matches the reference: draft is None on failure and calls still holds records of whatever completed before the failure. It omits the explicit 'fail-soft' term and 'audit' framing, but the key points are present and supported by the ClassifyResult and classify docs.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d023",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures that the durable store enqueues events in the same transaction for atomicity/durability and that the in-memory store cannot join a Postgres transaction so has no outbox. It omits that the in-memory store returns events to the caller for direct publishing (non-durable dev mode only), so it is incomplete. The claims it makes are supported by the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d024",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer correctly identifies SELECT ... FOR UPDATE SKIP LOCKED as the mechanism letting replicas claim different rows without duplicates, matching the main point of the reference. It omits the detail that each process keeps a single poll loop, which is minor.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d026",
+   "correctness": "partially_correct",
+   "faithfulness": "partially_supported",
+   "rationale": "The answer captures that re-requesting regenerates the result, that there is no queue or persistence, and that each request makes one LLM call returning one validated verdict. The odd wording 'yapışkan' (sticky) in place of 'yapılandırılmış' (structured) is a translation error, and it omits the 'synchronous' point. Those details are in the sources, but 'sticky' misstates 'structured'.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d027",
+   "correctness": "correct",
+   "faithfulness": "partially_supported",
+   "rationale": "The answer matches the reference: the default is conservative, but zero counters mean most checks pass, intentionally so the first trade can succeed for bootstrapping. This is directly supported by the _default_state source. The phrase 'without restrictions' slightly overstates, since only most checks pass.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d030",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states the return is -1.0 regardless of exit price because intrabar liquidation is irreversible, matching the reference and the source docstring. It omits explicit mention of a profitable exit, but 'regardless of exit price' covers it.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d031",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer matches the reference: examples give something to backtest, evaluate and paper-trade; parameters are classic textbook defaults, untuned, not recommendations. All claims, including Donchian-style breakouts, appear in the seed.py source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d034",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer correctly names the Bailey & López de Prado (2012) formula with n, skewness, kurtosis and the normal CDF, all supported by the sources. It omits the explicit formula, the non-excess kurtosis convention, the per-period Sharpe units, and the ValueError for n < 2, so it is incomplete.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d036",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer matches the reference: schema-constrained backends enforce minItems where prompts alone fail, because small local models default to empty lists, and the same guard is used across news, narrative and market features. All of this is in the sources; the 'market' mention is supported by the synthesis source's wording.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d037",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states that metrics are under active development and JSONB avoids a migration per new metric, giving schema flexibility, which matches the reference and the store.py source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d038",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer lists the same three startup items as the reference (NATS via service_lifespan, signed httpx.AsyncClient, route dependencies for admin and query routers), and each is stated in the lifespan source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d040",
+   "correctness": "incorrect",
+   "faithfulness": null,
+   "rationale": "false refusal",
+   "judge": "rule"
+  },
+  {
+   "question_id": "d041",
+   "correctness": "partially_correct",
+   "faithfulness": "partially_supported",
+   "rationale": "The answer captures the main point that an unmeasured cell must show nothing rather than borrow another cell's multiple, but omits the second key point that None is also returned for a missing or degenerate ATR. The 'hard constraint' phrasing is slightly embellished (that wording applies to the capital-path clause elsewhere), and 'implying false information' is a loose paraphrase, but the core claim is supported by the source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d043",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures the key point: the minimum trade count guards against single-bad-trade false positives, and below it the breach is treated as 'not enough samples' rather than 'strategy is bleeding'. It omits the default of 3 and the explicit note that the flag doesn't fire even if the loss exceeds the threshold, but nothing contradicts the reference, and all claims appear in the source docstring.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d044",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states the longest-suffix-first check prevents mis-splitting BTCUSDC on USD instead of USDC, matching the reference and the source. It omits the mention that flat symbols drop the separator, but the main point is covered. All claims are supported by the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d045",
+   "correctness": "incorrect",
+   "faithfulness": null,
+   "rationale": "generation failed",
+   "judge": "rule"
+  },
+  {
+   "question_id": "d046",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states the panel shows 'unavailable' rather than erroring the whole page, matching the reference and the source; it omits only the 'cached, fail-soft' mention, which is a minor detail.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d047",
+   "correctness": "incorrect",
+   "faithfulness": null,
+   "rationale": "false refusal",
+   "judge": "rule"
+  },
+  {
+   "question_id": "d048",
+   "correctness": "correct",
+   "faithfulness": "partially_supported",
+   "rationale": "The answer captures the core points: it avoids inventing round numbers and lets the model agree, tighten, or explain why no level fits. It omits the 'with each level's basis' detail and adds a claim that the levels prevent over-claiming or misinterpreting the probability, which the sources attribute to the calibration numbers and probability_reading, not the level plan.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d050",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states the strategy is created in 'proposed' stage with is_active=true so its allocation counts immediately toward the bucket-cap check, and creation is rejected if over cap. This matches the reference and the create_strategy source; it omits naming BucketCapExceededError, a minor omission.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d051",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer correctly cites extra=\"forbid\", enum-typed fields, and the absence of trade-instruction fields, all supported by the sources. It omits the server-side disclaimer overwrite, the clamp_price_calls clamping, and the directional-lean/zones-as-areas-of-interest framing, so it is incomplete.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d054",
+   "correctness": "correct",
+   "faithfulness": "partially_supported",
+   "rationale": "The answer captures the key point: raising on unknown venues prevents a typo'd venue from sending an order to the wrong exchange. It omits naming UnknownVenueError but the core reason matches. The added 'significant financial loss' is a mild inference not stated in the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d056",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures the core reason (a slow backend would hold the serial queue hostage after cancel, so the queue moves on immediately) but omits that the call task is cancelled and that this kills the CLI subprocess via the runner's CancelledError handler. Everything it states is supported by the source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d057",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures that a narrative_members Observation lists member token IDs and that exactly those tokens are scored via the existing TokenScorer, matching the reference. It omits the meta.token_ids field and the point-in-time detail, which are minor; all claims are supported by the membership source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d058",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states that higher leverage moves the liquidation price closer to entry and that the adverse move is (1/leverage − mmr), which shrinks as leverage rises. This matches the reference and the source; it omits explicit mention of both longs and shorts, but nothing contradicts it.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d063",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer correctly states the write is a no-op when the reservation has expired, matching the main point of the reference. It omits the SET XX KEEPTTL detail and TTL preservation, but nothing contradicts the reference, and the claim is supported by the source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d064",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures the main point (each symbol fetched in its own try/except isolating HTTP errors), which is directly supported by the source. It omits the reference's secondary point that DB write failures are logged and don't crash the loop.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d065",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer matches the reference: share cancels the broad market-wide price move, leaving genuine rotation between sectors. This is directly stated in the flows.py module description in the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d068",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer gets the 2.0 reward/risk ratio and the breakout above the BB upper band with high volume, but it does not give the volume ratio threshold (1.5) and does not state the default %B threshold of 1.0. It also leaves the volume condition vague. Everything it does say is supported by the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d069",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer correctly says the threshold multiple absorbs volatility via max(2xATR%, 5%) and gives consistent cross-symbol comparison, but omits the key points: raw percentages and ATR multiples (4.5x-7.1x) don't transfer, the 7-panel vs ~120 symbols context, and the stable 1.33-1.49 range as the licence for off-panel use. It also contains no contradicting claims, though it mixes in a stray English word and 'Etki eşiği' wording.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d072",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures the backfill-only rate_gate semaphore, the live poller on a separate path that is not gated, and the pacing/backoff between chunks, matching the reference. It omits that the semaphore caps concurrent calls across all backfill jobs, a minor detail. All claims are supported by the runner and worker sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d074",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states the beta is computed once from the initial window and held fixed because re-estimating each bar introduces look-ahead bias from the rolling regression seeing future returns, matching the reference's main point. It omits Chan's GLD-USO frozen hedge ratio example, and the text is garbled with a stray mid-sentence switch into Chinese and meta-commentary, though the content is supported by the source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d075",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer correctly gives the main reason (avoiding an extra aggregate query on every iteration, especially when draining flat out, throttled to backlog_sample_interval_s). It omits the second key point that sampling errors are logged but not raised so a failed sample never stalls the publish loop. Everything stated is supported by the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d076",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures the main point (kept only as a measurement baseline, run alongside the current LangChain client by before_after.py on the same events), all supported by the sources. It omits the detail that it never validates or retries, which is a minor missing point.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d077",
+   "correctness": "correct",
+   "faithfulness": "partially_supported",
+   "rationale": "The answer conveys the key point that native 4h/1d rows are stale one-shot backfills and that the analysis mirrors market-data-svc's serving, but it muddles the explanation by leading with a claim that stored intervals are 1h and that 4h/1d are aggregated on the fly, drawing on the backfill planning source (which says 15m/4h/1d are aggregated from 1m/1h). It also misses the 'one bounded read' detail. The planning source is partly supported, but the claim that the stored interval is 1h only, and the news calibration reader mention, are loosely supported; the main reasons are in the context source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d078",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures the reference's key points: schema-constrained backends obey the minimum item count where prompts alone fail, and small local models default to an empty list. It adds that this grounds the synthesis in key drivers, which matches the synthesis_json_schema source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d080",
+   "correctness": "partially_correct",
+   "faithfulness": "partially_supported",
+   "rationale": "The answer correctly points to the per-cycle tick counter for stalls but does not name it or say to alert on rate==0, and for calibration it names hit_rate vs mean_confidence rather than the Brier score metric in the reference. The sources support the tick counter and the hit_rate/mean_confidence readout, but they do not say these are metrics to alert on, and the hit_rate/mean_confidence is an API readout rather than a Prometheus metric.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d082",
+   "correctness": "partially_correct",
+   "faithfulness": "partially_supported",
+   "rationale": "The answer captures that the repo is already shaped for GitHub (RBAC, CI, bilingual dashboard) and that this avoids a sanitized copy, but it omits the fresh-history point and the publish step becoming a leak scan. It also adds the book-demonstration motivation, which is in the sources but not the reason for the repo choice, and it calls the repo 'public' although the sources only say it is shaped for GitHub.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d083",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states that keeping poison rows is deliberate so they remain forensically recoverable and countable in monitoring, which matches the reference's key point and is stated verbatim in the sources. It omits the max_attempts context, but that is not essential to the 'why'.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d085",
+   "correctness": "incorrect",
+   "faithfulness": null,
+   "rationale": "false refusal",
+   "judge": "rule"
+  },
+  {
+   "question_id": "d086",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures the key point (nomic lost 0.60 recall@10 on Turkish, bge-m3 no gap) and adds higher recall@10 and MRR@10, all supported by the sources. It does not explicitly mention multilingual/Turkish question set as the reason, but implies it via the Turkish emphasis.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d087",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer matches the reference: generated SQL is a write risk, so it was rejected, and live data comes through read-only service APIs. The added link to the advisor's read-only principle is supported by the sources (agents are advisory only, viewer token, writes refused).",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d088",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer correctly says the parameters are ignored, but it omits that they are accepted to keep the Protocol uniform and that events still reach a live bus via _publish_events_directly. It instead says the caller publishes the events directly, which is mentioned in the sources (repository docstring) but differs somewhat from the reference's service-level direct publishing.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d089",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures that the content hash replaces manually maintained version strings and versions automatically from content, but omits that the hash is recorded in traces/cache keys/eval reports tying answers to exact prompt content. The sources support the content hash as version and prompt hash on spans; the 'accurately reflects changes' claim is a mild inference.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d090",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer says internal errors become a REJECT verdict and the system is fail-closed, matching the reference's core point. It doesn't explicitly mention timeouts or that the intent is not executed, but nothing contradicts the reference. The sources support the claims (never raises, errors converted to REJECT, fail-closed).",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d092",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures the two key reasons from the roadmap: an API key requirement and worsened free-tier rate limits. It omits the 'new data source' and 'until a key is provisioned' details, which is minor, and everything it states is in the source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d096",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer names the correct integration test file and lists atomic enqueue commit, claim query semantics, retry schedule, poisoning, and SKIP LOCKED isolation between parallel dispatchers, matching the reference and the tests source. It is written in English rather than Turkish, which does not affect content.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d097",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures that services refuse writes with a 403, but omits the read-only tool inventory under a `viewer` token and the 403 test. The claims it makes are supported by the book map table.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d100",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states the HTTP API is proxied by api-gateway under /api/v1/news/*, matching the reference's key point; it omits explicitly saying DB + HTTP only but doesn't contradict it. All claims (mounted on app, read + queue-analysis, no side effects beyond news schema) are in the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d101",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states the hard dependency on platform-config, the learning cost for new developers, and CI enforcement (not just documentation), matching the reference. All claims, including `make check-clock` grepping for banned patterns, appear in the ADR sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d102",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states that position and balance events come from paper-execution-svc's outbox, the authoritative source, and that re-emitting would double-count. This matches the reference and the sources, which say re-emitting would double-count.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d104",
+   "correctness": "incorrect",
+   "faithfulness": null,
+   "rationale": "false refusal",
+   "judge": "rule"
+  },
+  {
+   "question_id": "d105",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states that tolerances are derived from the first stable baseline's intervals, which matches the source and the core of the reference. It omits that the exact choice is left to the builder, but nothing contradicts the reference.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d106",
+   "correctness": "correct",
+   "faithfulness": "partially_supported",
+   "rationale": "The answer gives the same UPDATE (status='pending', attempt_count=0, next_attempt_at=now()) as the reference and sources. It omits the 17-minute retry horizon context, which is minor, and adds a WHERE status='poison' clause and an <outbox> placeholder that the sources do not show but which are reasonable.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d107",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures both key points: the advisor must match paraphrased and cross-lingual questions, while news clustering only groups near-duplicate headlines using a lexical method. It omits the 'cheap, explainable, good enough' framing but gives equivalent reasons (deterministic, dependency-free, unit-testable), which are supported by the clustering docstring and ADR context.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d108",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states fail-soft behavior per adapter and names runner.py, matching the reference; it omits that the cycle continues with other adapters explicitly, but 'continues to operate' conveys this. The sources (runner.py: one monitoring cycle, fail-soft per adapter) support the claims.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d110",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states that self-critique can only lower confidence and/or neutralize direction, enforced in code, matching the reference and the sources (min(confidence), forced NEUTRAL, never trusted to the model). The phrase 'cannot change direction to be more aggressive' is a fair paraphrase of the sources' 'cannot make a signal more aggressive'.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d111",
+   "correctness": "partially_correct",
+   "faithfulness": "partially_supported",
+   "rationale": "The answer correctly picks option A, notes the largest effort and low publish risk due to its own corpus, matching the reference. It omits the full-lifecycle story point, and adds 'smart leak scan' (akıllı kaçma taraması), which loosely paraphrases the leak scan; the sources say 'own corpus, leak scan' but not 'smart', and the claim that it 'was done' is slightly overstated.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d114",
+   "correctness": "partially_correct",
+   "faithfulness": "partially_supported",
+   "rationale": "The answer gives the 0.87 vs 0.82 recall@10 figures, the ~0.05 cost and the within-noise point, all matching the reference. It omits that BM25 adds little a strong multilingual embedder misses and that hybrid stays an arm pending the larger golden set. It also attributes the noise claim to the decision section, when it is in the evidence section.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d116",
+   "correctness": "partially_correct",
+   "faithfulness": "partially_supported",
+   "rationale": "The answer gives the core reason (Ollama generation in GitHub Actions is slow) and mentions results saved as reports, but omits the heavy aspect detail partially ('zayıf' instead of 'ağır'), and misses the deterministic/cheap CI layer contents and that judge also runs locally/nightly with committed reports. 'Zayıf' (weak) is not supported; the source says heavy.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d117",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The risks section lists exactly these three mitigations: human calibration, a different judge model, and a stored judge prompt hash. The answer matches the reference and every claim is in the sources; 'to ensure consistency' is a slight paraphrase of detecting changes.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d119",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer matches the reference: infra settings come from platform-common DATABASE_URL and NATS_URL when set, as stated in the README's 'Other config' section.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d123",
+   "correctness": "partially_correct",
+   "faithfulness": "partially_supported",
+   "rationale": "The answer mentions at-least-once and re-publish on restart, but muddles the cause: it says the crash/broker outage between DB commit and NATS publish causes event loss, which is what the outbox prevents, and it omits the specific scenario (crash after NATS publish succeeded but before status-update commit). The core point (at-least-once, re-publish on restart, dedupe on event_id) is present but imprecise; the IdempotencyStore detail is missing.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d126",
+   "correctness": "incorrect",
+   "faithfulness": "unsupported",
+   "rationale": "The answer is just a truncated fragment ('Değerlendirme raporunda 2 puanlık bir fark') and states none of the key points: golden set growth, minimum detectable difference, or the sample-size table. It does not answer the question.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d127",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer matches the reference: the table shows whether hybrid + rerank beats single-method retrieval on recall@k, and if not it says so and explains why. It omits the mention of confidence intervals, a minor gap. All claims are supported by the success criteria source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d130",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer says the signals don't affect order flow, nobody consumes the shadow subject, and the signals serve measurement/calibration by comparison with real outcomes, and the service is advisory. It omits the specific subject name/envelope, persistence, and Brier scoring, and does not clearly explain the reason (published only to shadow subject), so it is vague on key points but not contradictory. Claims are all supported by the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d142",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer correctly names public Binance USDT-M perpetual hourly candles, open interest and funding events for the seven symbols over about five years, matching the sources and the reference. It omits the mention that the commit restates the event label and explains re-measurement, which is a minor missing point. It also does not explicitly say the data is public, though the core data description is there.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d144",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer correctly identifies that DrawdownTracker was never started and that RiskStateManager.refresh_drawdown did not exist, leaving peak equity and drawdown at zero, matching the reference's cause. It omits the fix (adding refresh_drawdown and starting/stopping the tracker in the lifespan), but the question asks only why. All claims are supported by the commit message and tracker source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d146",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states that candle freshness, the watchlist and candle backfill are now 24/7 crypto only, which matches the commit message and the reference's main point. It omits the mention of the removed lanes and market calendar, but that is context rather than a key point, and nothing in it contradicts the reference.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d148",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer correctly names the backtest-engine endpoint GET /ops/backtest/jobs/results and that it returns completed runs joined with metric summaries, all supported by the commit. It omits the gateway proxy and the bounded limit, so some key points are missing without any contradiction.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d150",
+   "correctness": "incorrect",
+   "faithfulness": null,
+   "rationale": "false refusal",
+   "judge": "rule"
+  },
+  {
+   "question_id": "d152",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures the key points: collectors are created once per namespace and reused, and the 'llm_research' namespace is passed so published names and dashboards stay unchanged. It doesn't name llm_metrics explicitly beyond 'the metrics function' and doesn't say llm-research-svc is the one passing it, but this is minor. All claims are in the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d153",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states malformed lines are skipped and logged, which matches the main point of the reference and the commit message. It omits the flattening/newest-first/one-item-per-alert detail, but that is secondary to the question asked.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d156",
+   "correctness": "correct",
+   "faithfulness": "unsupported",
+   "rationale": "The reference says the default is auto (Claude if ANTHROPIC_API_KEY is set, else Ollama). That matches an older commit, but the later commit removed the 'auto' backend: Ollama is the default and an API key no longer changes the default. The answer's claim that an API key switches the backend to Claude contradicts the current sources, though it matches the reference.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d159",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer gives the key reason from the commit message (the targets depend on account size), but omits the three-tier ladder with textbook starting points that the reference mentions. The added claim about being 'less universally applicable across stages and tiers' is a mild paraphrase, not directly stated.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d160",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures the key points: the new client's retry recovered truncated reasoning output, 6 vs 3 events on the partial qwen run. It omits the '7 events' denominator and the daily limit cutoff, but nothing contradicts the reference. The commit message supports all claims; 'successful events' is a fair reading of 'recovered'.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d169",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures the core reason (gateway does not authenticate callers, so the configured operator from API_GATEWAY_OPERATOR_NAME is used and caller-supplied names are ignored), all supported by sources. It omits the RBAC/token context, the gateway's own service token to downstream services, and the audit.admin.* event publishing, so it is incomplete.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d172",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer correctly states that the in-memory manager ignores the outbox parameters and events are published directly via _publish_events_directly, bypassing the outbox, which is supported by the sources. It omits the best-effort/possible loss on crash point, and says 'directly' without explicitly naming NATS (though implied).",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d180",
+   "correctness": "incorrect",
+   "faithfulness": null,
+   "rationale": "false refusal",
+   "judge": "rule"
+  },
+  {
+   "question_id": "d188",
+   "correctness": "incorrect",
+   "faithfulness": "partially_supported",
+   "rationale": "The reference says the invariants allow only paper, shadow and backtest environments, so 'LIVE' in the shadow docs is just descriptive wording and shadow orders are never routed. The answer misses this invariant, claims the docs align with the rule, and then admits the sources don't describe it, so it misses the main point. Its claims about shadow mode validation and the evidence gate are supported by the sources, but the claimed alignment with the environment rule is not.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d189",
+   "correctness": "correct",
+   "faithfulness": null,
+   "rationale": "correct refusal",
+   "judge": "rule"
+  },
+  {
+   "question_id": "d190",
+   "correctness": "correct",
+   "faithfulness": null,
+   "rationale": "correct refusal",
+   "judge": "rule"
+  },
+  {
+   "question_id": "d192",
+   "correctness": "correct",
+   "faithfulness": null,
+   "rationale": "correct refusal",
+   "judge": "rule"
+  },
+  {
+   "question_id": "d194",
+   "correctness": "correct",
+   "faithfulness": null,
+   "rationale": "correct refusal",
+   "judge": "rule"
+  },
+  {
+   "question_id": "d207",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states that the signal is right if price fell at least the adverse threshold, comparing the reference price near the observed time with the lowest price through the horizon end. This matches the reference and the source docstring.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d208",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures the main key point (a negative notional would silently pass every 'too large' check, hence strictly positive) but omits the Pydantic enforcement and HTTP 422 rejection at the boundary. The stated claim is directly supported by the RiskRequest source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d209",
+   "correctness": "correct",
+   "faithfulness": "partially_supported",
+   "rationale": "The answer captures the key point: switch to `prompt` mode so the schema goes in the prompt, as the sources state. It omits the example servers (OpenRouter, Groq, vLLM, LM Studio) and adds the claim that this 'ensures' the response adheres to the schema, which the sources do not guarantee, though validation exists elsewhere.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d210",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures that OTEL is strict about the 128-bit/32-hex format and that hashing gives a deterministic, valid ID, matching the reference. It omits that the envelope trace_id is free-form and the SHA-256 first-128-bits detail. It also garbles the source's UUID statement into 'collision-resistant' reasoning tied to UUIDs colliding with hex representation, which is loosely taken from the source's odd wording.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d211",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures the reference's key points: DB hydration is the fast-and-correct path, avoids silent corruption from missed fills, and the durable consumer also redelivers. It omits the consumer rotation example, a minor detail. All claims are in the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d212",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states that status is computed from progress so the operator and AI layer read the same category rather than each making their own interpretation, which matches the reference and the source. It does not explicitly say it is 'arithmetic, not an opinion' beyond calling it an arithmetic value, but the key points are covered.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d213",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer correctly states that a failed probe in HALF_OPEN returns the breaker to OPEN for another reset_timeout window, matching the source and reference. It omits the success-closes-breaker point, but that is not what was asked.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d214",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer matches the reference's main point: /evaluate is an internal service-to-service call on the private network, and JWT would add latency to the 200ms budget with no security benefit. It omits that the other operational endpoints require RBAC scopes, which is a minor omission. All claims are directly supported by the routes.py source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d215",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures the core point (single transaction ensures consistent, same-moment reads), but omits the reference's mention of the hot-path use for metrics sampling and backpressure gating. It also slightly misstates that a single 'query' is used, though the source says one transaction; this is a minor deviation.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d216",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures the async I/O point (awaiting doesn't block the event loop) and the slow synchronous LLM call, but omits that the timeout covers the slowest backend budget. It also says 'entire stack' and 'slow local model', which the analyzer source does mention, so claims are supported.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d217",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures that the suffix keeps the analysis cache from returning a cached English result for a Turkish request, and that the suffix is load-bearing and affects calibration segments, matching the reference. Its wording is slightly muddled (the suffix 'affects the cache keys and calibration segments'), but nothing contradicts the sources, which state that both the cache and calibration key on prompt_version.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d218",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states that `tokens` holds the overall ranking and `by_risk_tier` splits tokens into low/medium/high, which the dashboard uses for its view. This matches the reference and the source. It omits that the ranking is by score and that the same tokens appear in both, but it contradicts nothing.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d219",
+   "correctness": "incorrect",
+   "faithfulness": "partially_supported",
+   "rationale": "The answer gives the reason from the service module docstring (ranked table and detail drawer disagreeing), not the tape_payload reason. The reference's key point is that the table reads persisted evidence while the drawer reads a fresh computation, so a field present in one but not the other would make a column empty when a row is opened. The answer misses this and substitutes a related but different rationale. The quote is real, but it comes from the service module's docstring about sharing a code path, not from tape_payload's serialization rationale.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d220",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states the schema is strict (extra=\"forbid\", enum-typed fields) with no fields able to express trade instructions, and that the disclaimer is overwritten server-side after validation. This matches the reference and the sources; it omits explicit examples (entries/exits/sizes/stops), which is a minor omission.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d221",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states the replay window stays short and checkpoints re-anchor automatically after external position changes (migrations, liquidations) without manual reconcile, matching the reference and the sources. The examples of migrations and liquidations come from the source text; it omits the 'current canonical positions' detail only slightly.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d222",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer correctly says signals are not evaluated, no new positions open, and open positions keep being marked on the equity curve, and that trading resumes when the regime matches again. It omits that the end-of-data force-close always runs, and it does not say explicitly that early exits are blocked (it only implies this by saying positions can be closed once the regime returns). Everything it states is supported by the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d223",
+   "correctness": "partially_correct",
+   "faithfulness": "partially_supported",
+   "rationale": "The answer covers claiming with FOR UPDATE SKIP LOCKED, running in a child task, and persisting the result and marking terminal, all matching the reference and sources. It omits the first step of reclaiming stale jobs, and its claim that the record stays locked while processing is an embellishment not in the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d224",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures the tradability claim that two studies answered negatively, which is supported by the sources, but omits the key point that all fields are conditional on the event occurring and so are not expected returns. The closing clause about misrepresenting the data is vague but not contradictory.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d225",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states the dispatcher does not automatically retry POISON rows and that they stay in the table for operator triage, matching the reference. The triage query is taken from the operational notes, so all claims are supported by the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d226",
+   "correctness": "incorrect",
+   "faithfulness": null,
+   "rationale": "generation failed",
+   "judge": "rule"
+  },
+  {
+   "question_id": "d227",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer correctly states that PAUSE_STRATEGY halts new entries for strategies on the symbol, matching the source. It omits that it is a reduce-only, non-exposure-increasing action, a secondary point in the reference.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d228",
+   "correctness": "partially_correct",
+   "faithfulness": "partially_supported",
+   "rationale": "The reference says the stored candle_<interval> keeps a row on its original interval so a 1h pair doesn't start querying 1m data it lacks and stop updating. The answer misses this key point about the row ceasing to update, and instead gives a muddled rationale about 'pretending to be live' and 'smearing', mixing in the sources' rationale for pinning to a fine interval, which is not the reason for reading the field back. It partly echoes the 'honest rather than lossy' idea but misattributes the mechanism.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d229",
+   "correctness": "incorrect",
+   "faithfulness": "supported",
+   "rationale": "The answer only repeats the name of one flag and does not explain the difference between the two flags or why there are two, so it misses the main point of the reference. It makes no claims beyond naming a flag that appears in the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d230",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer reproduces the source's statement that a missing forward candle means 'not yet' and that labelling it False would create fake misses and drag measured skill down, matching the reference's key points. It is written in English rather than Turkish, but the content is the same and fully supported by the outcome_worker source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d231",
+   "correctness": "correct",
+   "faithfulness": "partially_supported",
+   "rationale": "The answer matches the reference: validation only confirms well-formed shape and the data layer decides about candles. The extra claim that the market data service validates the symbol exists and is TRADING is supported by the exchange_info source (Binance exchangeInfo validation before backfill jobs), though it is Binance-specific and applies to backfill job creation, a slight generalization.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d232",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states that the reconnect log is the only positive signal that the broker is reachable again, and that the other sign is the dispatcher's published-row count rising as the outbox drains. Both points match the reference and are stated in the _on_reconnected source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d233",
+   "correctness": "correct",
+   "faithfulness": "partially_supported",
+   "rationale": "The answer states that the shared fetcher makes the politeness throttle (minimum interval between any two outbound requests) global across index polling, robots.txt lookups and article extraction, matching the reference. The added claim about preventing overloading any single server is a mild inference not stated in the sources, though consistent with the politeness intent.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d234",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer matches the reference: plateaus resolve to their first bar, with strict comparison against the left wing and non-strict against the right, yielding one swing. All of this is stated in the find_swings source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d235",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures the atomicity purpose and the crash/outage-loss rationale, which is supported by the sources. It omits the commit-together-or-roll-back-together point and the 'event if and only if state changed' invariant, and it does not mention the build_events callback or the order/position/balance changes.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d236",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer matches the reference: multi-symbol signals are fanned out to one message per symbol so per-symbol consumers can subscribe narrowly, and MACRO signals publish once to the GLOBAL sentinel subject. Both points are stated directly in the ShadowPublisher.publish source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d237",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states that changing family defaults only affects future intents and that positions opened under the old default keep their trailing state, so clearing is needed for existing positions. This matches the reference and is directly supported by the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d238",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer includes both reference points (drawdown below rearm_below and cooldown_hours elapsed) and adds operator acknowledgement, which the sources state explicitly as a third condition, so it contradicts nothing and is fully supported.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d239",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer says the events roll back with the state so none are emitted, matching the reference's main point (rolled back, not visible). It omits that there are three events and that on commit consumers see them all together, but nothing contradicts the reference. The claims are supported by the apply_fill_to_order docstring and the _build_fill_events docstring.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d240",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer restates the reference: entries are also written to structured logs at INFO level so ops can correlate audit events with service logs without cross-joining two data sources. This is stated nearly verbatim in the AuditLogger source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d241",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer covers the key points of the reference: float drift past 1e-12 over thousands of fills, shifting the gate boundary by cents per fill, and Decimal matching the NUMERIC(18, 8) column. It omits the sign-based decision detail and the Decimal(str(x)) specifics, but nothing contradicts the reference, and all claims are in the source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d242",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states that bus.publish bypasses the outbox and that the event must be enqueued in the same session as the state mutation so both are atomic, matching the reference. It omits the enqueue_events detail and the commit-on-exit mention, but the key points are present. The silent-drop and crash-safety claims are supported by the Problem section; 'reliably published' is a mild extrapolation, though consistent with the at-least-once semantics.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d243",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states migration to Kafka is possible via the event envelope abstraction, matching the reference's key point; it omits the 'unlikely' caveat, which is minor. 'Smooth transition' is a slight embellishment, but the sources do support migration through the abstraction.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d244",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states that alternating the order prevents either pipeline from always getting a warm prompt cache, which keeps the comparison fair. This matches the reference and the sources (README and before_after.py docstring).",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d245",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states each model has its own build in rag.indexes so nomic and bge-m3 indexes coexist, matching the core of the reference; it omits the 'while the larger golden set is measured' detail but adds that name and dimension are recorded, forcing a re-index, which the sources support (the 'rather than overwriting' framing is consistent with migration 0003).",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d247",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states the core point from the reference and the sources (everything runs on a local Ollama model, so no paid key is needed). It omits that cloud models like Anthropic are optional for the judge and comparison runs, so it is incomplete but does not contradict anything. All claims are directly in the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d249",
+   "correctness": "correct",
+   "faithfulness": "partially_supported",
+   "rationale": "The answer captures the key point: daily runs build history so momentum, acceleration and lifecycle sharpen instead of the day-one 24h-change fallback. It omits explicitly mentioning point-in-time rows written to narrative.observations, but this is minor. The extra claim about 'improving accuracy of observations and materialized snapshots' is a mild embellishment; the snapshots are written per the sources, but accuracy improvement is not stated.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d251",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states that the outbox tables have identical structure, so a single dispatcher in libs/platform-events/src/platform_events/outbox.py can be shared. This matches the reference and the sources (uniform schema shape, shared dispatcher implementation in that file).",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d252",
+   "correctness": "incorrect",
+   "faithfulness": "partially_supported",
+   "rationale": "The reference says retrieved content is treated as data, wrapped and labelled in the prompt, with an injection test suite. The answer instead describes restricting to context with mandatory citations checked by the output guard, which is a different mechanism and misses data-not-instructions, wrapping/labelling, and the injection tests. The cited source does support the citation/refusal claim, but it does not say this prevents hidden instructions from hijacking the model, so that link is an unsupported inference.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d253",
+   "correctness": "incorrect",
+   "faithfulness": null,
+   "rationale": "false refusal",
+   "judge": "rule"
+  },
+  {
+   "question_id": "d254",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures the key point: validation failure triggers one retry with the error fed back, and the older clients lacked this (sources say the new one adds it, and the old client dropped malformed JSON). It omits the JSON-schema wrapper/replacement of httpx clients detail but nothing contradicts the reference. The StructuredOutputError on second failure is in the sources; the 'likely did not' hedge about old clients is an inference loosely supported by the commit message about the old client dropping malformed answers.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d256",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer states that audit-svc never subscribed to risk.audit where risk.evaluation.completed is published, so decisions never reached audit.events, and that the commit adds the subscription. This matches the reference and the commit message. It omits explicitly mentioning that the AUDIT stream did capture the messages, but that is implied by the question and not contradicted.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d257",
+   "correctness": "partially_correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures the general cause (script drifted from canonical Streams declaration, subject mismatch) but omits the specifics: GOVERNANCE on governance.> vs publishers using gov.*, EVALUATION on evaluation.> vs eval.>, and that no stream matched the published subjects. Its claims are supported by the commit message, though the vague wording adds nothing unsupported.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d259",
+   "correctness": "correct",
+   "faithfulness": "partially_supported",
+   "rationale": "The answer names DASHBOARD_ALLOWED_HOSTS as a comma-separated host list with the '.ts.net' example, matching the reference's key points. It omits that unset keeps the localhost-only check, a minor omission. The 'or IP address' detail is not in the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d260",
+   "correctness": "partially_correct",
+   "faithfulness": "partially_supported",
+   "rationale": "The answer correctly states the operator name comes from API_GATEWAY_OPERATOR_NAME (default 'operator') and that the caller's name is ignored because the gateway does not authenticate callers. It omits that each action also names its target, and adds a muddled claim that the gateway 'always uses its own identity' and a private-network recommendation (the latter is in the sources, but the former conflates the service identity with the operator name).",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d261",
+   "correctness": "partially_correct",
+   "faithfulness": "partially_supported",
+   "rationale": "The answer correctly says a failing part becomes an error slot, matching the main point, but omits that the endpoint gathers registry and portfolio analytics, that the rest of the response still returns, and that the environment is validated first. It also adds that the page shows 'Unavailable' or a dash, which the sources say about the Strategies/Portfolio pages' UI generally (Overview and Portfolio commits), not explicitly the strategies endpoint.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "d262",
+   "correctness": "correct",
+   "faithfulness": "supported",
+   "rationale": "The answer captures the main point: list endpoints return arrays, so dict annotations were inaccurate and the helpers were retyped as Any. It omits the mention of the two research-control passthrough routes, a minor detail. All claims are supported by the commit message and docstrings.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "h001",
+   "correctness": "incorrect",
+   "faithfulness": null,
+   "rationale": "false refusal",
+   "judge": "rule"
+  },
+  {
+   "question_id": "h002",
+   "correctness": "partially_correct",
+   "faithfulness": "partially_supported",
+   "rationale": "The answer lists the four LangGraph benefits (checkpointer, interrupt, conditional edges, span per node) correctly, but the first part is muddled: it says the simple pipeline avoids a framework that hides details and implies LangGraph is not used, and omits that the design uses a hand-written shallow StateGraph without prebuilt agents or framework prompts. This is a confused framing that partly contradicts the design, which does choose LangGraph. The benefits themselves are supported by the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "h003",
+   "correctness": "partially_correct",
+   "faithfulness": "partially_supported",
+   "rationale": "The answer captures the RBAC claims (subject, roles, scopes, environment, audience/issuer) and the role→permission check, but omits the RS256 default that lets services verify without the signing key. It also misstates that the endpoint needs a 'role' read:strategies (it is a permission). Most claims are in the sources, but the SECURITY_JWT_SECRET 'mandatory' claim is only true for non-dev deployments, and it doesn't mention that.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "h004",
+   "correctness": "incorrect",
+   "faithfulness": "partially_supported",
+   "rationale": "The reference says the backend and model are selected from the dashboard, persisted in the research.control row, and resolved via platform-llm's backend registry. The answer instead describes how to add a provider (factory in providers.py, BACKENDS, BackendProfile) and mentions the default env variable, missing the dashboard selection, persistence, and registry points. The sources do support the details it cites, though it frames them as the place of selection, which is a stretch.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "h005",
+   "correctness": "incorrect",
+   "faithfulness": "unsupported",
+   "rationale": "The reference says both Claude CLI and Codex CLI backends work. The answer wrongly claims the docs only cover Claude CLI and that Codex gives no information, although the sources list ChatCodexCli and CodexCliError. It misses the main point and does not confirm that we can work with both. It is also unsupported in saying Codex is not covered.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "h006",
+   "correctness": "correct",
+   "faithfulness": null,
+   "rationale": "correct refusal",
+   "judge": "rule"
+  },
+  {
+   "question_id": "q01",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference answer is absent, so correctness is set to incorrect as instructed. The answer's claims (lower operational complexity, lower latency for the risk-critical signal chain, sufficient volume for trading) are all supported by the ADR sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q02",
+   "correctness": null,
+   "faithfulness": "partially_supported",
+   "rationale": "The reference is absent, so correctness is set to incorrect per the instructions. The answer's claim matches ADR-002, which says direct clock calls cause lookahead bugs. However, the sources do not say that services receive simulated time through the clock abstraction, so that detail is an inference.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q03",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference is set to none, so correctness is forced to incorrect per the instructions. The answer's claims (outbox row inserted in same session, event persists and is published after restart) are supported by the sources, though 'upon service restart' is a mild simplification of the dispatcher polling.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q04",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference is absent, so correctness is set to incorrect per the instructions. The answer's claims (poison after max_attempts, no automatic retry, kept in the table for operator triage) are all directly supported by the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q05",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference is absent, so correctness must be set to incorrect per instructions. The answer itself matches the source: write-amplification adds DB load, market data is best-effort, missed candles are reconstructed on reconnect, so silent-drop risk is small.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q06",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference is absent, so correctness is set to incorrect per the instructions. The answer is faithful to the check_kill_switch source, which says new exposure is rejected while close_long/close_short intents still flow because closes are risk-reducing.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q07",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference answer is absent, so correctness is set to incorrect as instructed. The answer itself is fully supported by the sources, which state that any check failure or error results in a REJECT verdict under the fail-closed design.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q08",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference is absent, so correctness is set to incorrect as instructed. The answer itself matches the sources: Redis falls back to PostgreSQL, and if both are unreachable a fail-closed state rejecting all intents is returned. The sources support every claim.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q09",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference answer is absent, so correctness is set to incorrect as instructed. The answer's claims (percentage applied to peak_equity kept by the DrawdownTracker; fails closed when no equity is on record) are all stated in the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q10",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference is '(none)', so per the instructions correctness is set to incorrect. The answer's claims (advisory, reduce-only, type-level enforcement with no bullish/long direction) are all supported by the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q11",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference answer is '(none)', so correctness must be set to incorrect per the instructions. The answer's content is supported by the news calibration source (fetch realized forward return after horizon, decide direction hit, Brier-score confidence), though it omits details like the binance candles and unscoreable cases, and the 'binary outcome' wording is consistent with the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q12",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The answer matches the ADR's context: news clustering groups near-duplicate headlines where normalised title similarity is cheap, explainable and good enough, and the clustering docstring adds deterministic, dependency-free, unit-testable. The reference is absent, so correctness is set to incorrect per instructions. The claims are supported by the sources, though 'more sophisticated method' is a mild paraphrase not stated verbatim.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q13",
+   "correctness": null,
+   "faithfulness": "partially_supported",
+   "rationale": "The reference is absent, so per the instructions correctness is set to incorrect. The answer's claims (runtime check before every fetch, rules evaluated, fail-closed on errors) match the sources, though 'disallowed paths' being fail-closed is slightly imprecise (disallowed paths are simply not fetched; fail-closed applies to 401/403/5xx/network errors) and 404 allows everything.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q14",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference is absent, so correctness is set to incorrect as instructed. The answer's stage list and the operator requirement for approved match the architecture source, though 'for each stage' and 'human' are slight embellishments of the source wording.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q15",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "No reference answer is provided, so correctness is set to incorrect as instructed. The answer's claims (JWT checked against role→permission map, example permissions, gateway role, unauthenticated /evaluate, static mapping reviewed in PRs) are all supported by the sources, though it never names the actual roles beyond gateway.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q16",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference answer is absent, so per the instructions correctness is set to incorrect. The answer's claims (own identity, short-lived self-minted token, subject api-gateway, role gateway) are all directly stated in the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q17",
+   "correctness": null,
+   "faithfulness": "partially_supported",
+   "rationale": "The reference is absent, so correctness is set to incorrect as instructed. The answer's claims match the sources (60s poll, open positions, unsettled events, formula with side_sign, single transaction, idempotency), though it attributes idempotency to the single transaction when the sources credit the UNIQUE constraint, and it omits the funding_time filter and the mark price fallback.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q18",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference is absent, so correctness is set to incorrect as instructed. The answer's list of six rules matches the detector source exactly, so every claim is supported.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q19",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference is absent, so correctness is set to incorrect as instructed. The answer's claims (DSR, multi-trial selection bias, expected maximum Sharpe under null true SR = 0, number of trials and Sharpe variance, López de Prado §14.7.3 and Bailey & López de Prado 2014) are all found in the compute_dsr source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q20",
+   "correctness": null,
+   "faithfulness": "partially_supported",
+   "rationale": "The reference is absent, so correctness is set to incorrect per instructions. The answer is largely supported by the sources (artifact with logistic coefficients and isotonic table per direction/horizon, calibrated: false otherwise), but the explicit 'calibrated: true' value is not stated in the sources, only inferred.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q21",
+   "correctness": null,
+   "faithfulness": "partially_supported",
+   "rationale": "The sources do answer the question: the measurement compares direction/event-type accuracy and pipeline success, and the commit reports that where the model already follows the schema both layers score 100% valid answers, while malformed JSON from gpt-oss was dropped by the old client but recovered by the new one, and a partial qwen run improved from 3 of 7 to 6 of 7 events. The answer claims the docs give no clear answer and says there is no comparison of output quality, which misses the main point and is partly contradicted (accuracy is a measured metric, and differences were reported). Its description of the sources is mostly accurate, but the conclusion of no answer is not supported.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q22",
+   "correctness": "incorrect",
+   "faithfulness": null,
+   "rationale": "false refusal",
+   "judge": "rule"
+  },
+  {
+   "question_id": "q23",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The answer is supported by the sources: consumers must dedupe on envelope.event_id, done via IdempotencyStore.reserve, which atomically claims a key and returns False on duplicates. No reference answer is given, so correctness is set to incorrect per the instructions.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q24",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference answer is absent, so correctness is set to incorrect as instructed. The answer itself matches the sources: a producer MINOR newer than the consumer's is forward-incompatible and rejected, and the caller is expected to route rejected envelopes to a DLQ.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q25",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference is absent, so correctness is set to incorrect as instructed. The answer's claim that _claim_batch uses SELECT ... FOR UPDATE SKIP LOCKED so replicas pick up different rows is supported by the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q26",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference answer is absent, so correctness is set to incorrect per the instructions. The answer is supported by the sources: get_clock returns the current platform clock instance, and the Clock docs say time access via the clock enables deterministic replay, backtesting, and simulation.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q27",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference is absent, so correctness is set to incorrect as instructed. The answer matches the risk-engine create_app source, which lists correlation-ID middleware, rate limiting, Prometheus metrics, and the /health, /ready, /startup probes; the app_scaffold source also supports these items.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q28",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The answer matches the build_registry source: Ollama is always offered, and if the server is down, calls fail loudly and land as failed analyses. The reference is absent, so correctness is set to incorrect per instructions.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q29",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference answer is absent, so correctness must be set to incorrect as instructed. The answer's claims (returns True, logs the error, reservation treated as granted, DB-level dedup is the correctness boundary) are all supported by the sources; the counter increment is omitted but not contradicted.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q30",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference answer is absent (none), so per the instructions correctness is set to incorrect. The answer itself is fully supported by the source docstring, which says a multiplier below 1.0 tightens all limits.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q31",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference answer is absent, so correctness is set to incorrect as instructed. The answer's claim is supported by the sources: both the architecture doc and the llm-research-svc README say structured_call is implemented by LangChainClient in the platform-llm library (langchain_client.py).",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q32",
+   "correctness": null,
+   "faithfulness": "partially_supported",
+   "rationale": "The reference is absent, so correctness is set to incorrect per instructions. The answer is largely supported by the sources: execution services subscribe to these subjects and halt order submission on engage. The 'resume order submission' on release is an inference, and the sources also mention notification-svc consuming these events, which the answer omits.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q33",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference is '(none)', so correctness is set to incorrect per the instructions. The answer matches the SleeveBreakerDecision fields (state, size_multiplier, flatten, block_new_entries, reason) from the sources, so every claim is supported.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q34",
+   "correctness": null,
+   "faithfulness": "partially_supported",
+   "rationale": "The reference is absent, so correctness is set to incorrect as instructed. The answer's list of settings matches the README, but it wrongly presents DATABASE_URL and NATS_URL as LLM_RESEARCH_-prefixed settings, when the README says they come from platform-common settings, and it omits the backend settings like OPENAI_BASE_URL and CLAUDE_CLI_ENABLED.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q35",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The sources state that migration 0002 (0002_pgvector.py) creates the vector extension, so the answer is supported. The reference answer is '(none)', so per instructions correctness is set to incorrect.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q36",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference is absent, so correctness is set to incorrect as instructed. The answer's claim (kill switch blocks new positions but allows closes because closes are risk-reducing) is directly supported by the check_kill_switch source.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q37",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference is absent, so correctness is set to incorrect as instructed. The answer's claim that the event is not silently dropped is supported by the sources, but it omits the key mechanism (the outbox row is written in the same transaction and a dispatcher publishes it later, at-least-once) and mostly cites logging and metrics.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q38",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference answer is absent, so correctness is set to incorrect as instructed. The answer's claims (lower operational complexity, lower latency for the risk-critical chain, sufficient volume for ~10K events/s, single-operator platform) are all supported by ADR-001.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q39",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference is absent, so correctness is set to incorrect as instructed. The answer's claims are supported by ADR-002, which names the lookahead problem from datetime.now()/time.time() and the mandatory clock abstraction. The ADR excerpt does not detail how the abstraction works, but the answer stays within what it says.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q40",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference is absent, so correctness is set to incorrect as instructed. The answer's claims (near-duplicate headlines, normalised title similarity cheap/explainable/good enough, lexical matching deterministic, dependency-free, cheap, unit-testable) are all found in the ADR context and clustering.py docstring.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q41",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The answer's core claim (research layer is a reduce-only risk filter, so signals can only express risk-reducing actions) is supported by the ResearchDirection and ResearchRiskFlag sources, but it omits specifics (no bullish member, non-exposure-increasing flags, shadow-only) and its second sentence is somewhat circular. The reference is absent, so correctness is set to incorrect as instructed.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q42",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference is absent, so correctness is set to incorrect per the instructions. The answer's stage list matches the candidates.py pipeline (PROPOSED → ... → APPROVED), but it omits the walk_forward, sandbox and shadow stages from the architecture lifecycle and the operator requirement for approval; the gate claim is supported.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q43",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "No reference answer is given, so correctness is set to incorrect as instructed. The answer's claim (gateway uses its own identity, subject api-gateway, role gateway, with a self-minted short-lived token) is supported by the sources, though it contains stray Chinese text and a dangling 'citations follow' with none given.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q44",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "No reference answer is provided, so correctness is set to incorrect per the instructions. The answer's claim that get_clock returns the current platform clock instance matches the source docstring exactly.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q45",
+   "correctness": null,
+   "faithfulness": "supported",
+   "rationale": "The reference answer is absent, so correctness is set to incorrect as instructed. The answer's claim that a row becomes poison after max_attempts failed publishes is directly supported by the sources.",
+   "judge": "sonnet"
+  },
+  {
+   "question_id": "q46",
+   "correctness": "correct",
+   "faithfulness": null,
+   "rationale": "correct refusal",
+   "judge": "rule"
+  },
+  {
+   "question_id": "q47",
+   "correctness": "correct",
+   "faithfulness": null,
+   "rationale": "correct refusal",
+   "judge": "rule"
+  },
+  {
+   "question_id": "q48",
+   "correctness": "correct",
+   "faithfulness": null,
+   "rationale": "correct refusal",
+   "judge": "rule"
+  },
+  {
+   "question_id": "q49",
+   "correctness": "correct",
+   "faithfulness": null,
+   "rationale": "correct refusal",
+   "judge": "rule"
+  },
+  {
+   "question_id": "q50",
+   "correctness": "correct",
+   "faithfulness": null,
+   "rationale": "correct refusal",
+   "judge": "rule"
+  },
+  {
+   "question_id": "q51",
+   "correctness": "correct",
+   "faithfulness": null,
+   "rationale": "correct refusal",
+   "judge": "rule"
+  },
+  {
+   "question_id": "q52",
+   "correctness": "correct",
+   "faithfulness": null,
+   "rationale": "correct refusal",
+   "judge": "rule"
+  },
+  {
+   "question_id": "q53",
+   "correctness": "correct",
+   "faithfulness": null,
+   "rationale": "correct refusal",
+   "judge": "rule"
+  }
+ ]
+}

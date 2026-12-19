@@ -68,14 +68,20 @@ async def run_judgements(
     *,
     done: set[str],
     on_result: Callable[[Verdict], None] | None = None,
+    max_model_calls: int | None = None,
 ) -> list[Verdict]:
+    """``max_model_calls`` caps the paid calls (rule verdicts are free), to measure cost on a few first."""
     verdicts: list[Verdict] = []
+    calls = 0
     for question in questions:
         answer = answers.get(question.id)
         if answer is None or question.id in done:
             continue
         verdict = rule_verdict(question, answer)
         if verdict is None:
+            if max_model_calls is not None and calls >= max_model_calls:
+                break
+            calls += 1
             sources = sources_block([Hit(chunks[c], 0.0) for c in answer.chunk_ids if c in chunks])
             verdict = await judge_answer(client, model, question, answer, sources=sources)
         verdicts.append(verdict)
@@ -121,7 +127,7 @@ def verdict_from_record(record: Mapping[str, Any]) -> Verdict:
     )
 
 
-def _resume(path: Path, meta: Mapping[str, Any], fresh: bool) -> list[dict[str, Any]]:
+def resume_records(path: Path, meta: Mapping[str, Any], fresh: bool) -> list[dict[str, Any]]:
     if fresh or not path.exists():
         return []
     old_meta, records = load_records(path)
@@ -154,7 +160,7 @@ def main_answer(argv: Sequence[str] | None = None) -> int:
         "k": args.k,
         "max_source_chars": MAX_SOURCE_CHARS,
     }
-    records = [answer_from_record(r) for r in _resume(args.out, meta, args.fresh)]
+    records = [answer_from_record(r) for r in resume_records(args.out, meta, args.fresh)]
 
     def keep(answer: Answer) -> None:
         records.append(answer)
@@ -183,6 +189,7 @@ def main_judge(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--answers", type=Path, default=ANSWERS)
     parser.add_argument("--out", type=Path, default=VERDICTS)
     parser.add_argument("--fresh", action="store_true")
+    parser.add_argument("--limit", type=int, default=None, help="stop after this many model calls (resume later)")
     args = parser.parse_args(argv)
 
     golden = load_golden(*sorted(args.repo.glob(DEFAULT_GOLDEN_GLOB)))
@@ -195,7 +202,7 @@ def main_judge(argv: Sequence[str] | None = None) -> int:
         "judge_sha": judge_hash(),
         "answers": answer_meta,
     }
-    records = [verdict_from_record(r) for r in _resume(args.out, meta, args.fresh)]
+    records = [verdict_from_record(r) for r in resume_records(args.out, meta, args.fresh)]
 
     def keep(verdict: Verdict) -> None:
         records.append(verdict)
@@ -212,6 +219,7 @@ def main_judge(argv: Sequence[str] | None = None) -> int:
             args.model,
             done={r.question_id for r in records},
             on_result=keep,
+            max_model_calls=args.limit,
         )
     )
     return 0

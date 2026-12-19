@@ -14,6 +14,8 @@ is pinned to one corpus snapshot, the commit named in the golden files.
 | label answers by hand | `uv run rag-label` (in a terminal) | The owner | `answers/labels-owner.json` |
 | answer quality and judge agreement | `uv run rag-answer-report` | local | `reports/answers.md` |
 | the advisor's routes, tools and clarifying questions | `uv run advisor-trajectory` | local (Ollama; services canned) | `reports/trajectory.md` |
+| the advisor on the golden set, then judged | `uv run advisor-golden`, `uv run rag-judge --answers evals/answers/advisor/answers.json --out evals/answers/advisor/verdicts.json` | local, then the judge's quota | `answers/advisor/` |
+| advisor vs baseline, paired | `uv run rag-answer-compare` | local | `reports/advisor-vs-baseline.md` |
 
 `make eval-gate` runs the CI tier; `make eval` adds the retrieval ablation.
 
