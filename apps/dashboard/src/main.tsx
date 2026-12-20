@@ -11,6 +11,7 @@ import "@/styles/squeeze.css";
 import "@/styles/watchlist.css";
 import "@/styles/settings.css";
 import "@/styles/admin.css";
+import "@/styles/advisor.css";
 import "@/i18n"; // initialize the global i18next instance before any component renders
 import { App } from "./App";
 

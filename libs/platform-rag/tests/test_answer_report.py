@@ -91,3 +91,13 @@ def test_agreement_section_appears_once_labels_exist() -> None:
 
 def test_without_labels_the_report_says_the_judge_is_uncalibrated() -> None:
     assert "not calibrated yet" in _report()
+
+
+def test_a_model_rater_is_named_and_not_called_human() -> None:
+    labels = [Label("q1", "correct", "supported"), Label("q2", "incorrect", "unsupported")]
+
+    report = render_answer_report(QUESTIONS, ANSWERS, VERDICTS, META, labels=labels, rater="claude", human_rater=False)
+
+    assert "## Judge vs claude (a model, not a human)" in report
+    assert "not a calibration against human judgement" in report
+    assert "q2: claude incorrect" not in report or "human" not in report.split("## Judge vs")[1]

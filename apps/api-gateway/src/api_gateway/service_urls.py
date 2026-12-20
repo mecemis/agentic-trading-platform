@@ -38,3 +38,4 @@ class ServiceURLs(BaseSettings):
     notification: str = "http://localhost:8019"
     promotion: str = "http://localhost:8011"
     narrative: str = "http://localhost:8080"
+    advisor: str = "http://localhost:8021"

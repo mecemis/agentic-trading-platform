@@ -107,8 +107,8 @@ history (section 11, M6), not an extraction.
 - No fine-tuning. No new strategy research.
 - No rewrite of `llm-research-svc` behaviour. The LLM client moves into a library
   (M0) with no behaviour change, so both apps share it.
-- No dashboard page in the first cut. A CLI and one HTTP endpoint come first; an
-  Advisor page is optional (M7).
+- No dashboard page in the first cut. A CLI and one HTTP endpoint came first; the
+  Advisor page followed in M7.
 
 ## 5. Anti-goals (a failure even if it technically works)
 
@@ -400,6 +400,15 @@ docs/adr/                  003-embeddings-for-qa-retrieval.md, ...
       `evals/reports/answers.md`.
     - Not yet trusted: the owner's labels (`rag-label`, 50 answers, blind to the judge)
       are pending, so the judge-human kappa is still open.
+    - Stand-in until then: Claude Opus labelled the same 50 answers, blind to the
+      verdicts (`evals/answers/labels-claude.json`, marked `human: false`; the
+      report names the rater and calls it model-vs-model agreement). Correctness
+      kappa 0.67 [0.42, 0.87], 33/40 agree, all 7 disagreements the judge
+      grading partial what the labeller graded correct. Faithfulness kappa 0.26
+      [0.06, 0.49], 35/50: the judge calls support partial much more often (10 of
+      42 the labeller called supported). Read: the judge is strict, not wrong in
+      direction; its faithfulness rate (0.78) is probably an underestimate. A
+      second model shares the judge's blind spots, so this is not calibration.
   - Baseline and the CI-tier gate.
     - Status: `rag-gate` in CI compares lexical+ctx with
       `evals/baselines/retrieval.json` per question and fails when the paired
@@ -578,7 +587,30 @@ docs/adr/                  003-embeddings-for-qa-retrieval.md, ...
     has no LICENSE yet: that is the owner's decision before it goes public.
   - README: the ablation table, the results with their limits, how to run and
     observe the advisor.
-- **M7. Optional.** An Advisor page in the dashboard (EN/TR).
+- **M7. Advisor page.** Done.
+  - Dashboard `/advisor` (EN/TR): a conversation thread, follow-ups in the same
+    thread, the clarifying question answered in place, example questions, a new
+    conversation button. Each answer shows its route (docs and code, live
+    status, out of scope), whether it declined, the tool it called, its sources,
+    the steps the graph took, model calls, tokens, seconds, cost when the model
+    is priced, the trace id and the prompt fingerprint
+    ([screenshot](../architecture/advisor-page.png)).
+  - The page talks to the api-gateway (`/api/v1/advisor/ask`, `/reply`), which
+    forwards to advisor-agent with its own service token; the `gateway` role
+    already holds `read:dashboard`, so no permission was widened. The proxy
+    checks length and thread id before forwarding and turns a stopped advisor
+    into a 502 that says how to start it.
+  - `scripts/run_services.sh` starts the advisor (`advisor_agent.cli:
+    build_app_from_env`, port 8021; models from `ADVISOR_MODEL`,
+    `ADVISOR_ROUTER_MODEL`, `ADVISOR_EMBED_MODEL`, `ADVISOR_TRACING=1`). It needs
+    Ollama; if Ollama is down, only the advisor fails and the supervisor retries.
+  - All dashboard conversations share the gateway's subject, so threads are kept
+    apart only by their random id: fine for one operator, not for several.
+  - Verified live through the dashboard: a corpus answer in Turkish (32 s, two
+    calls), a follow-up "is it on now?" that the rewrite step resolved to the
+    kill switch and answered from `risk_state` (21 s, four calls), an English
+    corpus answer (27 s), the 502 with the advisor stopped and the 422 on an
+    empty question.
 
 **Timebox:** M0 to M2 must stand alone as a shippable story ("I built retrieval and
 proved it with numbers") if time runs out. The agent is the second chapter.

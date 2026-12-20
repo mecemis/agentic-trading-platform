@@ -12,6 +12,7 @@ function lazyPage<K extends string>(load: () => Promise<Record<K, ComponentType>
   return lazy(() => load().then((module) => ({ default: module[name] })));
 }
 
+const AdvisorPage = lazyPage(() => import("@/pages/AdvisorPage"), "AdvisorPage");
 const MarketsPage = lazyPage(() => import("@/pages/MarketsPage"), "MarketsPage");
 const MarketPulsePage = lazyPage(() => import("@/pages/MarketPulsePage"), "MarketPulsePage");
 const WatchlistPage = lazyPage(() => import("@/pages/WatchlistPage"), "WatchlistPage");
@@ -51,6 +52,7 @@ export function App() {
           <Route element={<Layout />}>
             <Route index element={<Navigate to="/overview" replace />} />
             <Route path="/overview" element={<OverviewPage />} />
+            <Route path="/advisor" element={<AdvisorPage />} />
             <Route path="/markets" element={<MarketsPage />} />
             <Route path="/markets/pulse" element={<MarketPulsePage />} />
             <Route path="/markets/watchlist" element={<WatchlistPage />} />

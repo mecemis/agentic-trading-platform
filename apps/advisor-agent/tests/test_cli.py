@@ -82,3 +82,25 @@ async def test_chat_sends_follow_ups_to_one_thread_and_routes_a_reply_to_a_clari
     ]
     assert len({thread for _, thread, _ in advisor.calls}) == 1
     assert any("Limits or state?" in chunk for chunk in out) and any("A: limits" in chunk for chunk in out)
+
+
+def test_the_service_runner_builds_the_app_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    from advisor_agent import cli
+    from advisor_agent.graph import Deps
+    from platform_llm.base import MockLLMClient
+
+    seen: dict[str, object] = {}
+
+    def fake_deps(args: object, *, services: object) -> tuple[Deps, str]:
+        seen["model"] = args.model
+        retriever = type("R", (), {"name": "r", "search": lambda self, q, k: []})()
+        return Deps(client=MockLLMClient(responses=[]), router_model="r", answer_model="a", retriever=retriever), "x"
+
+    monkeypatch.setattr(cli, "build_deps", fake_deps)
+    monkeypatch.setenv("ADVISOR_MODEL", "qwen2.5:7b")
+    monkeypatch.setenv("SECURITY_JWT_SECRET", "s" * 32)
+
+    app = cli.build_app_from_env()
+
+    assert seen["model"] == "qwen2.5:7b"
+    assert "/api/v1/advisor/ask" in {getattr(r, "path", "") for r in app.routes}

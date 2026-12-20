@@ -3,6 +3,7 @@
 // src/i18n.ts `resources`.
 import "i18next";
 
+import type advisor from "@/locales/en/advisor.json";
 import type common from "@/locales/en/common.json";
 import type markets from "@/locales/en/markets.json";
 import type narrative from "@/locales/en/narrative.json";
@@ -26,6 +27,7 @@ declare module "i18next" {
       strategy: typeof strategy;
       narrative: typeof narrative;
       squeeze: typeof squeeze;
+      advisor: typeof advisor;
     };
   }
 }

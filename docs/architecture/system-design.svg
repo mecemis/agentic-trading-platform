@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 850" width="1400" height="850" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1000" width="1400" height="1000" role="img" aria-labelledby="t d">
   <title id="t">agentic-trading-platform: system design</title>
-  <desc id="d">Services, event bus, data stores and the advisory AI layer of a crypto, paper-only trading platform. Solid arrows are synchronous HTTP, dashed arrows are NATS events, dotted arrows are advisory or read-only calls.</desc>
+  <desc id="d">Three columns: the paper trading path, the gated strategy lifecycle and the advisory AI layer, separated by an advisory boundary. The operator reaches everything through the dashboard and the api-gateway; every state change becomes an event on NATS JetStream; PostgreSQL, Redis and the observability stack are shared. Solid arrows are synchronous HTTP, dashed arrows NATS events, dotted arrows read-only calls.</desc>
   <defs>
     <style>
       text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #0f172a; }
@@ -12,239 +12,240 @@
       .z-paper { fill: #fff1f2; stroke: #fecdd3; }
       .z-life { fill: #f0fdf4; stroke: #bbf7d0; }
       .z-ai { fill: #eff6ff; stroke: #bfdbfe; }
-      .z-data { fill: #f8fafc; stroke: #cbd5e1; }
       .box rect { fill: #ffffff; stroke: #334155; stroke-width: 1.3; }
       .box.store rect { fill: #f8fafc; }
+      .box.ext rect { fill: #f8fafc; stroke-dasharray: 4 3; }
       .box.built rect { stroke: #2563eb; stroke-width: 2; }
-      .box.planned rect { stroke: #64748b; stroke-dasharray: 6 4; fill: #f8fafc; }
-      .box.critical rect { stroke: #be123c; stroke-width: 2; }
+      .box.critical rect { stroke: #be123c; stroke-width: 2.2; }
+      .box.human rect { fill: #fffbeb; stroke: #b45309; stroke-width: 2; }
       .title { font-size: 13.5px; font-weight: 600; text-anchor: middle; }
       .port { font-size: 11px; font-weight: 400; fill: #64748b; }
       .sub { font-size: 10.5px; fill: #475569; text-anchor: middle; }
+      .pill rect { fill: #dbeafe; stroke: #2563eb; stroke-width: 1; }
+      .pill.guard rect { fill: #fee2e2; stroke: #be123c; }
+      .pill.alt rect { fill: #f1f5f9; stroke: #64748b; }
+      .pill text { font-size: 11px; text-anchor: middle; fill: #0f172a; }
       .edge { fill: none; stroke-width: 1.5; }
       .edge.sync { stroke: #334155; }
       .edge.event { stroke: #7c3aed; stroke-dasharray: 7 4; }
-      .edge.advisory { stroke: #2563eb; stroke-dasharray: 2 4; stroke-linecap: round; }
-      .edge-label { font-size: 10.5px; fill: #475569; text-anchor: middle; paint-order: stroke; stroke: #ffffff; stroke-width: 3px; }
+      .edge.read { stroke: #2563eb; stroke-width: 2; stroke-dasharray: 2 4; stroke-linecap: round; }
+      .edge.inner { stroke: #475569; stroke-width: 1.2; }
+      .edge-label { font-size: 10.5px; fill: #475569; paint-order: stroke; stroke: #ffffff; stroke-width: 3px; }
+      .wall { stroke: #be123c; stroke-width: 2; stroke-dasharray: 10 6; }
+      .wall-label { font-size: 11.5px; font-weight: 600; fill: #be123c; }
+      .bus { fill: #f5f3ff; stroke: #7c3aed; stroke-width: 1.5; }
+      .bus-title { font-size: 14px; font-weight: 700; fill: #5b21b6; }
+      .bus-sub { font-size: 11px; fill: #5b21b6; }
       .legend { font-size: 11.5px; fill: #334155; }
+      .note { font-size: 11.5px; fill: #334155; }
     </style>
-    <marker id="arrow-sync" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker>
-    <marker id="arrow-event" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker>
-    <marker id="arrow-advisory" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
+    <marker id="a-sync" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#334155"/></marker>
+    <marker id="a-event" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#7c3aed"/></marker>
+    <marker id="a-read" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2563eb"/></marker>
+    <marker id="a-inner" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#475569"/></marker>
   </defs>
-  <rect width="100%" height="100%" fill="#ffffff"/>
-  <text class="heading" x="30" y="40">agentic-trading-platform — system design</text>
-  <text class="subheading" x="30" y="62">Crypto only · paper only · AI is advisory and never on the execution path. Ports are base ports (shifted by PORT_OFFSET).</text>
-  <rect class="zone z-edge" x="30" y="80" width="1340" height="110" rx="14"/>
-  <text class="zone-title" x="46" y="104">Operator edge</text>
-  <g class="box ">
-    <rect x="50" y="115" width="130" height="56" rx="8"/>
-    <text class="title" x="115.0" y="136">Operator</text>
-    <text class="sub" x="115.0" y="153">RBAC: viewer … admin</text>
-  </g>
-  <g class="box ">
-    <rect x="225" y="115" width="170" height="56" rx="8"/>
-    <text class="title" x="310.0" y="136">dashboard <tspan class="port">:3000</tspan></text>
-    <text class="sub" x="310.0" y="153">React · EN/TR</text>
-  </g>
-  <g class="box ">
-    <rect x="440" y="115" width="240" height="56" rx="8"/>
-    <text class="title" x="560.0" y="136">api-gateway <tspan class="port">:8016</tspan></text>
-    <text class="sub" x="560.0" y="153">BFF · proxies · candle WebSocket</text>
-    <text class="sub" x="560.0" y="167">calls services with its own token</text>
-  </g>
-  <g class="box ">
-    <rect x="760" y="115" width="260" height="56" rx="8"/>
-    <text class="title" x="890.0" y="136">notification-svc <tspan class="port">:8019</tspan></text>
-    <text class="sub" x="890.0" y="153">Alertmanager + NATS events</text>
-    <text class="sub" x="890.0" y="167">JSONL journal · Slack</text>
-  </g>
-  <g class="box ">
-    <rect x="1080" y="115" width="260" height="56" rx="8"/>
-    <text class="title" x="1210.0" y="136">audit-svc <tspan class="port">:8014</tspan></text>
-    <text class="sub" x="1210.0" y="153">append-only audit of intents,</text>
-    <text class="sub" x="1210.0" y="167">verdicts, orders, governance</text>
-  </g>
-  <path class="edge sync" d="M180,143 L222,143" marker-end="url(#arrow-sync)"/>
-  <path class="edge sync" d="M395,143 L437,143" marker-end="url(#arrow-sync)"/>
-  <rect class="zone z-paper" x="30" y="215" width="650" height="215" rx="14"/>
-  <text class="zone-title" x="46" y="239">Paper trading path — every intent passes the risk gate</text>
-  <g class="box ">
-    <rect x="50" y="262" width="130" height="56" rx="8"/>
-    <text class="title" x="115.0" y="283">trade intent</text>
-    <text class="sub" x="115.0" y="300">strategy evaluator</text>
-    <text class="sub" x="115.0" y="314">or watchdog close</text>
-  </g>
-  <g class="box critical">
-    <rect x="220" y="255" width="200" height="70" rx="8"/>
-    <text class="title" x="320.0" y="276">risk-engine-svc <tspan class="port">:8006</tspan></text>
-    <text class="sub" x="320.0" y="293">synchronous gate, fails closed</text>
-    <text class="sub" x="320.0" y="307">limits · drawdown · kill switch</text>
-  </g>
-  <g class="box ">
-    <rect x="460" y="255" width="200" height="70" rx="8"/>
-    <text class="title" x="560.0" y="276">paper-execution-svc <tspan class="port">:8008</tspan></text>
-    <text class="sub" x="560.0" y="293">simulated fills, fees, slippage</text>
-    <text class="sub" x="560.0" y="307">perp funding · outbox</text>
-  </g>
-  <g class="box ">
-    <rect x="300" y="355" width="240" height="60" rx="8"/>
-    <text class="title" x="420.0" y="376">portfolio-state-svc <tspan class="port">:8017</tspan></text>
-    <text class="sub" x="420.0" y="393">positions · balances · analytics</text>
-    <text class="sub" x="420.0" y="407">protective-exit watchdog · outbox</text>
-  </g>
-  <path class="edge sync" d="M180,290 L217,290" marker-end="url(#arrow-sync)"/>
-  <text class="edge-label" x="115" y="336">POST /risk/evaluate</text>
-  <path class="edge event" d="M420,290 L457,290" marker-end="url(#arrow-event)"/>
-  <text class="edge-label" x="440" y="343">intent.approved</text>
-  <path class="edge event" d="M560,325 C560,350 560,385 543,385" marker-end="url(#arrow-event)"/>
-  <text class="edge-label" x="600" y="372">orders · positions</text>
-  <path class="edge sync" d="M300,385 C250,385 250,350 270,328" marker-end="url(#arrow-sync)"/>
-  <text class="edge-label" x="232" y="372">watchdog close</text>
-  <path class="edge sync" d="M560,190 L560,252" marker-end="url(#arrow-sync)"/>
-  <text class="edge-label" x="612" y="232">admin · kill switch</text>
-  <rect class="zone z-life" x="30" y="450" width="650" height="125" rx="14"/>
-  <text class="zone-title" x="46" y="474">Strategy lifecycle — gated, final step is a human</text>
-  <g class="box ">
-    <rect x="45" y="490" width="145" height="56" rx="8"/>
-    <text class="title" x="117.5" y="511">strategy-registry <tspan class="port">:8012</tspan></text>
-    <text class="sub" x="117.5" y="528">definitions · stages</text>
-  </g>
-  <g class="box ">
-    <rect x="205" y="490" width="145" height="56" rx="8"/>
-    <text class="title" x="277.5" y="511">backtest-engine <tspan class="port">:8013</tspan></text>
-    <text class="sub" x="277.5" y="528">replay · walk-forward</text>
-  </g>
-  <g class="box ">
-    <rect x="365" y="490" width="145" height="56" rx="8"/>
-    <text class="title" x="437.5" y="511">evaluation-svc <tspan class="port">:8009</tspan></text>
-    <text class="sub" x="437.5" y="528">Sharpe · PSR · DSR gates</text>
-  </g>
-  <g class="box ">
-    <rect x="525" y="490" width="140" height="56" rx="8"/>
-    <text class="title" x="595.0" y="511">promotion-svc <tspan class="port">:8011</tspan></text>
-    <text class="sub" x="595.0" y="528">candidates · approval</text>
-  </g>
-  <path class="edge sync" d="M190,518 L202,518" marker-end="url(#arrow-sync)"/>
-  <path class="edge sync" d="M350,518 L362,518" marker-end="url(#arrow-sync)"/>
-  <path class="edge sync" d="M510,518 L522,518" marker-end="url(#arrow-sync)"/>
-  <path class="edge sync" d="M595,546 C595,572 118,572 118,549" marker-end="url(#arrow-sync)"/>
-  <text class="edge-label" x="356" y="567">human approval</text>
-  <rect class="zone z-ai" x="700" y="215" width="670" height="360" rx="14"/>
-  <text class="zone-title" x="716" y="239">AI layer — advisory only, read-only towards trading</text>
-  <g class="box ">
-    <rect x="720" y="255" width="205" height="70" rx="8"/>
-    <text class="title" x="822.5" y="276">llm-research-svc <tspan class="port">:8020</tspan></text>
-    <text class="sub" x="822.5" y="293">news · chart · squeeze analyses</text>
-    <text class="sub" x="822.5" y="307">shadow research signals</text>
-  </g>
-  <g class="box ">
-    <rect x="720" y="345" width="205" height="56" rx="8"/>
-    <text class="title" x="822.5" y="366">narrative-svc <tspan class="port">:8080</tspan></text>
-    <text class="sub" x="822.5" y="383">narratives · capital flows</text>
-  </g>
-  <g class="box built">
-    <rect x="950" y="255" width="195" height="70" rx="8"/>
-    <text class="title" x="1047.5" y="276">libs/platform-llm</text>
-    <text class="sub" x="1047.5" y="293">one LLMClient, 5 backends</text>
-    <text class="sub" x="1047.5" y="307">schema output · cost metrics</text>
-  </g>
-  <g class="box store">
-    <rect x="720" y="420" width="205" height="56" rx="8"/>
-    <text class="title" x="822.5" y="441">Ollama (local)</text>
-    <text class="sub" x="822.5" y="458">chat: qwen2.5 · embeddings: bge-m3</text>
-  </g>
-  <g class="box built">
-    <rect x="1165" y="255" width="190" height="70" rx="8"/>
-    <text class="title" x="1260.0" y="276">apps/advisor-agent</text>
-    <text class="sub" x="1260.0" y="293">StateGraph · chat CLI · HTTP :8021</text>
-    <text class="sub" x="1260.0" y="307">guards · GET-only tools · spans, metrics</text>
-  </g>
-  <g class="box built">
-    <rect x="950" y="345" width="195" height="82" rx="8"/>
-    <text class="title" x="1047.5" y="366">libs/platform-rag</text>
-    <text class="sub" x="1047.5" y="383">git-pinned corpus · AST/heading chunks</text>
-    <text class="sub" x="1047.5" y="397">BM25 + bge-m3 dense + RRF</text>
-    <text class="sub" x="1047.5" y="411">pgvector + full-text store</text>
-  </g>
-  <g class="box built">
-    <rect x="1165" y="345" width="190" height="82" rx="8"/>
-    <text class="title" x="1260.0" y="366">evals/</text>
-    <text class="sub" x="1260.0" y="383">golden set: 207 questions, 3 origins</text>
-    <text class="sub" x="1260.0" y="397">ablation · rag-gate in CI</text>
-    <text class="sub" x="1260.0" y="411">judge · trajectory · injection suite</text>
-  </g>
-  <g class="box built">
-    <rect x="950" y="450" width="405" height="70" rx="8"/>
-    <text class="title" x="1152.5" y="471">guards · prompt registry · telemetry</text>
-    <text class="sub" x="1152.5" y="488">M4: four guards, injection suite, writes refused (403), prompt hashes</text>
-    <text class="sub" x="1152.5" y="502">M5: one trace per answer, a span, tokens and cost per node</text>
-  </g>
-  <path class="edge sync" d="M925,290 L947,290" marker-end="url(#arrow-sync)"/>
-  <path class="edge sync" d="M1047,325 L1047,342" marker-end="url(#arrow-sync)"/>
-  <path class="edge advisory" d="M1162,290 L1148,290" marker-end="url(#arrow-advisory)"/>
-  <path class="edge advisory" d="M1260,325 L1260,342" marker-end="url(#arrow-advisory)"/>
-  <path class="edge sync" d="M950,300 C935,330 935,420 928,440" marker-end="url(#arrow-sync)"/>
-  <path class="edge advisory" d="M1145,386 L1162,386" marker-end="url(#arrow-advisory)"/>
-  <path class="edge advisory" d="M720,280 C690,250 640,200 680,172" marker-end="url(#arrow-advisory)"/>
-  <text class="edge-label" x="638" y="207">advisory reads</text>
-  <rect class="zone z-data" x="30" y="595" width="1340" height="135" rx="14"/>
-  <text class="zone-title" x="46" y="619">Data, events and observability</text>
-  <g class="box store">
-    <rect x="45" y="640" width="155" height="60" rx="8"/>
-    <text class="title" x="122.5" y="661">Exchange public APIs</text>
-    <text class="sub" x="122.5" y="678">Binance · Bybit</text>
-  </g>
-  <g class="box ">
-    <rect x="230" y="640" width="210" height="60" rx="8"/>
-    <text class="title" x="335.0" y="661">market-data-svc <tspan class="port">:8001</tspan></text>
-    <text class="sub" x="335.0" y="678">candles · funding · OI · liquidations</text>
-    <text class="sub" x="335.0" y="692">squeeze radar · backfill</text>
-  </g>
-  <g class="box store">
-    <rect x="475" y="640" width="210" height="60" rx="8"/>
-    <text class="title" x="580.0" y="661">NATS JetStream</text>
-    <text class="sub" x="580.0" y="678">events · dedup window</text>
-    <text class="sub" x="580.0" y="692">fed by transactional outboxes</text>
-  </g>
-  <g class="box store">
-    <rect x="715" y="640" width="260" height="60" rx="8"/>
-    <text class="title" x="845.0" y="661">PostgreSQL 16</text>
-    <text class="sub" x="845.0" y="678">TimescaleDB · per-service schemas</text>
-    <text class="sub" x="845.0" y="692">pgvector · rag.indexes / rag.chunks</text>
-  </g>
-  <g class="box store">
-    <rect x="1005" y="640" width="130" height="60" rx="8"/>
-    <text class="title" x="1070.0" y="661">Redis</text>
-    <text class="sub" x="1070.0" y="678">risk state fast path</text>
-    <text class="sub" x="1070.0" y="692">idempotency keys</text>
-  </g>
-  <g class="box store">
-    <rect x="1165" y="640" width="190" height="60" rx="8"/>
-    <text class="title" x="1260.0" y="661">Observability</text>
-    <text class="sub" x="1260.0" y="678">Prometheus · Grafana · Loki · Jaeger</text>
-    <text class="sub" x="1260.0" y="692">OTLP traces · advisor dashboard</text>
-  </g>
-  <path class="edge sync" d="M200,670 L227,670" marker-end="url(#arrow-sync)"/>
-  <path class="edge event" d="M440,670 L472,670" marker-end="url(#arrow-event)"/>
-  <text class="edge-label" x="457" y="630">candle.closed</text>
-  <path class="edge event" d="M685,660 L690,660 L690,202 L1210,202 L1210,174" marker-end="url(#arrow-event)"/>
-  <path class="edge event" d="M890,202 L890,174" marker-end="url(#arrow-event)"/>
-  <path class="edge event" d="M690,300 L663,300" marker-end="url(#arrow-event)"/>
-  <text class="edge-label" x="1050" y="206">NATS events → audit, notifications</text>
-  <text class="edge-label" x="690" y="590">events</text>
-  <path class="edge advisory" d="M1355,300 C1378,300 1378,600 1345,637" marker-end="url(#arrow-advisory)"/>
-  <text class="edge-label" x="1386" y="470" transform="rotate(90 1386 470)">spans · metrics</text>
-  <path class="edge advisory" d="M950,415 L937,415 L937,580 C937,600 845,600 845,637" marker-end="url(#arrow-advisory)"/>
-  <text class="edge-label" x="1010" y="592">rag index (migration 0003)</text>
-  <g class="legend-group">
-    <path class="edge sync" d="M30,765 L80,765" marker-end="url(#arrow-sync)"/><text class="legend" x="90" y="769">synchronous HTTP</text>
-    <path class="edge event" d="M230,765 L280,765" marker-end="url(#arrow-event)"/><text class="legend" x="290" y="769">NATS event</text>
-    <path class="edge advisory" d="M400,765 L450,765" marker-end="url(#arrow-advisory)"/><text class="legend" x="460" y="769">advisory / read-only</text>
-    <rect x="620" y="754" width="34" height="22" rx="5" fill="#fff" stroke="#2563eb" stroke-width="2"/><text class="legend" x="662" y="769">built for the advisor (M0–M5)</text>
-    <rect x="870" y="754" width="34" height="22" rx="5" fill="#f8fafc" stroke="#64748b" stroke-dasharray="6 4"/><text class="legend" x="912" y="769">planned</text>
-    <rect x="990" y="754" width="34" height="22" rx="5" fill="#fff" stroke="#be123c" stroke-width="2"/><text class="legend" x="1032" y="769">fail-closed safety gate</text>
-  </g>
-  <text class="subheading" x="30" y="805">Events into NATS: orders, fills, positions, balances, analytics, governance, kill switch, risk verdicts. audit-svc and notification-svc consume them;</text>
-  <text class="subheading" x="30" y="823">LLM outputs go to their own research subjects and are never consumed by the execution path. Source of truth for subjects: platform_events.subjects.</text>
+<rect width="1400" height="1000" fill="#ffffff"/>
+<text class="heading" x="30" y="40">agentic-trading-platform: system design</text>
+<text class="subheading" x="30" y="63">Crypto only · paper only · AI reads and advises, never trades. Ports are base ports (shifted by PORT_OFFSET).</text>
+<rect class="zone z-edge" x="30" y="82" width="1340" height="108" rx="12"/>
+<text class="zone-title" x="46" y="106">Operator edge</text>
+<g class="box human"><rect x="50" y="112" width="170" height="62" rx="8"/>
+<text class="title" x="135.0" y="134">Operator</text>
+<text class="sub" x="135.0" y="151">one person · RBAC roles</text>
+</g>
+<g class="box "><rect x="260" y="112" width="250" height="62" rx="8"/>
+<text class="title" x="385.0" y="134">dashboard<tspan class="port"> :3000</tspan></text>
+<text class="sub" x="385.0" y="151">React · EN/TR</text>
+<text class="sub" x="385.0" y="165">charts, risk, lifecycle, Advisor page</text>
+</g>
+<g class="box "><rect x="560" y="112" width="330" height="62" rx="8"/>
+<text class="title" x="725.0" y="134">api-gateway<tspan class="port"> :8016</tspan></text>
+<text class="sub" x="725.0" y="151">the dashboard&#x27;s only backend (BFF)</text>
+<text class="sub" x="725.0" y="165">signs every downstream call with its own token</text>
+</g>
+<g class="box ext"><rect x="1110" y="112" width="240" height="62" rx="8"/>
+<text class="title" x="1230.0" y="134">terminal</text>
+<text class="sub" x="1230.0" y="151">uv run advisor ask · chat</text>
+</g>
+<path class="edge sync" d="M220 143 L258 143" marker-end="url(#a-sync)"/>
+<path class="edge sync" d="M510 143 L558 143" marker-end="url(#a-sync)"/>
+<path class="edge sync" d="M455 212 L1130 212"/>
+<path class="edge sync" d="M725 174 L725 212"/>
+<text class="edge-label" x="455" y="205" text-anchor="middle">kill switch · risk overrides</text>
+<text class="edge-label" x="767" y="205" text-anchor="start">promote · retire</text>
+<text class="edge-label" x="1130" y="205" text-anchor="middle">Advisor page</text>
+<rect class="zone z-paper" x="30" y="230" width="450" height="482" rx="12"/>
+<text class="zone-title" x="46" y="254">1 · Paper trading: every intent passes the risk gate</text>
+<rect class="zone z-life" x="490" y="230" width="362" height="482" rx="12"/>
+<text class="zone-title" x="506" y="254">2 · Strategy lifecycle</text>
+<rect class="zone z-ai" x="890" y="230" width="480" height="482" rx="12"/>
+<text class="zone-title" x="906" y="254">3 · AI layer (advisory)</text>
+<g class="box ext"><rect x="50" y="270" width="112" height="58" rx="8"/>
+<text class="title" x="106.0" y="292">Exchanges</text>
+<text class="sub" x="106.0" y="309">public APIs only</text>
+</g>
+<g class="box "><rect x="190" y="270" width="250" height="58" rx="8"/>
+<text class="title" x="315.0" y="292">market-data-svc<tspan class="port"> :8001</tspan></text>
+<text class="sub" x="315.0" y="309">candles · funding · OI · liquidations</text>
+</g>
+<path class="edge sync" d="M162 299 L188 299" marker-end="url(#a-sync)"/>
+<g class="box "><rect x="110" y="360" width="300" height="58" rx="8"/>
+<text class="title" x="260.0" y="382">trade intent</text>
+<text class="sub" x="260.0" y="399">from a strategy evaluator or the watchdog</text>
+</g>
+<g class="box critical"><rect x="110" y="450" width="300" height="58" rx="8"/>
+<text class="title" x="260.0" y="472">risk-engine-svc<tspan class="port"> :8006</tspan></text>
+<text class="sub" x="260.0" y="489">synchronous gate, fails closed</text>
+<text class="sub" x="260.0" y="503">limits · drawdown · kill switch</text>
+</g>
+<g class="box "><rect x="110" y="540" width="300" height="58" rx="8"/>
+<text class="title" x="260.0" y="562">paper-execution-svc<tspan class="port"> :8008</tspan></text>
+<text class="sub" x="260.0" y="579">simulated fills, fees and slippage</text>
+</g>
+<g class="box "><rect x="110" y="630" width="300" height="58" rx="8"/>
+<text class="title" x="260.0" y="652">portfolio-state-svc<tspan class="port"> :8017</tspan></text>
+<text class="sub" x="260.0" y="669">positions · balances · protective watchdog</text>
+</g>
+<path class="edge event" d="M260 328 L260 358" marker-end="url(#a-event)"/>
+<text class="edge-label" x="268" y="347" text-anchor="start">candle.closed</text>
+<path class="edge sync" d="M260 418 L260 448" marker-end="url(#a-sync)"/>
+<text class="edge-label" x="268" y="437" text-anchor="start">POST /risk/evaluate</text>
+<path class="edge event" d="M260 508 L260 538" marker-end="url(#a-event)"/>
+<text class="edge-label" x="268" y="527" text-anchor="start">intent.approved</text>
+<path class="edge event" d="M260 598 L260 628" marker-end="url(#a-event)"/>
+<text class="edge-label" x="268" y="617" text-anchor="start">orders · fills · positions</text>
+<path class="edge sync" d="M110 659 L78 659 L78 389 L108 389" marker-end="url(#a-sync)"/>
+<text class="edge-label" x="72" y="524" text-anchor="middle" transform="rotate(-90 72 524)">watchdog closes</text>
+<path class="edge sync" d="M455 212 L455 479 L412 479" marker-end="url(#a-sync)"/>
+<g class="box "><rect x="520" y="270" width="280" height="58" rx="8"/>
+<text class="title" x="660.0" y="292">strategy-registry-svc<tspan class="port"> :8012</tspan></text>
+<text class="sub" x="660.0" y="309">definitions · stages</text>
+</g>
+<g class="box "><rect x="520" y="360" width="280" height="58" rx="8"/>
+<text class="title" x="660.0" y="382">backtest-engine-svc<tspan class="port"> :8013</tspan></text>
+<text class="sub" x="660.0" y="399">replay on an injected clock · walk-forward</text>
+</g>
+<g class="box "><rect x="520" y="450" width="280" height="58" rx="8"/>
+<text class="title" x="660.0" y="472">evaluation-svc<tspan class="port"> :8009</tspan></text>
+<text class="sub" x="660.0" y="489">Sharpe · PSR · DSR gates</text>
+</g>
+<g class="box "><rect x="520" y="540" width="280" height="58" rx="8"/>
+<text class="title" x="660.0" y="562">promotion-svc<tspan class="port"> :8011</tspan></text>
+<text class="sub" x="660.0" y="579">candidates that passed every gate</text>
+</g>
+<g class="box human"><rect x="520" y="630" width="280" height="58" rx="8"/>
+<text class="title" x="660.0" y="652">Operator approves</text>
+<text class="sub" x="660.0" y="669">only then: approved, runs on paper</text>
+</g>
+<path class="edge sync" d="M760 212 L760 268" marker-end="url(#a-sync)"/>
+<path class="edge sync" d="M660 328 L660 358" marker-end="url(#a-sync)"/>
+<path class="edge sync" d="M660 418 L660 448" marker-end="url(#a-sync)"/>
+<path class="edge sync" d="M660 508 L660 538" marker-end="url(#a-sync)"/>
+<path class="edge sync" d="M660 598 L660 628" marker-end="url(#a-sync)"/>
+<path class="edge sync" d="M520 659 L505 659 L505 299 L518 299" marker-end="url(#a-sync)"/>
+<text class="edge-label" x="516" y="480" text-anchor="middle" transform="rotate(-90 516 480)">approved</text>
+<line class="wall" x1="871" y1="236" x2="871" y2="706"/>
+<text class="wall-label" x="885" y="520" text-anchor="middle" transform="rotate(-90 885 520)">advisory boundary · no LLM output reaches the trading path</text>
+<g class="box built"><rect x="910" y="262" width="440" height="216" rx="8"/></g>
+<text class="title" x="1130" y="284">advisor-agent<tspan class="port"> :8021</tspan></text>
+<text class="sub" x="1130" y="300">a LangGraph state graph · answers in EN/TR with its sources</text>
+<g class="pill guard"><rect x="930" y="314" width="84" height="24" rx="12"/><text x="972.0" y="330">guard in</text></g>
+<g class="pill "><rect x="1046" y="314" width="84" height="24" rx="12"/><text x="1088.0" y="330">rewrite</text></g>
+<g class="pill "><rect x="1162" y="314" width="84" height="24" rx="12"/><text x="1204.0" y="330">router</text></g>
+<path class="edge inner" d="M1014 326 L1044 326" marker-end="url(#a-inner)"/>
+<path class="edge inner" d="M1130 326 L1160 326" marker-end="url(#a-inner)"/>
+<g class="pill "><rect x="926" y="366" width="98" height="24" rx="12"/><text x="975.0" y="382">retrieve docs</text></g>
+<g class="pill "><rect x="1034" y="366" width="98" height="24" rx="12"/><text x="1083.0" y="382">read status</text></g>
+<g class="pill alt"><rect x="1142" y="366" width="98" height="24" rx="12"/><text x="1191.0" y="382">clarify</text></g>
+<g class="pill alt"><rect x="1250" y="366" width="86" height="24" rx="12"/><text x="1293.0" y="382">decline</text></g>
+<path class="edge inner" d="M1204 338 L975 364" marker-end="url(#a-inner)"/>
+<path class="edge inner" d="M1204 338 L1083 364" marker-end="url(#a-inner)"/>
+<path class="edge inner" d="M1204 338 L1191 364" marker-end="url(#a-inner)"/>
+<path class="edge inner" d="M1204 338 L1293 364" marker-end="url(#a-inner)"/>
+<g class="pill "><rect x="970" y="414" width="130" height="24" rx="12"/><text x="1035.0" y="430">answer + sources</text></g>
+<g class="pill guard"><rect x="1134" y="414" width="92" height="24" rx="12"/><text x="1180.0" y="430">guard out</text></g>
+<path class="edge inner" d="M975 390 L1010 412" marker-end="url(#a-inner)"/>
+<path class="edge inner" d="M1083 390 L1060 412" marker-end="url(#a-inner)"/>
+<path class="edge inner" d="M1100 426 L1132 426" marker-end="url(#a-inner)"/>
+<text class="sub" x="1260" y="430">→ reply</text>
+<text class="sub" x="1130" y="458">guards on what comes in, from sources, from tools and what goes out</text>
+<text class="sub" x="1130" y="472">viewer token · GET-only client · a trace and the cost of every answer</text>
+<path class="edge sync" d="M1300 174 L1300 260" marker-end="url(#a-sync)"/>
+<path class="edge sync" d="M1130 212 L1130 260" marker-end="url(#a-sync)"/>
+<path class="edge read" d="M908 299 L804 299" marker-end="url(#a-read)"/>
+<text class="edge-label" x="838" y="291" text-anchor="middle">GET only</text>
+<text class="edge-label" x="838" y="314" text-anchor="middle">403 on writes</text>
+<g class="box built"><rect x="910" y="500" width="210" height="60" rx="8"/>
+<text class="title" x="1015.0" y="522">platform-rag</text>
+<text class="sub" x="1015.0" y="539">git-pinned corpus · bge-m3 dense</text>
+<text class="sub" x="1015.0" y="553">pgvector index in PostgreSQL</text>
+</g>
+<g class="box built"><rect x="1140" y="500" width="210" height="60" rx="8"/>
+<text class="title" x="1245.0" y="522">platform-llm</text>
+<text class="sub" x="1245.0" y="539">one client · 5 backends</text>
+<text class="sub" x="1245.0" y="553">schema output · cost per call</text>
+</g>
+<path class="edge sync" d="M1015 478 L1015 498" marker-end="url(#a-sync)"/>
+<path class="edge sync" d="M1245 478 L1245 498" marker-end="url(#a-sync)"/>
+<g class="box "><rect x="910" y="580" width="210" height="56" rx="8"/>
+<text class="title" x="1015.0" y="602">llm-research-svc<tspan class="port"> :8020</tspan></text>
+<text class="sub" x="1015.0" y="619">news · chart · squeeze analyses</text>
+</g>
+<g class="box "><rect x="1140" y="580" width="210" height="56" rx="8"/>
+<text class="title" x="1245.0" y="602">narrative-svc<tspan class="port"> :8080</tspan></text>
+<text class="sub" x="1245.0" y="619">narratives · capital flows</text>
+</g>
+<path class="edge sync" d="M1100 580 L1160 562" marker-end="url(#a-sync)"/>
+<g class="box store"><rect x="1140" y="654" width="210" height="46" rx="8"/>
+<text class="title" x="1245.0" y="676">Ollama (local)</text>
+<text class="sub" x="1245.0" y="693">qwen2.5:14b · bge-m3</text>
+</g>
+<path class="edge sync" d="M1350 528 L1362 528 L1362 677 L1352 677" marker-end="url(#a-sync)"/>
+<rect class="bus" x="30" y="740" width="1340" height="40" rx="10"/>
+<text class="bus-title" x="50" y="765">NATS JetStream</text>
+<text class="bus-sub" x="180" y="765">the event bus · a state change and its event are written in one transaction (outbox) · deduplicated</text>
+<path class="edge event" d="M330 688 L330 738" marker-end="url(#a-event)"/>
+<text class="edge-label" x="338" y="718" text-anchor="start">orders · fills · positions · verdicts</text>
+<path class="edge event" d="M760 688 L760 738" marker-end="url(#a-event)"/>
+<text class="edge-label" x="768" y="718" text-anchor="start">strategy promoted</text>
+<path class="edge event" d="M1015 636 L1015 738" marker-end="url(#a-event)"/>
+<text class="edge-label" x="1007" y="668" text-anchor="end">research signals</text>
+<text class="edge-label" x="1007" y="682" text-anchor="end">own subjects, never</text>
+<text class="edge-label" x="1007" y="696" text-anchor="end">read by execution</text>
+<text class="zone-title" x="30" y="812">Shared</text>
+<g class="box "><rect x="100" y="796" width="200" height="58" rx="8"/>
+<text class="title" x="200.0" y="818">audit-svc<tspan class="port"> :8014</tspan></text>
+<text class="sub" x="200.0" y="835">append-only record of every event</text>
+</g>
+<g class="box "><rect x="320" y="796" width="200" height="58" rx="8"/>
+<text class="title" x="420.0" y="818">notification-svc<tspan class="port"> :8019</tspan></text>
+<text class="sub" x="420.0" y="835">kill switch · promotions · alerts</text>
+</g>
+<g class="box store"><rect x="560" y="796" width="270" height="58" rx="8"/>
+<text class="title" x="695.0" y="818">PostgreSQL 16</text>
+<text class="sub" x="695.0" y="835">TimescaleDB · a schema per service</text>
+<text class="sub" x="695.0" y="849">pgvector for the advisor&#x27;s index</text>
+</g>
+<g class="box store"><rect x="850" y="796" width="160" height="58" rx="8"/>
+<text class="title" x="930.0" y="818">Redis</text>
+<text class="sub" x="930.0" y="835">risk fast path</text>
+<text class="sub" x="930.0" y="849">idempotency keys</text>
+</g>
+<g class="box store"><rect x="1030" y="796" width="340" height="58" rx="8"/>
+<text class="title" x="1200.0" y="818">Observability</text>
+<text class="sub" x="1200.0" y="835">Prometheus · Grafana · Loki · Jaeger (OTLP)</text>
+<text class="sub" x="1200.0" y="849">every service: metrics, logs, traces</text>
+</g>
+<path class="edge event" d="M200 780 L200 794" marker-end="url(#a-event)"/>
+<path class="edge event" d="M420 780 L420 794" marker-end="url(#a-event)"/>
+<path class="edge sync" d="M30 892 L80 892" marker-end="url(#a-sync)"/><text class="legend" x="90" y="896">synchronous HTTP</text>
+<path class="edge event" d="M220 892 L270 892" marker-end="url(#a-event)"/><text class="legend" x="280" y="896">NATS event</text>
+<path class="edge read" d="M370 892 L420 892" marker-end="url(#a-read)"/><text class="legend" x="430" y="896">read-only call</text>
+<g class="box critical"><rect x="540" y="882" width="34" height="20" rx="5"/></g><text class="legend" x="582" y="896">fail-closed gate</text>
+<g class="box human"><rect x="690" y="882" width="34" height="20" rx="5"/></g><text class="legend" x="732" y="896">a person decides</text>
+<g class="box built"><rect x="852" y="882" width="34" height="20" rx="5"/></g><text class="legend" x="894" y="896">built for the advisor (M0–M7)</text>
+<g class="pill guard"><rect x="1100" y="882" width="34" height="20" rx="10"/></g><text class="legend" x="1142" y="896">deterministic guard</text>
+<text class="note" x="30" y="932">Paper only: `live` is not a valid environment anywhere, so a live order cannot be expressed. The gateway also serves every dashboard read and proxies the AI analyses.</text>
+<text class="note" x="30" y="952">The advisor reads risk-engine, paper-execution, promotion and strategy-registry the same way (GET, viewer token); CI proves each of their write routes refuses it.</text>
+<text class="note" x="30" y="972">Source of truth for event subjects: platform_events.subjects. Services and ports: docs/architecture/README.md.</text>
 </svg>

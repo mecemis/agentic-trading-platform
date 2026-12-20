@@ -32,7 +32,8 @@
       "incidentsAlerts": "Alerts & Notifications",
       "adminPanel": "Admin Panel",
       "settings": "Settings",
-      "holdings": "Holdings"
+      "holdings": "Holdings",
+      "advisor": "Advisor"
     },
     "killSwitch": "Kill Switch"
   },

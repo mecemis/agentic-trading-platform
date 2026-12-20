@@ -37,6 +37,7 @@ _FIELD_TO_PROCESS = {
     "notification": "notification-svc",
     "promotion": "promotion-svc",
     "narrative": "narrative-svc",
+    "advisor": "advisor-agent",
 }
 
 #: Started by the runner but not called through ``ServiceURLs``: the gateway itself.

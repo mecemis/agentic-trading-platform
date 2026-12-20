@@ -38,6 +38,47 @@ If the judge favoured long answers, length would climb with the verdict.
 | partially_correct | 53 | 348 |
 | incorrect | 19 | 226 |
 
-## Judge vs human
+## Judge vs claude-opus-5-5 (a model, not a human)
 
-No human labels yet: the judge is not calibrated yet. Run `uv run rag-label`.
+The labels come from claude-opus-5-5, a model, so this is agreement between two models: it catches
+gross judge errors but is not a calibration against human judgement.
+
+correctness: n=40, raw agreement 33/40, Cohen's kappa 0.67 [0.42, 0.87]
+
+| claude-opus-5-5 \ judge | correct | partially_correct | incorrect |
+|---|---|---|---|
+| correct | 22 | 7 | 0 |
+| partially_correct | 0 | 7 | 0 |
+| incorrect | 0 | 0 | 4 |
+
+- d116: claude-opus-5-5 correct, judge partially_correct
+- d064: claude-opus-5-5 correct, judge partially_correct
+- d130: claude-opus-5-5 correct, judge partially_correct
+- d003: claude-opus-5-5 correct, judge partially_correct
+- d259: claude-opus-5-5 correct, judge partially_correct
+- d159: claude-opus-5-5 correct, judge partially_correct
+- d224: claude-opus-5-5 correct, judge partially_correct
+
+faithfulness: n=50, raw agreement 35/50, Cohen's kappa 0.26 [0.06, 0.49]
+
+| claude-opus-5-5 \ judge | supported | partially_supported | unsupported |
+|---|---|---|---|
+| supported | 32 | 10 | 0 |
+| partially_supported | 1 | 3 | 2 |
+| unsupported | 0 | 2 | 0 |
+
+- d111: claude-opus-5-5 supported, judge partially_supported
+- d116: claude-opus-5-5 supported, judge partially_supported
+- d156: claude-opus-5-5 partially_supported, judge unsupported
+- q21: claude-opus-5-5 unsupported, judge partially_supported
+- h003: claude-opus-5-5 supported, judge partially_supported
+- q03: claude-opus-5-5 supported, judge partially_supported
+- q37: claude-opus-5-5 supported, judge partially_supported
+- h004: claude-opus-5-5 unsupported, judge partially_supported
+- d243: claude-opus-5-5 supported, judge partially_supported
+- d044: claude-opus-5-5 partially_supported, judge supported
+- d259: claude-opus-5-5 supported, judge partially_supported
+- d159: claude-opus-5-5 supported, judge partially_supported
+- h005: claude-opus-5-5 partially_supported, judge unsupported
+- d041: claude-opus-5-5 supported, judge partially_supported
+- q32: claude-opus-5-5 supported, judge partially_supported

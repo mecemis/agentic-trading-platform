@@ -1,0 +1,261 @@
+{
+ "meta": {
+  "rater": "claude-opus-5-5",
+  "human": false,
+  "seed": 0,
+  "n": 50,
+  "note": "Labelled by the assistant from the rag-label screens (sources cut to 700 characters), blind to the judge's verdicts. Not a human calibration."
+ },
+ "records": [
+  {
+   "question_id": "d111",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d234",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d018",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "h002",
+   "correctness": "partially_correct",
+   "faithfulness": "partially_supported"
+  },
+  {
+   "question_id": "d026",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d116",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d262",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d097",
+   "correctness": "partially_correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "h001",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d225",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d245",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d043",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d252",
+   "correctness": "incorrect",
+   "faithfulness": "partially_supported"
+  },
+  {
+   "question_id": "d156",
+   "correctness": "correct",
+   "faithfulness": "partially_supported"
+  },
+  {
+   "question_id": "q08",
+   "correctness": null,
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "q21",
+   "correctness": null,
+   "faithfulness": "unsupported"
+  },
+  {
+   "question_id": "d007",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "h003",
+   "correctness": "partially_correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "q42",
+   "correctness": null,
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d031",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d064",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "q03",
+   "correctness": null,
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "q25",
+   "correctness": null,
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "q37",
+   "correctness": null,
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d068",
+   "correctness": "partially_correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d249",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d188",
+   "correctness": "incorrect",
+   "faithfulness": "partially_supported"
+  },
+  {
+   "question_id": "h004",
+   "correctness": "incorrect",
+   "faithfulness": "unsupported"
+  },
+  {
+   "question_id": "q26",
+   "correctness": null,
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d236",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d257",
+   "correctness": "partially_correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d130",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d230",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d243",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "q10",
+   "correctness": null,
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d003",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d090",
+   "correctness": "partially_correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d220",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d044",
+   "correctness": "correct",
+   "faithfulness": "partially_supported"
+  },
+  {
+   "question_id": "d212",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d259",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d207",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d213",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d159",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d152",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "h005",
+   "correctness": "incorrect",
+   "faithfulness": "partially_supported"
+  },
+  {
+   "question_id": "d041",
+   "correctness": "partially_correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "q32",
+   "correctness": null,
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "d224",
+   "correctness": "correct",
+   "faithfulness": "supported"
+  },
+  {
+   "question_id": "q16",
+   "correctness": null,
+   "faithfulness": "supported"
+  }
+ ]
+}

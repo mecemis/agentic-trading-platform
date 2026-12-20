@@ -12,6 +12,7 @@ const NAV_GROUPS = [
     label: "nav.groups.operations",
     items: [
       { to: "/overview", label: "nav.items.overview" },
+      { to: "/advisor", label: "nav.items.advisor" },
     ],
   },
   {

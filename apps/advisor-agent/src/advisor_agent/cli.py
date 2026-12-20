@@ -24,6 +24,7 @@ import sys
 from collections.abc import Callable, Sequence
 from datetime import timedelta
 from pathlib import Path
+from typing import Any
 from uuid import uuid4
 
 from platform_rag.chunking import ChunkingConfig, chunk_documents
@@ -99,6 +100,28 @@ def build_deps(args: argparse.Namespace, *, services: Services | None) -> tuple[
         services=services,
     )
     return deps, corpus.snapshot
+
+
+def build_app_from_env() -> Any:
+    """The HTTP app for ``scripts/run_services.sh`` (``uvicorn --factory``).
+
+    The runner passes no arguments, so the model settings come from the
+    environment: ``ADVISOR_MODEL``, ``ADVISOR_ROUTER_MODEL``, ``ADVISOR_EMBED_MODEL``,
+    ``ADVISOR_BACKEND`` and ``ADVISOR_TRACING=1``. Live-status tools need
+    ``ADVISOR_SERVICE_TOKEN``; the runner exports the ``SERVICE_URL_*`` they call.
+    """
+    from advisor_agent.api import build_app
+
+    parser = argparse.ArgumentParser()
+    add_model_arguments(parser)
+    args = parser.parse_args([])
+    args.model = os.environ.get("ADVISOR_MODEL", args.model)
+    args.router_model = os.environ.get("ADVISOR_ROUTER_MODEL") or args.router_model
+    args.embed_model = os.environ.get("ADVISOR_EMBED_MODEL", args.embed_model)
+    args.backend = os.environ.get("ADVISOR_BACKEND", args.backend)
+    deps, _ = build_deps(args, services=services_from_env())
+    tracing = os.environ.get("ADVISOR_TRACING", "") == "1"
+    return build_app(Advisor(deps), jwt_settings=JWTSettings(), tracing=tracing)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

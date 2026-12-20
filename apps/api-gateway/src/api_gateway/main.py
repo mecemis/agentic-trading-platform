@@ -18,6 +18,8 @@ from platform_security import InMemoryRateLimiter, RateLimitExceeded
 from api_gateway.config import ApiGatewaySettings
 from api_gateway.routes.admin import init_admin_routes
 from api_gateway.routes.admin import router as admin_router
+from api_gateway.routes.advisor import init_advisor_routes
+from api_gateway.routes.advisor import router as advisor_router
 from api_gateway.routes.market_analysis import init_market_analysis_routes
 from api_gateway.routes.market_analysis import router as market_analysis_router
 from api_gateway.routes.narrative_analysis import init_narrative_analysis_routes
@@ -84,6 +86,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             init_ops_routes(urls, http_client)
             init_news_routes(urls, http_client)
             init_narrative_analysis_routes(urls, http_client)
+            init_advisor_routes(urls, http_client)
             init_market_analysis_routes(urls, http_client)
             init_squeeze_analysis_routes(urls, http_client)
             init_watchlist_routes(urls, http_client)
@@ -184,6 +187,7 @@ def create_app() -> FastAPI:
     app.include_router(ops_router)
     app.include_router(news_router)
     app.include_router(narrative_analysis_router)
+    app.include_router(advisor_router)
     app.include_router(market_analysis_router)
     app.include_router(squeeze_analysis_router)
     app.include_router(watchlist_router)

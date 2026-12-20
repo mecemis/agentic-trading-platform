@@ -3,7 +3,8 @@
 An event-driven platform for researching, backtesting, evaluating and
 paper-trading crypto strategies, with an AI layer that reads and advises but
 never trades. Live market data comes from public exchange endpoints; every
-order is simulated.
+order is simulated. An advisor answers questions about the platform itself,
+in English or Turkish, from the dashboard or a terminal.
 
 ![System design](docs/architecture/system-design.svg)
 
@@ -41,9 +42,13 @@ Needs Python 3.12+, [uv](https://docs.astral.sh/uv/), Docker and Node 24;
 cp .env.example .env
 make setup            # uv sync --all-packages
 make init             # Postgres, NATS, Redis, Prometheus, Grafana, Loki; migrate; seed
-make run-all          # every backend service (logs in .run/logs/)
+make run-all          # every backend service and the advisor (logs in .run/logs/)
 cd apps/dashboard && npm install && npm run dev   # http://localhost:3000
 ```
+
+The advisor needs `ollama pull qwen2.5:14b bge-m3`; the first start embeds the
+corpus (a few minutes, cached in `.cache/rag/`). For live-status answers, put a
+token from `uv run advisor mint-token` in `.env` as `ADVISOR_SERVICE_TOKEN`.
 
 `PORT_OFFSET=10000 make run-all` shifts every port, so a second stack can run
 beside the first.
@@ -67,7 +72,10 @@ read-only live-status tool or to a polite decline; deterministic guards sit on
 both sides of the model. It holds a viewer token and cannot change anything:
 CI proves every write route refuses it.
 
+![Advisor page](docs/architecture/advisor-page.png)
+
 ```bash
+# dashboard: http://localhost:3000/advisor
 uv run advisor ask "What happens to an intent when the kill switch is on?"
 uv run advisor chat     # follow-ups and clarifying questions; an empty line ends it
 uv run advisor serve --tracing   # HTTP on 127.0.0.1:8021, spans over OTLP
@@ -81,11 +89,12 @@ each model call cost; Grafana has an [advisor dashboard](docs/architecture/advis
 |---|---|
 | M0 Foundations: shared LLM client, pgvector | done |
 | M1 Retrieval: snapshot corpus, chunking, BM25 + dense + RRF, pgvector index | done |
-| M2 Eval: 207-question golden set, CI gate, baseline answers, LLM judge | done; judge calibration against hand labels pending |
+| M2 Eval: 207-question golden set, CI gate, baseline answers, LLM judge | done; hand labels for judge calibration pending (a second model's labels stand in, see below) |
 | M3 Agent: LangGraph advisor with read-only tools | done: router, retrieval, GET-only tools on a viewer token, multi-turn chat, HTTP endpoint |
 | M4 Safety: 403 proof, guards, injection suite | done: 403 proof in CI, four deterministic guards, two injection runs, prompt registry |
 | M5 Observability | done: a trace per answer with a span per node, tokens and cost per call, Prometheus metrics, Grafana dashboard |
 | M6 Publish readiness | done: full-history leak scan (`make leak-scan`), this README |
+| M7 Advisor page | done: `/advisor` in the dashboard (EN/TR) through a gateway proxy; started by `make run-all` |
 
 ### Retrieval: what each choice bought
 
@@ -113,6 +122,7 @@ fusion adds nothing over dense + ctx here and costs Turkish recall.
 |---|---|
 | Baseline answers (qwen2.5:14b), correct / correct or partial | 0.56 / 0.88 |
 | Answers faithful to their sources | 0.78 |
+| Judge vs a second model's blind labels (50 answers), Cohen's kappa | correctness 0.67 [0.42, 0.87], faithfulness 0.26 [0.06, 0.49] |
 | Unanswerable questions refused | 13 / 13 |
 | Advisor vs baseline RAG on the golden set, correct (paired gap) | 0.56 vs 0.56, +0.00 [-0.04, +0.04] |
 | Advisor trajectory (route, tool, decline, clarify), 42 held-out cases | 37 / 42 first run; 38 / 42 after M4 |
@@ -131,7 +141,9 @@ are in [evals/reports](evals/reports).
   questions were drafted by Claude models, 6 by a person. Retrieval and answer
   scores measure agreement with those drafts.
 - **The answer judge is an LLM** (Sonnet) and is not yet calibrated against
-  hand labels.
+  hand labels. The kappas above compare it with another model (Opus) labelling
+  blind: the judge is stricter in every disagreement, so its faithfulness rate
+  is likely low, but two models can share a blind spot.
 - **The second injection set was written by the same assistant that wrote the
   guards**, before the fixes but with knowledge of the first set. Attacks
   written by someone else would be a stronger test.

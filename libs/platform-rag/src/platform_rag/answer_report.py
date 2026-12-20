@@ -36,6 +36,8 @@ def render_answer_report(
     *,
     labels: Sequence[Label],
     title: str = "baseline RAG",
+    rater: str = "human",
+    human_rater: bool = True,
 ) -> str:
     rated = [q for q in questions if q.id in answers and q.id in verdicts]
     sections = [
@@ -43,7 +45,7 @@ def render_answer_report(
         _quality(rated, verdicts),
         _refusals_and_citations(rated, answers, verdicts),
         _lengths(rated, answers, verdicts),
-        _agreement(labels, verdicts),
+        _agreement(labels, verdicts, rater=rater, human_rater=human_rater),
     ]
     return "\n\n".join(sections) + "\n"
 
@@ -146,10 +148,20 @@ def _lengths(rated: Sequence[GoldenQuestion], answers: Mapping[str, Answer], ver
     return "\n".join(rows)
 
 
-def _agreement(labels: Sequence[Label], verdicts: Mapping[str, Verdict]) -> str:
-    rows = ["## Judge vs human", ""]
+def _agreement(
+    labels: Sequence[Label], verdicts: Mapping[str, Verdict], *, rater: str = "human", human_rater: bool = True
+) -> str:
+    name = "human" if human_rater and rater == "human" else rater
+    heading = f"## Judge vs {name}" if human_rater else f"## Judge vs {name} (a model, not a human)"
+    rows = [heading, ""]
     if not labels:
         return "\n".join([*rows, "No human labels yet: the judge is not calibrated yet. Run `uv run rag-label`."])
+    if not human_rater:
+        rows += [
+            f"The labels come from {name}, a model, so this is agreement between two models: it catches",
+            "gross judge errors but is not a calibration against human judgement.",
+            "",
+        ]
     for field, classes in (("correctness", CORRECTNESS), ("faithfulness", FAITHFULNESS)):
         pairs = [
             (getattr(label, field), getattr(verdicts[label.question_id], field), label.question_id)
@@ -168,17 +180,21 @@ def _agreement(labels: Sequence[Label], verdicts: Mapping[str, Verdict]) -> str:
         )
         rows += [f"{field}: n={len(pairs)}, raw agreement {agree}/{len(pairs)}, Cohen's kappa {kappa_text}", ""]
         table = confusion(human, judge)
-        rows += [f"| human \\ judge | {' | '.join(classes)} |", f"|---|{'---|' * len(classes)}"]
+        rows += [f"| {name} \\ judge | {' | '.join(classes)} |", f"|---|{'---|' * len(classes)}"]
         rows += [f"| {h} | {' | '.join(str(table.get((h, j), 0)) for j in classes)} |" for h in classes]
-        rows += [""] + [f"- {qid}: human {h}, judge {j}" for h, j, qid in pairs if h != j] + [""]
+        rows += [""] + [f"- {qid}: {name} {h}, judge {j}" for h, j, qid in pairs if h != j] + [""]
     return "\n".join(rows).rstrip()
 
 
-def _labels(path: Path) -> list[Label]:
+def _labels(path: Path) -> tuple[list[Label], str, bool]:
+    """The labels, the rater's name and whether the rater is a person (``meta.human``, default true)."""
     if not path.exists():
-        return []
-    records = json.loads(path.read_text(encoding="utf-8"))["records"]
-    return [Label(str(r["question_id"]), r["correctness"], str(r["faithfulness"])) for r in records]
+        return [], "human", True
+    data = json.loads(path.read_text(encoding="utf-8"))
+    meta = data.get("meta", {})
+    labels = [Label(str(r["question_id"]), r["correctness"], str(r["faithfulness"])) for r in data["records"]]
+    human = bool(meta.get("human", True))
+    return labels, str(meta.get("rater", "human")) if not human else "human", human
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -194,13 +210,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     golden = load_golden(*sorted(args.repo.glob(DEFAULT_GOLDEN_GLOB)))
     answer_meta, answer_records = load_records(args.answers)
     verdict_meta, verdict_records = load_records(args.verdicts)
+    labels, rater, human = _labels(args.labels)
     report = render_answer_report(
         golden.questions,
         {r["question_id"]: answer_from_record(r) for r in answer_records},
         {r["question_id"]: verdict_from_record(r) for r in verdict_records},
         {"answers": answer_meta, "verdicts": verdict_meta},
-        labels=_labels(args.labels),
+        labels=labels,
         title=args.title,
+        rater=rater,
+        human_rater=human,
     )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(report, encoding="utf-8")

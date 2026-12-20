@@ -1,0 +1,162 @@
+/* Advisor page: a question thread, the answer's sources and what it cost. */
+
+.advisor-page {
+  max-width: 960px;
+}
+
+.advisor-thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-height: 160px;
+}
+
+.advisor-turn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.advisor-turn:last-of-type {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.advisor-turn__who {
+  display: block;
+  margin-bottom: var(--space-1);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.advisor-turn__question p {
+  color: var(--text-primary);
+  font-weight: var(--weight-medium);
+}
+
+.advisor-turn__answer {
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--color-primary);
+  border-radius: var(--radius-md);
+}
+
+.advisor-turn__answer--clarify {
+  border-left-color: var(--color-yellow);
+}
+
+.advisor-turn__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.advisor-turn__meta .advisor-turn__who {
+  margin-bottom: 0;
+}
+
+.advisor-answer {
+  white-space: pre-wrap;
+  line-height: 1.6;
+  color: var(--text-primary);
+}
+
+.advisor-sources {
+  margin-top: var(--space-3);
+}
+
+.advisor-sources ul {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+  list-style: disc;
+  color: var(--text-secondary);
+}
+
+.advisor-footer {
+  margin-top: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.advisor-thinking {
+  font-style: italic;
+}
+
+.advisor-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.advisor-form__input {
+  width: 100%;
+  resize: vertical;
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+}
+
+.advisor-form__input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.advisor-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.advisor-examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.advisor-btn,
+.advisor-example {
+  padding: 6px 14px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.advisor-btn:hover:not(:disabled),
+.advisor-example:hover {
+  background: var(--bg-hover);
+}
+
+.advisor-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.advisor-btn--primary {
+  color: #fff;
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.advisor-btn--primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.advisor-example {
+  padding: 4px 10px;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  border-radius: var(--radius-full);
+}

@@ -15,6 +15,7 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 
+import enAdvisor from "@/locales/en/advisor.json";
 import enCommon from "@/locales/en/common.json";
 import enMarkets from "@/locales/en/markets.json";
 import enNarrative from "@/locales/en/narrative.json";
@@ -24,6 +25,7 @@ import enSettings from "@/locales/en/settings.json";
 import enSqueeze from "@/locales/en/squeeze.json";
 import enStrategy from "@/locales/en/strategy.json";
 import enTrading from "@/locales/en/trading.json";
+import trAdvisor from "@/locales/tr/advisor.json";
 import trCommon from "@/locales/tr/common.json";
 import trMarkets from "@/locales/tr/markets.json";
 import trNarrative from "@/locales/tr/narrative.json";
@@ -55,6 +57,7 @@ export const resources = {
     strategy: enStrategy,
     narrative: enNarrative,
     squeeze: enSqueeze,
+    advisor: enAdvisor,
   },
   tr: {
     common: trCommon,
@@ -66,6 +69,7 @@ export const resources = {
     strategy: trStrategy,
     narrative: trNarrative,
     squeeze: trSqueeze,
+    advisor: trAdvisor,
   },
 } as const;
 

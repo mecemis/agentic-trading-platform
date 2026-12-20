@@ -32,8 +32,12 @@ These hold everywhere in the codebase and are enforced by types or tests:
 
 ![System design](./system-design.svg)
 
-[`system-design.svg`](./system-design.svg) is the full picture, including the AI
-layer and the advisor's build status; it is updated in the same commit as any
+[`system-design.svg`](./system-design.svg) reads top to bottom: the operator
+reaches everything through the dashboard and the api-gateway; below sit three
+columns, (1) the paper trading path, (2) the gated strategy lifecycle and (3)
+the advisory AI layer, with the advisory boundary between them that only
+read-only calls cross; every state change lands on NATS, and PostgreSQL, Redis
+and the observability stack are shared. It is updated in the same commit as any
 architecture change. The flow below is the trading core only.
 
 ```mermaid
@@ -58,6 +62,7 @@ flowchart LR
     LLM[llm-research-svc] -. advisory .-> GW
     NAR[narrative-svc] -. advisory .-> GW
     GW[api-gateway] --> DASH[dashboard]
+    ADV[advisor-agent] -. read-only answers .-> GW
 ```
 
 ## Services
@@ -76,7 +81,7 @@ flowchart LR
 | portfolio-state-svc | 8017 | Canonical positions, balances, analytics; protective-exit watchdog |
 | notification-svc | 8019 | Operator notifications: Alertmanager webhook plus kill-switch, promotion and admin events from NATS; JSONL journal, Slack when configured |
 | llm-research-svc | 8020 | Chart and news analyses, squeeze and narrative reads, research signals; LangChain chat models (local Ollama by default; Anthropic, OpenAI-compatible or Claude CLI when added) |
-| advisor-agent | 8021 | Question answering over the platform's own docs and read-only live state (`advisor serve`; not started by `run_services.sh`, it needs Ollama) |
+| advisor-agent | 8021 | Question answering over the platform's own docs and read-only live state; the dashboard's Advisor page reaches it through the gateway (needs Ollama; if Ollama is down only the advisor fails) |
 | narrative-svc | 8080 | Narrative and capital-flow snapshots from public market data |
 | dashboard | 3000 | React UI |
 
@@ -185,6 +190,9 @@ LangGraph agent is under way.
   node; tokens, cost and seconds per model call in the answer and in Prometheus;
   a Grafana dashboard for cost, latency, routes and guards
   ([screenshot](advisor-dashboard.png)).
+- **Dashboard.** The Advisor page (`/advisor`, EN/TR) asks through the
+  gateway's `/api/v1/advisor/*` proxy and shows each answer with its route,
+  sources, steps, tokens, seconds and trace id ([screenshot](advisor-page.png)).
 
 Everything is measured against a golden set of 207 questions in English and
 Turkish ([evals](../../evals/README.md)):
@@ -198,7 +206,9 @@ Turkish ([evals](../../evals/README.md)):
 
 The judge is a different model family from the generator, grades in classes
 rather than scores, and counts only as far as it agrees with hand labels
-(Cohen's kappa).
+(Cohen's kappa). Hand labels are pending; a second model's labels on the same
+50 answers give correctness kappa 0.67 and faithfulness 0.26, reported as
+model-vs-model agreement, not calibration.
 
 ## Strategy lifecycle
 
@@ -257,7 +267,7 @@ Because the gateway does not authenticate its callers, anyone who can reach
 it can use those permissions: it binds to `127.0.0.1`; put it behind your own
 authentication before exposing it beyond a private network.
 
-The advisor does not go through the gateway. It calls the services directly
+The advisor does not go through the gateway for its own reads. It calls the services directly
 with a `viewer` token (subject `advisor-agent`) that the operator mints once
 with `advisor mint-token` and hands over as `ADVISOR_SERVICE_TOKEN`. The
 advisor never holds `SECURITY_JWT_SECRET`: with HS256, whoever has the secret
@@ -270,6 +280,13 @@ so that process does hold it; set `SECURITY_JWT_ALGORITHM=RS256` and give it
 only `SECURITY_JWT_PUBLIC_KEY` to keep the advisor out of the signing path. Its
 conversations are keyed by the caller's subject plus the thread id, so a
 thread id alone does not reach someone else's conversation.
+
+The dashboard's Advisor page goes the other way: dashboard → gateway
+(`/api/v1/advisor/ask`, `/reply`) → advisor. The gateway's own token proves the
+caller (`gateway` already holds `read:dashboard`, so nothing was widened), and
+the advisor never forwards it: its reads still use the viewer token. Every
+dashboard conversation therefore has the subject `api-gateway`, and threads
+are kept apart only by their random id; that suits one operator.
 
 ## Data
 
