@@ -9,6 +9,9 @@ vi.mock('@/api/client', () => ({
   api: {
     getResearchControl: vi.fn(),
     setResearchControl: vi.fn(),
+    getLlmSources: vi.fn(),
+    putLlmSource: vi.fn(),
+    deleteLlmSource: vi.fn(),
     getDashboardOverview: vi.fn(),
     getPlatformStatus: vi.fn(),
     setMaintenanceMode: vi.fn(),
@@ -77,6 +80,7 @@ function renderPage() {
 beforeEach(() => {
   vi.mocked(api.getResearchControl).mockResolvedValue(control);
   vi.mocked(api.setResearchControl).mockResolvedValue(control);
+  vi.mocked(api.getLlmSources).mockResolvedValue({ sources: [], key_env_prefix: 'LLM_KEY_' });
   vi.mocked(api.getDashboardOverview).mockResolvedValue(overview);
   vi.mocked(api.getPlatformStatus).mockResolvedValue(platformStatus);
   vi.mocked(api.setMaintenanceMode).mockReset();

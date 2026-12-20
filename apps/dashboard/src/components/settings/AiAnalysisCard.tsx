@@ -154,6 +154,7 @@ function describeBackend(backend: string, t: TFunction<'settings'>): string {
     case 'openai':
       return t('ai.backendOpenai');
     default:
-      return '';
+      // Any other name is a source the operator added in the AI sources card.
+      return backend === '' ? '' : t('sources.backendCustom');
   }
 }

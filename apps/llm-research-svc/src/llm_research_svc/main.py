@@ -16,8 +16,9 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
+from platform_llm.custom_sources import KEY_ENV_PREFIX, CustomSource
 from platform_llm.registry import LLMBackendRegistry, build_registry
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from llm_research_svc.config import LLMResearchSettings
@@ -42,6 +43,7 @@ from llm_research_svc.news.worker import NewsIngestWorker
 from llm_research_svc.observability import LLM_METRICS
 from llm_research_svc.outcome_worker import OutcomeWorker
 from llm_research_svc.runner import ResearchRunner
+from llm_research_svc.sources import PostgresSourceStore, SourceInUseError, SourceManager, SourceNotFoundError
 from llm_research_svc.squeeze_analysis.api import init_squeeze_analysis_api
 from llm_research_svc.squeeze_analysis.api import router as squeeze_analysis_router
 from llm_research_svc.squeeze_analysis.wiring import build_squeeze_analysis
@@ -74,6 +76,7 @@ _CONTROL_POLL_S = 15
 _ready: bool = False
 _control: ResearchControl | None = None
 _registry: LLMBackendRegistry | None = None
+_sources: SourceManager | None = None
 
 
 async def ensure_research_stream() -> None:
@@ -168,7 +171,7 @@ async def _news_calibration_loop(worker: NewsCalibrationWorker, interval_s: int)
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Startup + shutdown: infra, control, background loops. Own DB engine."""
-    global _ready, _control, _registry  # noqa: PLW0603 — liveness + control/registry singletons
+    global _ready, _control, _registry, _sources  # noqa: PLW0603 — liveness + control/registry/source singletons
 
     settings = LLMResearchSettings()
     # Prefer the platform-common infra vars (DATABASE_URL / NATS_URL) when set,
@@ -191,6 +194,20 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         registry = build_registry(settings, metrics=LLM_METRICS)
         _registry = registry
         control = build_control(settings, session_factory=session_factory, registry=registry)
+        # Operator-added sources join the registry before the control loads,
+        # so a stored choice of one of them is still valid after a restart.
+        sources = SourceManager(
+            store=PostgresSourceStore(session_factory),
+            registry=registry,
+            control=control,
+            timeout_s=float(settings.llm_timeout_s),
+            metrics=LLM_METRICS,
+        )
+        try:
+            await sources.load()
+        except Exception as exc:  # noqa: BLE001 — the built-in backends still serve
+            logger.warning("llm_sources_load_failed", error=str(exc), error_type=type(exc).__name__)
+        _sources = sources
         try:
             await control.load()
         except Exception as exc:  # noqa: BLE001 — fall back to env defaults if DB unavailable
@@ -303,6 +320,20 @@ class ControlUpdate(BaseModel):
     backend: str | None = None
 
 
+class SourceBody(BaseModel):
+    """An OpenAI-compatible source; its name comes from the path."""
+
+    base_url: str
+    models: list[str]
+    structured_output: str = "json_schema"
+
+
+def _require_sources() -> SourceManager:
+    if _sources is None:
+        raise HTTPException(status_code=503, detail="sources not initialized")
+    return _sources
+
+
 def _control_view(cfg: LLMResearchSettings, state: ControlState | None) -> dict[str, Any]:
     view: dict[str, Any] = {
         "enabled": state.enabled if state else cfg.enabled,
@@ -356,6 +387,33 @@ def create_app(settings: LLMResearchSettings | None = None) -> FastAPI:
         except (ModelNotAllowedError, BackendNotAllowedError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return _control_view(cfg, state)
+
+    @app.get("/sources")
+    async def list_sources() -> dict[str, Any]:
+        manager = _require_sources()
+        return {"sources": manager.view(), "key_env_prefix": KEY_ENV_PREFIX}
+
+    @app.put("/sources/{name}")
+    async def put_source(name: str, body: SourceBody) -> dict[str, Any]:
+        manager = _require_sources()
+        try:
+            source = CustomSource(name=name, **body.model_dump())
+        except ValidationError as exc:
+            reasons = [{"field": ".".join(str(p) for p in e["loc"]), "reason": e["msg"]} for e in exc.errors()]
+            raise HTTPException(status_code=422, detail=reasons) from exc
+        await manager.upsert(source)
+        return {"sources": manager.view(), "key_env_prefix": KEY_ENV_PREFIX}
+
+    @app.delete("/sources/{name}")
+    async def delete_source(name: str) -> dict[str, Any]:
+        manager = _require_sources()
+        try:
+            await manager.delete(name)
+        except SourceNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except SourceInUseError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        return {"sources": manager.view(), "key_env_prefix": KEY_ENV_PREFIX}
 
     app.include_router(news_router)
     app.include_router(narrative_analysis_router)

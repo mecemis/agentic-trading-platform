@@ -86,5 +86,27 @@
     "model": "Model:",
     "backend": "backend: {{backend}}",
     "note": "Advisory, shadow-only reduce-only event-risk research. Off pauses classification (no LLM calls). Changes persist and are audited."
+  },
+  "sources": {
+    "title": "AI Sources",
+    "intro": "Add any OpenAI-compatible API (OpenRouter, Groq, Together, DeepSeek, vLLM, LM Studio…) as an AI source. Only HTTP APIs can be added here. The key never goes through the dashboard: put it in the research service's .env as {{prefix}}<NAME> and restart that service. Local servers need no key.",
+    "failedToLoad": "failed to load sources",
+    "empty": "No sources added yet.",
+    "keySet": "key set · {{env}}",
+    "keyMissing": "no key · {{env}} (set it in .env if the API needs one)",
+    "keyHint": "key read from {{env}}",
+    "edit": "Edit",
+    "delete": "Delete",
+    "confirmDelete": "Confirm delete",
+    "name": "Name",
+    "baseUrl": "Base URL",
+    "models": "Models",
+    "output": "Output",
+    "outputHint": "json_schema for servers that take a schema; prompt for those that only do JSON mode",
+    "save": "Save source",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "updateFailed": "update failed",
+    "backendCustom": "OpenAI-compatible API · added in Settings"
   }
 }

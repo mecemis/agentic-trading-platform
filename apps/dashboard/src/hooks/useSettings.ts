@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
+import type { LlmSourceInput, LlmSourcesResponse } from '@/api/client';
 import type { TradingEnvironment } from '@/types/settings';
 
 const CONTROL_STALE_MS = 30_000;
@@ -24,6 +25,30 @@ export function useUpdateResearchControl() {
       queryClient.setQueryData(['research-control'], control);
     },
   });
+}
+
+/** Operator-added LLM sources. A change also changes the AI source picker. */
+export function useLlmSources() {
+  return useQuery({ queryKey: ['llm-sources'], queryFn: api.getLlmSources, staleTime: CONTROL_STALE_MS });
+}
+
+function useSourceMutation<T extends unknown[]>(mutationFn: (...args: T) => Promise<LlmSourcesResponse>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (args: T) => mutationFn(...args),
+    onSuccess: (sources) => {
+      queryClient.setQueryData(['llm-sources'], sources);
+      void queryClient.invalidateQueries({ queryKey: ['research-control'] });
+    },
+  });
+}
+
+export function useSaveLlmSource() {
+  return useSourceMutation((name: string, body: LlmSourceInput) => api.putLlmSource(name, body));
+}
+
+export function useDeleteLlmSource() {
+  return useSourceMutation((name: string) => api.deleteLlmSource(name));
 }
 
 /** risk-engine guard state (maintenance / multiplier / disabled symbols) per environment. */

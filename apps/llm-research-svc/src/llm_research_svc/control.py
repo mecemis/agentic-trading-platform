@@ -81,6 +81,24 @@ class ResearchControl:
     def default_models(self) -> dict[str, str]:
         return dict(self._default_models)
 
+    def update_backends(self, models_by_backend: dict[str, list[str]], default_models: dict[str, str]) -> None:
+        """Adopt a new backend set after the operator adds, edits or deletes a source.
+
+        The active backend must still be offered (deleting it is refused
+        upstream). If its allow-list no longer holds the active model, the
+        model falls back to the backend's default in the cache; the stored row
+        is corrected the next time the state is set, and ``load`` applies the
+        same fallback on a restart.
+        """
+        if self._state.backend not in models_by_backend:
+            raise BackendNotAllowedError(f"backend {self._state.backend!r} is in use and cannot be removed")
+        self._models_by_backend = {k: list(v) for k, v in models_by_backend.items()}
+        self._default_models = dict(default_models)
+        if self._state.model not in self._models_by_backend[self._state.backend]:
+            fallback = self._default_models.get(self._state.backend, self._state.model)
+            logger.warning("research_control_model_reset", backend=self._state.backend, model=fallback)
+            self._state = ControlState(enabled=self._state.enabled, model=fallback, backend=self._state.backend)
+
     def _validate_backend(self, backend: str) -> None:
         if backend not in self._models_by_backend:
             raise BackendNotAllowedError(

@@ -86,5 +86,27 @@
     "model": "Model:",
     "backend": "backend: {{backend}}",
     "note": "Tavsiye niteliğinde, yalnızca gölge, reduce-only olay riski araştırması. Kapalıyken sınıflandırma durur (LLM çağrısı yapılmaz). Değişiklikler kalıcıdır ve denetlenir."
+  },
+  "sources": {
+    "title": "AI Kaynakları",
+    "intro": "OpenAI uyumlu herhangi bir API'yi (OpenRouter, Groq, Together, DeepSeek, vLLM, LM Studio…) AI kaynağı olarak ekleyin. Buradan yalnızca HTTP API'leri eklenebilir. Key dashboard'dan hiç geçmez: research servisinin .env dosyasına {{prefix}}<AD> olarak yazın ve o servisi yeniden başlatın. Yerel sunucular key istemez.",
+    "failedToLoad": "kaynaklar yüklenemedi",
+    "empty": "Henüz kaynak eklenmedi.",
+    "keySet": "key ayarlı · {{env}}",
+    "keyMissing": "key yok · {{env}} (API istiyorsa .env'ye ekleyin)",
+    "keyHint": "key {{env}} değişkeninden okunur",
+    "edit": "Düzenle",
+    "delete": "Sil",
+    "confirmDelete": "Silmeyi onayla",
+    "name": "Ad",
+    "baseUrl": "Base URL",
+    "models": "Modeller",
+    "output": "Çıktı",
+    "outputHint": "şema alan sunucular için json_schema; sadece JSON modu olanlar için prompt",
+    "save": "Kaynağı kaydet",
+    "saving": "Kaydediliyor…",
+    "cancel": "Vazgeç",
+    "updateFailed": "güncelleme başarısız",
+    "backendCustom": "OpenAI uyumlu API · Ayarlar'dan eklendi"
   }
 }

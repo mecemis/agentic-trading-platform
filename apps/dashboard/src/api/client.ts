@@ -32,6 +32,30 @@ export interface ResearchControl {
   readonly backends: Readonly<Record<string, ResearchBackendInfo>>;
 }
 
+/** An OpenAI-compatible API the operator added. The key is never sent here. */
+export interface LlmSource {
+  readonly name: string;
+  readonly base_url: string;
+  readonly models: readonly string[];
+  readonly structured_output: LlmSourceOutputMode;
+  /** Environment variable the research service reads this source's key from. */
+  readonly key_env: string;
+  readonly key_set: boolean;
+}
+
+export type LlmSourceOutputMode = 'json_schema' | 'prompt';
+
+export interface LlmSourcesResponse {
+  readonly sources: readonly LlmSource[];
+  readonly key_env_prefix: string;
+}
+
+export interface LlmSourceInput {
+  readonly base_url: string;
+  readonly models: readonly string[];
+  readonly structured_output: LlmSourceOutputMode;
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE_URL}${path}`, {
     headers: {
@@ -64,6 +88,16 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+
+  // Operator-added LLM sources (OpenAI-compatible APIs; keys stay in the service env)
+  getLlmSources: () => request<LlmSourcesResponse>("/admin/research/sources"),
+  putLlmSource: (name: string, body: LlmSourceInput) =>
+    request<LlmSourcesResponse>(`/admin/research/sources/${encodeURIComponent(name)}`, {
+      method: "PUT",
+      body: JSON.stringify(body),
+    }),
+  deleteLlmSource: (name: string) =>
+    request<LlmSourcesResponse>(`/admin/research/sources/${encodeURIComponent(name)}`, { method: "DELETE" }),
 
   // Overview page — aggregated in the gateway; polled, not streamed
   getSystemHealth: () => request<SystemHealth>("/system/health"),

@@ -52,8 +52,20 @@ class LLMBackendRegistry:
             raise ValueError("registry needs at least one backend")
         if default_backend not in specs:
             default_backend = next(iter(specs))
+        self._builtin = dict(specs)
         self._specs = dict(specs)
         self._default_backend = default_backend
+
+    def replace_custom(self, custom: dict[str, BackendSpec]) -> None:
+        """Swap in the operator-added sources, keeping the built-in backends.
+
+        The merged mapping is rebuilt and swapped in one assignment, so a
+        reader sees either the old set or the new one, never a mix.
+        """
+        clash = sorted(set(custom) & set(self._builtin))
+        if clash:
+            raise ValueError(f"custom sources cannot replace built-in backends: {clash}")
+        self._specs = {**self._builtin, **custom}
 
     @property
     def default_backend(self) -> str:

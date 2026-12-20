@@ -54,6 +54,65 @@ token from `uv run advisor mint-token` in `.env` as `ADVISOR_SERVICE_TOKEN`.
 `PORT_OFFSET=10000 make run-all` shifts every port, so a second stack can run
 beside the first.
 
+## AI sources
+
+The AI analyses (news, chart, narrative and squeeze reads) run on whichever
+source is picked in **Settings → AI Analysis**. Local Ollama is the default and
+needs nothing. Two ways to add more:
+
+**From the dashboard, no restart.** **Settings → AI Sources** adds any
+OpenAI-compatible API: a name, a base URL and its models. That covers hosted
+APIs such as OpenRouter, Groq, Together and DeepSeek, and local servers such
+as vLLM, LM Studio and llama.cpp. The source then appears in the AI Analysis
+picker.
+
+| Field | Example |
+|---|---|
+| Name | `groq` (2-32 characters: lowercase, digits, `-`) |
+| Base URL | `https://api.groq.com/openai/v1`, `http://localhost:1234/v1` |
+| Models | `llama-3.3-70b-versatile, qwen-qwq-32b` |
+| Output | `json_schema`, or `prompt` for servers without schema support |
+
+The key is never typed into the dashboard. The research service reads it from
+`LLM_KEY_<NAME>` in `.env` (`groq` → `LLM_KEY_GROQ`, `my-vllm` →
+`LLM_KEY_MY_VLLM`); add it there and restart `llm-research-svc`. Local servers
+need no key. The card shows whether each key is set, never the key itself.
+
+**From `.env`, built in.** These need a restart and are listed in
+`.env.example`:
+
+| Source | Settings |
+|---|---|
+| Anthropic API | `ANTHROPIC_API_KEY` |
+| One OpenAI-compatible API | `OPENAI_API_KEY`, `LLM_RESEARCH_OPENAI_BASE_URL`, `LLM_RESEARCH_OPENAI_MODELS` |
+| Claude Code CLI, on your own login | `LLM_RESEARCH_CLAUDE_CLI_ENABLED=true` |
+| OpenAI Codex CLI, on your own login | `codex login`, then `LLM_RESEARCH_CODEX_CLI_ENABLED=true` |
+
+**Why only APIs from the dashboard.** Dashboard requests pass through the
+gateway, which authenticates no caller and is reachable only on localhost.
+Two consequences follow:
+
+- A command-line tool cannot be added from the dashboard: a configurable
+  command would let anyone who reaches the dashboard run programs on the
+  server.
+- The key's variable name is derived from the source name, never typed in: a
+  free-form name would let that caller send any secret in the environment to a
+  URL of their choosing.
+
+Anyone who can reach the gateway can still point a source at another URL. Keep
+the gateway on localhost.
+
+**A different CLI or a non-OpenAI API** needs code:
+
+1. Write a LangChain chat model in `libs/platform-llm`; `codex_cli.py` is the
+   template.
+2. Add a profile and a factory in `providers.py`, and add the name to
+   `BACKENDS`.
+3. Add its switch and model list to `LLMSettings`.
+
+The advisor uses the built-in backends (`ADVISOR_BACKEND`), not dashboard-added
+sources.
+
 ## Checks
 
 ```bash

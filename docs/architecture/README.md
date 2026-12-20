@@ -81,7 +81,7 @@ flowchart LR
 | api-gateway | 8016 | Backend for the dashboard: proxies, aggregation, rate limiting, candle WebSocket; calls downstream services with its own service token |
 | portfolio-state-svc | 8017 | Canonical positions, balances, analytics; protective-exit watchdog |
 | notification-svc | 8019 | Operator notifications: Alertmanager webhook plus kill-switch, promotion and admin events from NATS; JSONL journal, Slack when configured |
-| llm-research-svc | 8020 | Chart and news analyses, squeeze and narrative reads, research signals; LangChain chat models (local Ollama by default; Anthropic, OpenAI-compatible or Claude CLI when added) |
+| llm-research-svc | 8020 | Chart and news analyses, squeeze and narrative reads, research signals; LangChain chat models (local Ollama by default; Anthropic, OpenAI-compatible APIs, Claude or Codex CLI when added) |
 | advisor-agent | 8021 | Question answering over the platform's own docs and read-only live state; the dashboard's Advisor page reaches it through the gateway (needs Ollama; if Ollama is down only the advisor fails) |
 | narrative-svc | 8080 | Narrative and capital-flow snapshots from public market data |
 | dashboard | 3000 | React UI |
@@ -107,9 +107,21 @@ each service passes its own settings and metrics namespace). Its implementation,
 | `openai` (with a key or base URL) | `ChatOpenAI`, OpenAI or any OpenAI-compatible server | JSON schema response format, or schema in the prompt |
 | `cli` (opt-in) | `ChatClaudeCli`, `claude -p` on the operator's login | schema in the prompt, JSON extracted |
 | `codex` (opt-in) | `ChatCodexCli`, `codex exec` on the operator's login | `--output-schema` (strict JSON schema), then validated |
+| operator-added (Settings → AI Sources) | `ChatOpenAI`, any OpenAI-compatible API | JSON schema response format, or schema in the prompt |
 
 Only Ollama is on out of the box; each other source is added through its own
 settings and then appears in the dashboard's backend picker.
+
+Operator-added sources are rows in `research.llm_sources` (name, base URL,
+models, output mode), written through the gateway (`/api/v1/admin/research/sources`,
+audited) and swapped into llm-research-svc's backend registry and runtime
+control without a restart (`platform_llm.custom_sources`,
+`llm_research_svc.sources`). Only HTTP APIs can be added this way, never a
+command: the gateway authenticates no caller. No key is stored or sent through
+the dashboard; a source's key is read from `LLM_KEY_<NAME>` in the service's
+environment, a name derived from the source's so a caller cannot pick another
+secret. The source in use cannot be deleted (409). The advisor keeps to the
+built-in backends.
 
 On top of the chat model the client validates every result against the JSON
 schema and retries once with the validation error fed back, raises on a

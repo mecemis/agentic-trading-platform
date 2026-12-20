@@ -94,6 +94,10 @@ class LangChainClient:
     def backend(self) -> str:
         return self._profile.name
 
+    @property
+    def profile(self) -> BackendProfile:
+        return self._profile
+
     async def structured_call(
         self,
         *,

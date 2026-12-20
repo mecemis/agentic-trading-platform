@@ -18,7 +18,8 @@ from typing import Any
 
 import httpx
 from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel, Field
+from fastapi import Path as PathParam
+from pydantic import BaseModel, ConfigDict, Field
 
 from api_gateway.config import ApiGatewaySettings
 from api_gateway.service_urls import ServiceURLs
@@ -114,6 +115,26 @@ class ResearchControlRequest(BaseModel):
     enabled: bool | None = Field(default=None, description="Enable/disable the research cycle")
     model: str | None = Field(default=None, description="Switch the LLM model (must be allow-listed)")
     backend: str | None = Field(default=None, description="Switch the AI backend (ollama / anthropic / openai / cli)")
+
+
+#: Same rule as ``platform_llm.custom_sources.NAME_PATTERN``; checked here so a
+#: malformed name never reaches the research service.
+_SOURCE_NAME_PATTERN = r"^[a-z][a-z0-9-]{1,31}$"
+
+
+class LlmSourceRequest(BaseModel):
+    """An OpenAI-compatible API to offer as an AI source. No key: see below.
+
+    Extra fields are captured, not echoed: a request that carries one (an
+    ``api_key`` sent by mistake) is refused by name only, so the value is
+    neither forwarded nor written back into an error message or a log.
+    """
+
+    model_config = ConfigDict(extra="allow")
+
+    base_url: str = Field(max_length=300, description="OpenAI-compatible base URL, e.g. https://api.groq.com/openai/v1")
+    models: list[str] = Field(min_length=1, max_length=20, description="Models this source may serve")
+    structured_output: str = Field(default="json_schema", description="json_schema, or prompt for servers without it")
 
 
 # ---------------------------------------------------------------------------
@@ -745,6 +766,57 @@ async def set_research_control(body: ResearchControlRequest) -> Any:
         environment="shadow",
     )
     logger.info("research_control_set", **payload)
+    return result
+
+
+@router.get(
+    "/research/sources",
+    summary="List operator-added LLM sources",
+    description="OpenAI-compatible APIs added from the dashboard, with the env variable each key is read from.",
+)
+async def list_research_sources() -> Any:
+    return await _forward_request("GET", f"{_urls.llm_research}/sources")
+
+
+@router.put(
+    "/research/sources/{name}",
+    summary="Add or edit an LLM source",
+    description=(
+        "Offer an OpenAI-compatible API as an AI source. The key is never sent here: the research "
+        "service reads it from LLM_KEY_<NAME> in its environment."
+    ),
+)
+async def put_research_source(
+    body: LlmSourceRequest,
+    name: str = PathParam(pattern=_SOURCE_NAME_PATTERN),
+) -> Any:
+    if body.model_extra:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=f"unknown fields: {sorted(body.model_extra)}; keys belong in the research service's environment",
+        )
+    payload = body.model_dump(exclude={*(body.model_extra or {})})
+    result = await _forward_request("PUT", f"{_urls.llm_research}/sources/{name}", json_body=payload)
+    _publish_audit(
+        action="llm_source_saved",
+        actor=_operator,
+        target=name,
+        payload={"request": payload},
+        environment="shadow",
+    )
+    logger.info("llm_source_saved", name=name, base_url=body.base_url)
+    return result
+
+
+@router.delete(
+    "/research/sources/{name}",
+    summary="Delete an LLM source",
+    description="Remove an operator-added source; the active source cannot be deleted (409).",
+)
+async def delete_research_source(name: str = PathParam(pattern=_SOURCE_NAME_PATTERN)) -> Any:
+    result = await _forward_request("DELETE", f"{_urls.llm_research}/sources/{name}")
+    _publish_audit(action="llm_source_deleted", actor=_operator, target=name, payload={}, environment="shadow")
+    logger.info("llm_source_deleted", name=name)
     return result
 
 
