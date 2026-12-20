@@ -56,8 +56,8 @@ def test_an_operator_may_promote_and_retire(client: TestClient) -> None:
     assert _status(client, RETIRE, Role.OPERATOR) not in (401, 403)
 
 
-def test_the_gateway_may_promote_and_retire_for_the_dashboard_but_not_create(client: TestClient) -> None:
-    assert _status(client, PROMOTE, Role.GATEWAY) not in (401, 403)
+def test_the_gateway_may_retire_for_the_dashboard_but_not_promote_or_create(client: TestClient) -> None:
+    assert _status(client, PROMOTE, Role.GATEWAY) == 403
     assert _status(client, RETIRE, Role.GATEWAY) not in (401, 403)
     assert _status(client, CREATE, Role.GATEWAY) == 403
 

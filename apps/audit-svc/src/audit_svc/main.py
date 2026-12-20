@@ -11,6 +11,7 @@ audit log and tracing signal chains through the system.
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -30,7 +31,7 @@ _audit_service: AuditService | None = None
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Service startup and shutdown.
 
     Initializes:

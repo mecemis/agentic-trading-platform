@@ -15,9 +15,9 @@ import contextlib
 import json
 from datetime import UTC
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, cast
 
-from sqlalchemy import and_, case, select, text
+from sqlalchemy import CursorResult, and_, case, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from platform_config import get_clock, get_nats, get_session
@@ -1349,7 +1349,7 @@ class PortfolioStateService:
         )
 
         async with get_session() as session:
-            result = await session.execute(stmt)
+            result = cast("CursorResult[Any]", await session.execute(stmt))
             inserted = result.rowcount or 0
 
         logger.info(

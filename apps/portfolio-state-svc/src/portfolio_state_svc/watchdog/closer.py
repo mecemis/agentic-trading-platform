@@ -11,10 +11,11 @@ Both are pure (clock and trace_id injected). I/O lives in scheduler.py.
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
+from platform_events.envelope import TradingEnv
 from platform_events.payloads.signals import SignalIntentApprovedPayload
-from platform_risk.contracts import RiskRequest
+from platform_risk.contracts import RiskDirection, RiskRequest
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -42,7 +43,7 @@ def build_close_request(
     if position.side not in ("long", "short"):
         raise ValueError(f"cannot close position with side={position.side!r}")
 
-    direction = "close_long" if position.side == "long" else "close_short"
+    direction: RiskDirection = "close_long" if position.side == "long" else "close_short"
     price = position.current_price if position.current_price > 0 else position.avg_entry_price
     notional = abs(position.quantity * price)
     if notional <= 0:
@@ -54,7 +55,7 @@ def build_close_request(
         strategy_id=position.strategy_id,
         quantity=Decimal(str(position.quantity)),
         notional_value=Decimal(str(notional)),
-        environment=position.environment,
+        environment=cast("TradingEnv", position.environment),
         trace_id=trace_id,
         # V3: the position knows its own venue, so the flatten names it exactly.
         # V1 had to guess from symbol shape here because positions were not

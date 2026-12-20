@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from platform_security import (
@@ -35,7 +36,7 @@ def build_router(*, jwt_settings: JWTSettings, auth_required: bool = True) -> AP
     """
     router = APIRouter(prefix="/api/v1/paper", tags=["paper-trading"])
 
-    def _scope(perm: Permission):
+    def _scope(perm: Permission) -> Any:
         if not auth_required:
 
             async def _noop() -> None:
@@ -50,7 +51,7 @@ def build_router(*, jwt_settings: JWTSettings, auth_required: bool = True) -> AP
     @router.get("/balance")
     async def get_balance(
         _principal: AuthenticatedPrincipal | None = read_guard,
-    ):
+    ) -> dict[str, Any]:
         """Return the current paper trading balance."""
         balance = await _position_manager.get_or_create_balance()
         return {
@@ -67,7 +68,7 @@ def build_router(*, jwt_settings: JWTSettings, auth_required: bool = True) -> AP
     @router.get("/positions")
     async def get_positions(
         _principal: AuthenticatedPrincipal | None = read_guard,
-    ):
+    ) -> dict[str, Any]:
         """Return all open (non-flat) paper positions."""
         positions = await _position_manager.get_positions()
         return {
@@ -95,7 +96,7 @@ def build_router(*, jwt_settings: JWTSettings, auth_required: bool = True) -> AP
     async def get_positions_for_symbol(
         symbol: str,
         _principal: AuthenticatedPrincipal | None = read_guard,
-    ):
+    ) -> dict[str, Any]:
         """Return paper positions for a specific symbol."""
         positions = await _position_manager.get_position_by_symbol(symbol)
         if not positions:
@@ -130,7 +131,7 @@ def build_router(*, jwt_settings: JWTSettings, auth_required: bool = True) -> AP
         from_time: datetime | None = Query(default=None, alias="from", description="Inclusive UTC lower bound"),
         to_time: datetime | None = Query(default=None, alias="to", description="Exclusive UTC upper bound"),
         _principal: AuthenticatedPrincipal | None = read_guard,
-    ):
+    ) -> dict[str, Any]:
         """Return order history with pagination and optional filters.
 
         Naive ``from``/``to`` datetimes are treated as UTC; the range
@@ -194,7 +195,7 @@ def build_router(*, jwt_settings: JWTSettings, auth_required: bool = True) -> AP
     async def get_order(
         order_id: str,
         _principal: AuthenticatedPrincipal | None = read_guard,
-    ):
+    ) -> dict[str, Any]:
         """Return a single order by its order_id."""
         async with get_session() as session:
             result = await session.execute(select(PaperOrder).where(PaperOrder.order_id == order_id))
@@ -226,7 +227,7 @@ def build_router(*, jwt_settings: JWTSettings, auth_required: bool = True) -> AP
     @router.post("/reset")
     async def reset_account(
         principal: AuthenticatedPrincipal | None = override_guard,
-    ):
+    ) -> dict[str, Any]:
         """Reset the paper trading account to initial state.
 
         This is destructive — it clears positions and resets the
@@ -246,7 +247,7 @@ def build_router(*, jwt_settings: JWTSettings, auth_required: bool = True) -> AP
     @router.get("/summary")
     async def get_summary(
         _principal: AuthenticatedPrincipal | None = read_guard,
-    ):
+    ) -> dict[str, Any]:
         """Return a full portfolio summary."""
         return await _position_manager.get_portfolio_summary()
 

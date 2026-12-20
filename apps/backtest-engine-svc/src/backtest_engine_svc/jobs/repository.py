@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy import text
 
@@ -317,7 +317,7 @@ async def get_result(session: Any, job_id: str) -> dict[str, Any] | None:
         {"rid": result_id},
     )
     result["trades"] = [dict(t._mapping) for t in trades_res.all()]
-    return normalize_numerics(result)
+    return cast("dict[str, Any]", normalize_numerics(result))
 
 
 _RESULT_SUMMARIES_SQL = text(

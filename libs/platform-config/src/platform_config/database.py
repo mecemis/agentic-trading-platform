@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
 
 
@@ -15,8 +15,8 @@ class Base(DeclarativeBase):
     pass
 
 
-_engine = None
-_session_factory = None
+_engine: AsyncEngine | None = None
+_session_factory: async_sessionmaker[AsyncSession] | None = None
 
 
 def init_db(database_url: str, echo: bool = False) -> None:
@@ -68,6 +68,6 @@ async def get_session() -> AsyncGenerator[AsyncSession, None]:
             raise
 
 
-def get_engine():
+def get_engine() -> AsyncEngine | None:
     """Return the current engine (for migrations, health checks)."""
     return _engine

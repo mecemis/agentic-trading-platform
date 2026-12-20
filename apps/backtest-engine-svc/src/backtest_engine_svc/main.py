@@ -1,6 +1,9 @@
 """Backtest Engine Service — Runs historical backtests."""
 
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import datetime
+from typing import Any
 
 import httpx
 from fastapi import FastAPI
@@ -24,7 +27,7 @@ _ENGINE_VERSION = "0.1.0"
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Service startup and shutdown.
 
     The legacy /backtest/* routes are pure-compute (candles arrive in the request
@@ -44,7 +47,9 @@ async def lifespan(app: FastAPI):
     async with service_lifespan(app, service_name="backtest-engine-svc", settings=cfg, setup_nats=False):
         http_client = httpx.AsyncClient()
 
-        async def load_candles(*, symbol, interval, start, end, exchange):
+        async def load_candles(
+            *, symbol: str, interval: str, start: datetime, end: datetime, exchange: str
+        ) -> tuple[list[dict[str, Any]], str | None]:
             async with get_session() as db:
                 return await fetch_candles_range_with_fallback(
                     db, symbol=symbol, interval=interval, start=start, end=end, exchange=exchange

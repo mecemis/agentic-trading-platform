@@ -38,8 +38,9 @@ from __future__ import annotations
 import asyncio
 import uuid
 from collections.abc import Callable, Sequence
+from datetime import datetime
 from decimal import Decimal
-from typing import Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 from paper_execution_svc.fill_simulator import SimulatedFill
 from paper_execution_svc.models import PaperBalance, PaperOrder, PaperPosition
@@ -131,7 +132,7 @@ class PaperExecutionStore(Protocol):
 
     async def update_mark_prices(self, prices: dict[str, Decimal]) -> None: ...
 
-    async def get_portfolio_summary(self) -> dict: ...
+    async def get_portfolio_summary(self) -> dict[str, Any]: ...
 
     async def reset_account(self) -> PaperBalance: ...
 
@@ -362,7 +363,7 @@ class InMemoryPaperPositionManager:
                 pos.unrealized_pnl = self._compute_unrealized_pnl(pos)
                 pos.updated_at = get_clock().now()
 
-    async def get_portfolio_summary(self) -> dict:
+    async def get_portfolio_summary(self) -> dict[str, Any]:
         balance = self._balance
         positions = [p for p in self._positions.values() if p.side != "flat"]
 
@@ -448,7 +449,7 @@ class InMemoryPaperPositionManager:
         position: PaperPosition,
         fill: SimulatedFill,
         order_side: str,
-        now,
+        now: datetime,
     ) -> None:
         if position.side == "flat":
             position.side = "long" if order_side == "buy" else "short"
@@ -466,7 +467,7 @@ class InMemoryPaperPositionManager:
     def _apply_closing_fill(
         position: PaperPosition,
         fill: SimulatedFill,
-        now,
+        now: datetime,
     ) -> None:
         remaining = position.quantity - fill.quantity
         if remaining <= _ZERO:

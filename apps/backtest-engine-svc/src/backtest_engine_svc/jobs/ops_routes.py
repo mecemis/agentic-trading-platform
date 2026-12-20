@@ -9,7 +9,7 @@ curves, trades, and warnings.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -62,34 +62,37 @@ class BacktestCreateRequest(BaseModel):
 def _job_to_dict(job: BacktestJob) -> dict[str, Any]:
     # normalize_numerics: Decimal fields (capital, costs, progress) must reach
     # the dashboard as JSON numbers, not pydantic's default Decimal-as-string.
-    return normalize_numerics(
-        {
-            "job_id": job.id,
-            "strategy_id": job.strategy_id,
-            "strategy_family": job.strategy_family,
-            "strategy_version": job.strategy_version,
-            "symbol": job.symbol,
-            "exchange": job.exchange,
-            "market_type": job.market_type,
-            "interval": job.interval,
-            "start": job.start_ts.isoformat(),
-            "end": job.end_ts.isoformat(),
-            "config_source": job.config_source,
-            "is_research_override": job.is_research_override,
-            "overrides": job.overrides,
-            "cost": {"slippage_bps": job.slippage_bps, "fee_rate_bps": job.fee_rate_bps},
-            "leverage": job.leverage,
-            "initial_capital": job.initial_capital,
-            "execution_model": job.execution_model,
-            "code_git_sha": job.code_git_sha,
-            "engine_version": job.engine_version,
-            "data_policy": job.data_policy,
-            "status": job.status,
-            "progress_pct": job.progress_pct,
-            "error": job.error,
-            "result_id": job.result_id,
-            "requested_by": job.requested_by,
-        }
+    return cast(
+        "dict[str, Any]",
+        normalize_numerics(
+            {
+                "job_id": job.id,
+                "strategy_id": job.strategy_id,
+                "strategy_family": job.strategy_family,
+                "strategy_version": job.strategy_version,
+                "symbol": job.symbol,
+                "exchange": job.exchange,
+                "market_type": job.market_type,
+                "interval": job.interval,
+                "start": job.start_ts.isoformat(),
+                "end": job.end_ts.isoformat(),
+                "config_source": job.config_source,
+                "is_research_override": job.is_research_override,
+                "overrides": job.overrides,
+                "cost": {"slippage_bps": job.slippage_bps, "fee_rate_bps": job.fee_rate_bps},
+                "leverage": job.leverage,
+                "initial_capital": job.initial_capital,
+                "execution_model": job.execution_model,
+                "code_git_sha": job.code_git_sha,
+                "engine_version": job.engine_version,
+                "data_policy": job.data_policy,
+                "status": job.status,
+                "progress_pct": job.progress_pct,
+                "error": job.error,
+                "result_id": job.result_id,
+                "requested_by": job.requested_by,
+            }
+        ),
     )
 
 

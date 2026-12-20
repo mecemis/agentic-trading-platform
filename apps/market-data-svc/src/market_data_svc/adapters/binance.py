@@ -215,7 +215,7 @@ class BinanceKlinesAdapter:
         """Fetch the latest klines for one pair and yield new ones."""
         clock = get_clock()
         binance_symbol = _to_binance_symbol(symbol)
-        params = {
+        params: dict[str, str | int] = {
             "symbol": binance_symbol,
             "interval": interval,
             "limit": _KLINES_LIMIT,
@@ -291,7 +291,7 @@ class BinanceKlinesAdapter:
         errors = sum(1 for x in self._recent_outcomes if x == 0)
         return errors / len(self._recent_outcomes)
 
-    async def get_health(self) -> dict:
+    async def get_health(self) -> dict[str, Any]:
         """Return adapter health derived from the recent error rate."""
         if not self._connected:
             return {

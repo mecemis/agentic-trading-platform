@@ -1,6 +1,7 @@
 """Promotion Service — Manages strategy promotion workflow."""
 
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Callable
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 
 from fastapi import FastAPI
 from platform_security import JWTSettings
@@ -19,7 +20,9 @@ from promotion_svc.store import (
 logger = get_logger(__name__)
 
 
-def _build_lifespan(*, settings: PromotionSettings, owns_db: bool):
+def _build_lifespan(
+    *, settings: PromotionSettings, owns_db: bool
+) -> Callable[[FastAPI], AbstractAsyncContextManager[None]]:
     """Build a lifespan context that owns the DB engine only when needed.
 
     ``owns_db`` is True whenever we instantiated a PostgresCandidateStore
@@ -29,7 +32,7 @@ def _build_lifespan(*, settings: PromotionSettings, owns_db: bool):
     """
 
     @asynccontextmanager
-    async def lifespan(app: FastAPI):
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         logger.info(
             "service_starting",
             service="promotion-svc",

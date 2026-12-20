@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query
 from sqlalchemy import select
@@ -302,7 +303,7 @@ def create_app(settings: MarketDataSettings | None = None) -> FastAPI:
         symbol: str,
         interval: str = Query(default="1m", description="Candle interval"),
         limit: int = Query(default=100, ge=1, le=1000, description="Max candles"),
-    ) -> list[dict]:
+    ) -> list[dict[str, Any]]:
         """Query recent candles for a symbol from the database."""
         try:
             async with get_session() as session:
@@ -339,7 +340,7 @@ def create_app(settings: MarketDataSettings | None = None) -> FastAPI:
             ) from exc
 
     @app.get("/status")
-    async def status() -> dict:
+    async def status() -> dict[str, Any]:
         """Return adapter health and service status."""
         if _market_data_service is None:
             return {

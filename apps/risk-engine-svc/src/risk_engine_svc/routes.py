@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from typing import Any
+from typing import Any, cast
 
 from fastapi import APIRouter, Depends, Request, status
 from platform_reliability import RetryPolicy, retry_async
@@ -37,13 +37,15 @@ from platform_events.envelope import EventEnvelope
 from platform_events.subjects import Subjects
 from platform_observability import get_logger
 from platform_observability.metrics import risk_check_duration
-from platform_risk.contracts import RiskRequest, RiskResponse
+from platform_risk.contracts import RiskCheckResult, RiskRequest, RiskResponse
 from risk_engine_svc.checks import (
     check_max_concurrent_positions,
     check_max_daily_loss,
     check_max_drawdown,
 )
-from risk_engine_svc.engine import effective_config
+from risk_engine_svc.config import RiskEngineSettings
+from risk_engine_svc.engine import RiskEngine, effective_config
+from risk_engine_svc.state import RiskStateManager
 
 logger = get_logger(__name__)
 
@@ -179,16 +181,16 @@ class ResetDailyRequest(BaseModel):
 # ---------------------------------------------------------------------------
 
 
-def _get_engine(request: Request):
-    return request.app.state.risk_engine
+def _get_engine(request: Request) -> RiskEngine:
+    return cast("RiskEngine", request.app.state.risk_engine)
 
 
-def _get_state_manager(request: Request):
-    return request.app.state.state_manager
+def _get_state_manager(request: Request) -> RiskStateManager:
+    return cast("RiskStateManager", request.app.state.state_manager)
 
 
-def _get_risk_settings(request: Request):
-    return request.app.state.risk_settings
+def _get_risk_settings(request: Request) -> RiskEngineSettings:
+    return cast("RiskEngineSettings", request.app.state.risk_settings)
 
 
 async def _publish_audit_with_retry(
@@ -202,7 +204,7 @@ async def _publish_audit_with_retry(
     async def _do() -> None:
         await bus.publish_event(subject, envelope)
 
-    def _on_retry(attempt: int, err: Exception) -> None:
+    def _on_retry(attempt: int, err: BaseException) -> None:
         logger.warning(
             "risk_audit_retry",
             attempt=attempt,
@@ -284,7 +286,7 @@ def build_router(
     """
     router = APIRouter(prefix="/api/v1/risk", tags=["risk"])
 
-    def _scope(perm: Permission):
+    def _scope(perm: Permission) -> Any:
         if not auth_required:
 
             async def _noop() -> None:
@@ -343,11 +345,11 @@ def build_router(
             response = RiskResponse(
                 verdict="rejected",
                 checks_failed=[
-                    {
-                        "check_name": "timeout",
-                        "passed": False,
-                        "reason": f"Risk evaluation timed out after {rsettings.timeout_ms}ms",
-                    }
+                    RiskCheckResult(
+                        check_name="timeout",
+                        passed=False,
+                        reason=f"Risk evaluation timed out after {rsettings.timeout_ms}ms",
+                    )
                 ],
             )
 
@@ -363,11 +365,11 @@ def build_router(
             response = RiskResponse(
                 verdict="rejected",
                 checks_failed=[
-                    {
-                        "check_name": "internal_error",
-                        "passed": False,
-                        "reason": f"Risk evaluation failed: {type(exc).__name__}",
-                    }
+                    RiskCheckResult(
+                        check_name="internal_error",
+                        passed=False,
+                        reason=f"Risk evaluation failed: {type(exc).__name__}",
+                    )
                 ],
             )
 

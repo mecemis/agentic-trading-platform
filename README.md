@@ -16,7 +16,8 @@ in English or Turkish, from the dashboard or a terminal.
 - **AI is advisory.** Nothing an LLM publishes is consumed by the execution path.
 - **State changes and their events are written in one transaction** (outbox).
 - **Time comes from an injected clock**, so backtests replay without lookahead.
-- **Promotion to `approved` is gated by metrics and needs an operator.**
+- **Promotion is gated by metrics, one stage at a time; `approved` needs an
+  operator.** The gates run on the server, over the evidence sent with each step.
 
 The full list, the services, events and data model are in
 [docs/architecture](docs/architecture/README.md).
@@ -24,7 +25,7 @@ The full list, the services, events and data model are in
 ## Layout
 
 ```
-apps/       13 services (FastAPI) and the React dashboard
+apps/       14 services (FastAPI, the advisor among them) and the React dashboard
 libs/       shared code: config, events, models, risk, strategies, security,
             observability, reliability, the LLM client, retrieval (platform-rag)
 evals/      the advisor's golden set, baselines and reports
@@ -149,3 +150,8 @@ are in [evals/reports](evals/reports).
   written by someone else would be a stronger test.
 - **The agent did not beat the plain pipeline on answer quality**; what it adds
   is routing, live read-only status, clarifying questions and the guards.
+
+## License
+
+[MIT](LICENSE). This is a research and paper-trading project; nothing in it is
+financial advice, and it cannot place a live order.

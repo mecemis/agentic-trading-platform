@@ -1,6 +1,7 @@
 """Strategy Registry Service — Stores strategy definitions and lineage."""
 
 import os
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -78,7 +79,7 @@ async def _audit_bucket_caps_on_startup() -> None:
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Service startup and shutdown using the shared service lifecycle.
 
     The outbox dispatcher is started after NATS+DB are up and stopped

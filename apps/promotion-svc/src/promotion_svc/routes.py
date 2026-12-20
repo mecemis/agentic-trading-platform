@@ -10,8 +10,10 @@ and returns the existing candidate unchanged.
 
 from __future__ import annotations
 
+import uuid
 from typing import Any
 
+from evaluation_svc.metrics import evaluate_trades, parse_trades
 from fastapi import APIRouter, Depends, HTTPException, status
 from platform_security import (
     AuthenticatedPrincipal,
@@ -25,9 +27,13 @@ from platform_config import get_clock
 from platform_models.enums import PromotionStage
 from platform_observability import get_logger
 from promotion_svc.candidates import (
+    CandidateArtifact,
     CandidateLineage,
     StrategyCandidate,
+    advance_candidate,
     create_candidate,
+    evaluate_promotion,
+    next_stage,
     reject_candidate,
 )
 from promotion_svc.store import CandidateStore
@@ -65,20 +71,51 @@ class CreateCandidateRequest(BaseModel):
     lineage: CandidateLineagePayload
 
 
+#: Bounds on one request's evidence: years of daily trades, a large sweep.
+_MAX_TRADES = 50_000
+_MAX_TRIALS = 10_000
+
+#: What each stage's evidence is, recorded on the artifact.
+_ARTIFACT_TYPE: dict[str, str] = {
+    PromotionStage.BACKTESTED: "backtest",
+    PromotionStage.WF_VALIDATED: "walk_forward",
+    PromotionStage.SB_VALIDATED: "sandbox",
+    PromotionStage.SH_VALIDATED: "shadow",
+    PromotionStage.APPROVED: "approval",
+}
+
+
+class EvidencePayload(BaseModel):
+    """Closed trades the gates are computed from, on the server.
+
+    ``sr_trials_in_cohort`` holds the Sharpe ratios of the other variants tried
+    for this candidate; the deflated Sharpe ratio (DSR) needs them, and without
+    them the DSR gate cannot pass.
+    """
+
+    model_config = {"frozen": True}
+
+    trades: list[dict[str, Any]] = Field(..., min_length=1, max_length=_MAX_TRADES)
+    initial_capital: float = Field(default=100_000.0, gt=0)
+    sr_trials_in_cohort: list[float] = Field(default_factory=list, max_length=_MAX_TRIALS)
+
+
 class AdvanceCandidateRequest(BaseModel):
-    """Request to advance a candidate to the next stage."""
+    """Request to advance a candidate to the next stage, with the evidence for it."""
 
     model_config = {"frozen": True}
 
     target_stage: str = Field(..., min_length=1)
+    evidence: EvidencePayload
 
 
 class ApproveCandidateRequest(BaseModel):
-    """Request to formally approve a candidate for live trading."""
+    """Request to approve a shadow-validated candidate, with the evidence for it."""
 
     model_config = {"frozen": True}
 
     approval_note: str = Field(..., min_length=1)
+    evidence: EvidencePayload
 
 
 class RejectCandidateRequest(BaseModel):
@@ -123,6 +160,62 @@ def _to_response(candidate: StrategyCandidate) -> CandidateResponse:
     )
 
 
+def _gated_transition(
+    candidate: StrategyCandidate,
+    target: str,
+    evidence: EvidencePayload,
+    *,
+    approved_by: str | None = None,
+) -> StrategyCandidate:
+    """The candidate moved to ``target``, if it is the next stage and the evidence passes its gates.
+
+    Raises:
+        HTTPException: 409 for a retired candidate or a stage out of order, 400
+            for malformed trades, 422 naming the gates the evidence fails.
+    """
+    if not candidate.is_active:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Candidate is retired")
+    expected = next_stage(candidate.current_stage)
+    if target != expected:
+        detail = (
+            f"No stage follows '{candidate.current_stage}'"
+            if expected is None
+            else f"The next stage from '{candidate.current_stage}' is '{expected}', not '{target}'"
+        )
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
+    try:
+        trades = parse_trades(evidence.trades)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Invalid trade data: {e}") from e
+    report = evaluate_trades(
+        trades,
+        initial_capital=evidence.initial_capital,
+        sr_trials_in_cohort=list(evidence.sr_trials_in_cohort) or None,
+    )
+    decision = evaluate_promotion(candidate, report)
+    if decision.blocking_gates:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={"reason": decision.reason, "blocking": decision.blocking_gates},
+        )
+    now = get_clock().now().isoformat()
+    artifact = CandidateArtifact(
+        artifact_id=str(uuid.uuid4()),
+        artifact_type=_ARTIFACT_TYPE.get(target, target),
+        stage=target,
+        evaluation_report=report,
+        gate_results=decision.gate_results,
+        created_at=now,
+    )
+    return advance_candidate(
+        candidate,
+        decision,
+        artifact,
+        approved_by=approved_by,
+        approved_at=now if approved_by is not None else None,
+    )
+
+
 # ---------------------------------------------------------------------------
 # Router factory
 # ---------------------------------------------------------------------------
@@ -145,7 +238,7 @@ def build_router(
     """
     router = APIRouter(prefix="/api/v1/promotion", tags=["promotion"])
 
-    def _scope(perm: Permission):
+    def _scope(perm: Permission) -> Any:
         if not auth_required:
 
             async def _noop() -> None:
@@ -268,22 +361,7 @@ def build_router(
                 detail="Use /approve for APPROVED/LIVE transitions",
             )
 
-        advanced = StrategyCandidate(
-            candidate_id=candidate.candidate_id,
-            strategy_family=candidate.strategy_family,
-            name=candidate.name,
-            version=candidate.version,
-            parameters=candidate.parameters,
-            parameter_bounds=candidate.parameter_bounds,
-            symbols=candidate.symbols,
-            lineage=candidate.lineage,
-            current_stage=target,
-            is_active=True,
-            rejection_reason=None,
-            artifacts=candidate.artifacts,
-            approved_by=candidate.approved_by,
-            approved_at=candidate.approved_at,
-        )
+        advanced = _gated_transition(candidate, target, request.evidence)
         await store.save(advanced)
 
         _audit(
@@ -311,23 +389,8 @@ def build_router(
             )
 
         actor = principal.subject if principal else "system"
-        approved_at = get_clock().now().isoformat()
-        approved = StrategyCandidate(
-            candidate_id=candidate.candidate_id,
-            strategy_family=candidate.strategy_family,
-            name=candidate.name,
-            version=candidate.version,
-            parameters=candidate.parameters,
-            parameter_bounds=candidate.parameter_bounds,
-            symbols=candidate.symbols,
-            lineage=candidate.lineage,
-            current_stage=PromotionStage.APPROVED,
-            is_active=True,
-            rejection_reason=None,
-            artifacts=candidate.artifacts,
-            approved_by=actor,
-            approved_at=approved_at,
-        )
+        approved = _gated_transition(candidate, PromotionStage.APPROVED, request.evidence, approved_by=actor)
+        approved_at = approved.approved_at
         await store.save(approved)
 
         _audit(

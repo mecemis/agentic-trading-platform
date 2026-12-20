@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
-from platform_events.envelope import EventEnvelope
+from platform_events.envelope import EventEnvelope, TradingEnv
 
 
 def _utcnow() -> datetime:
@@ -25,7 +25,7 @@ def make_candle_event(
     exchange: str = "binance",
     close: Decimal = Decimal("65000.00"),
     volume: Decimal = Decimal("123.45"),
-    environment: str = "paper",
+    environment: TradingEnv = "paper",
     **overrides: Any,
 ) -> EventEnvelope:
     """Create a CandleClosed event envelope with sensible defaults."""
@@ -62,7 +62,7 @@ def make_intent_event(
     symbol: str = "BTC-USDT",
     direction: str = "long",
     strategy_id: str = "test-strategy-v1",
-    environment: str = "paper",
+    environment: TradingEnv = "paper",
     **overrides: Any,
 ) -> EventEnvelope:
     """Create a SignalIntentCreated event envelope."""
@@ -108,7 +108,7 @@ def make_order_event(
     side: str = "buy",
     quantity: Decimal = Decimal("0.1"),
     strategy_id: str = "test-strategy-v1",
-    environment: str = "paper",
+    environment: TradingEnv = "paper",
     **overrides: Any,
 ) -> EventEnvelope:
     """Create an OrderCreated event envelope."""
@@ -142,7 +142,7 @@ def make_position_event(
     side: str = "long",
     quantity: Decimal = Decimal("0.1"),
     avg_entry_price: Decimal = Decimal("65000.00"),
-    environment: str = "paper",
+    environment: TradingEnv = "paper",
     **overrides: Any,
 ) -> EventEnvelope:
     """Create a PositionUpdated event envelope."""

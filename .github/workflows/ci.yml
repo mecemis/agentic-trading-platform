@@ -30,9 +30,8 @@ jobs:
         run: uv run ruff check .
       - name: ruff format --check
         run: uv run ruff format --check .
-      - name: mypy (advisory while pre-existing strict-mode debt is paid down)
-        continue-on-error: true
-        run: uv run mypy libs apps
+      - name: mypy (strict, required)
+        run: uv run mypy .
       - name: check-clock (ban datetime.now in service code)
         run: make check-clock
 

@@ -81,7 +81,7 @@ class BacktestConfig:
     """Configuration for a single backtest run."""
 
     strategy_family: str  # key into EVALUATOR_REGISTRY
-    strategy_params: dict
+    strategy_params: dict[str, Any]
     symbol: str
     initial_capital: float = 100_000.0
     slippage_bps: float = 5.0
@@ -142,7 +142,7 @@ class WalkForwardResult:
 class SweepPoint:
     """Result at one point in a parameter sweep."""
 
-    params: dict
+    params: dict[str, Any]
     evaluation: EvaluationReport
     metric_value: float
 
@@ -154,9 +154,9 @@ class ParameterSweepResult:
     run_id: str
     base_config: BacktestConfig
     sweep_param: str
-    sweep_values: list
+    sweep_values: list[Any]
     results: list[SweepPoint]
-    best_params: dict
+    best_params: dict[str, Any]
     best_metric_value: float
 
 
@@ -841,7 +841,7 @@ def run_parameter_sweep(
     candles: list[Candle],
     base_config: BacktestConfig,
     sweep_param: str,
-    sweep_values: list,
+    sweep_values: list[Any],
     optimization_metric: str = "sharpe_ratio",
 ) -> ParameterSweepResult:
     """Run backtests across a range of parameter values.

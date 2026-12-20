@@ -7,10 +7,12 @@ from __future__ import annotations
 
 import asyncio
 import os
+from collections.abc import MutableMapping
 from logging.config import fileConfig
+from typing import Any
 
 from alembic import context
-from sqlalchemy import pool
+from sqlalchemy import Connection, pool
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 # Alembic Config object
@@ -47,7 +49,7 @@ SCHEMAS = [
 ]
 
 
-def include_name(name: str | None, type_: str, parent_names: dict[str, str | None]) -> bool:
+def include_name(name: str | None, type_: str, parent_names: MutableMapping[Any, str | None]) -> bool:
     """Filter objects to include in autogenerate."""
     if type_ == "schema":
         return name in SCHEMAS
@@ -71,7 +73,7 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
-def do_run_migrations(connection):  # noqa: ANN001, ANN201
+def do_run_migrations(connection: Connection) -> None:
     """Execute migrations with the given connection."""
     context.configure(
         connection=connection,

@@ -45,6 +45,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from decimal import Decimal
+from typing import Any
 
 from platform_config import get_nats, get_session
 from platform_events.envelope import EventEnvelope
@@ -202,7 +203,7 @@ class ExposureTracker:
                 net_exposure=net,
             )
 
-    async def _handle_fill(self, raw: dict) -> None:
+    async def _handle_fill(self, raw: dict[str, Any]) -> None:
         """NATS handler for one ``orders.{env}.filled.{symbol}`` message.
 
         Receives the already-parsed envelope dict from

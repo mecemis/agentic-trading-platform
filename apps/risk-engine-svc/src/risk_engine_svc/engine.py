@@ -11,7 +11,7 @@ Metrics and audit logging are handled by the caller (routes).
 from __future__ import annotations
 
 import time
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from platform_observability import get_logger
 from platform_observability.metrics import (
@@ -128,7 +128,7 @@ class RiskEngine:
                         checks_failed.append(result)
 
             # --- Determine verdict ---
-            verdict = "approved" if not checks_failed else "rejected"
+            verdict: Literal["approved", "rejected"] = "approved" if not checks_failed else "rejected"
 
         except Exception as exc:
             # FAIL-CLOSED: Any unexpected error results in rejection

@@ -15,6 +15,7 @@ Architecture:
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING
 
@@ -66,7 +67,7 @@ def create_app(
     jwt = jwt_settings or JWTSettings()
 
     @asynccontextmanager
-    async def lifespan(app: FastAPI):
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         """Service startup and shutdown.
 
         Initializes:

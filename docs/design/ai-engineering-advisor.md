@@ -1,6 +1,6 @@
 # AI Engineering Advisor: Design
 
-Status: DRAFT, awaiting approval from the owner. Nothing is built.
+Status: built, M0 to M7 (section 11). Kept as written, with each milestone's results added.
 Date: 2026-12-14
 Repo: `agentic-trading-platform` (this repo)
 
@@ -54,7 +54,8 @@ history (section 11, M6), not an extraction.
   auto-instrumented).
 - Prometheus, Grafana and Loki in `docker-compose.yml`.
 - Postgres 16 (TimescaleDB image) with pgvector 0.8.1 (enabled by migration 0002 in M0).
-- CI (`.github/workflows/ci.yml`): ruff, ruff format, mypy (advisory),
+- CI (`.github/workflows/ci.yml`): ruff, ruff format, mypy (advisory then;
+  required since the pre-public pass, after its 116 errors were fixed),
   `check-clock` (bans `datetime.now` in service code), dashboard
   lint/tsc/vitest/i18n/build, correctness invariants.
 
@@ -490,6 +491,11 @@ docs/adr/                  003-embeddings-for-qa-retrieval.md, ...
       cannot propose a strategy or approve one to live in promotion-svc). Found
       on the way: the gateway's approve sends no `target_stage`, which the
       registry requires, so that button gets a 422; left as it is, out of scope.
+      Settled in the pre-public pass: no dashboard button called that route,
+      and the gateway authenticates no caller, so the route and the gateway's
+      promote permission were removed. promotion-svc's advance and approve now
+      move one stage at a time on evidence that passes the gates, and approval
+      needs an operator token there.
     - M4a, guards (`advisor_agent.guards`, no model): guard_in declines a question
       that tries to override or reveal the instructions before any model sees it;
       guard_out replaces an answer that gives trade advice. Regex, EN and TR, tuned
@@ -583,8 +589,8 @@ docs/adr/                  003-embeddings-for-qa-retrieval.md, ...
     and for home and volume paths, real email addresses, private keys, JWTs and
     Slack tokens. Result over 80 commits: clean. gitleaks found two false
     positives, a throwaway test secret and a table column key, recorded in
-    `.gitleaksignore`. Commits carry a GitHub noreply address. The repository
-    has no LICENSE yet: that is the owner's decision before it goes public.
+    `.gitleaksignore`. Commits carry a GitHub noreply address. LICENSE: MIT
+    (the owner's choice before going public).
   - README: the ablation table, the results with their limits, how to run and
     observe the advisor.
 - **M7. Advisor page.** Done.

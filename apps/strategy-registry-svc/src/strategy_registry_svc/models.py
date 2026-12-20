@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import Boolean, DateTime, Float, Integer, Numeric, String, Text, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -37,11 +38,11 @@ class Strategy(Base):
     version_minor: Mapped[int] = mapped_column(default=0)
     version_patch: Mapped[int] = mapped_column(default=0)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
-    parameters: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
-    parameter_bounds: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
-    symbols: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
-    intervals: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
-    regime_compatibility: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    parameters: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    parameter_bounds: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    symbols: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    intervals: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    regime_compatibility: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
     current_stage: Mapped[str] = mapped_column(String(32), nullable=False, default="proposed", index=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     max_allocation_pct: Mapped[float] = mapped_column(Float, nullable=False, default=10.0)
@@ -79,8 +80,10 @@ class PromotionRecord(Base):
     from_stage: Mapped[str] = mapped_column(String(32), nullable=False)
     to_stage: Mapped[str] = mapped_column(String(32), nullable=False)
     promoted_by: Mapped[str] = mapped_column(String(128), nullable=False)
-    gate_checks: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
-    evaluation_summary: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    gate_checks: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    evaluation_summary: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     promoted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 

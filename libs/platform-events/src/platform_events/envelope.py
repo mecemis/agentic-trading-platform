@@ -21,6 +21,10 @@ SCHEMA_PATCH: int = 0
 SCHEMA_VERSION: str = f"{SCHEMA_MAJOR}.{SCHEMA_MINOR}.{SCHEMA_PATCH}"
 
 
+#: The environments an event can belong to. ``live`` is deliberately absent.
+TradingEnv = Literal["paper", "backtest", "shadow"]
+
+
 class SchemaVersionError(ValueError):
     """Raised when an envelope's schema_version is incompatible."""
 
@@ -75,7 +79,7 @@ class EventEnvelope(BaseModel):
         default=None,
         description="ID of the event that caused this event.",
     )
-    environment: Literal["paper", "backtest", "shadow"] = Field(
+    environment: TradingEnv = Field(
         description="Trading environment the event belongs to.",
     )
     payload: dict[str, Any] = Field(description="Event-specific payload data.")
@@ -90,7 +94,7 @@ class EventEnvelope(BaseModel):
         *,
         event_type: str,
         source: str,
-        environment: Literal["paper", "backtest", "shadow"],
+        environment: TradingEnv,
         payload: dict[str, Any],
         trace_id: str | None = None,
         causation_id: str | None = None,

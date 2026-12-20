@@ -16,8 +16,11 @@ from __future__ import annotations
 import asyncio
 import contextlib
 from collections.abc import Awaitable, Callable
+from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from typing import Any
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from backtest_engine_svc.jobs import repository
 from backtest_engine_svc.jobs.metrics import (
@@ -37,6 +40,7 @@ from backtest_engine_svc.runner import (
     Candle,
     run_backtest,
 )
+from platform_config.clock import Clock
 from platform_observability import get_logger
 
 logger = get_logger(__name__)
@@ -226,8 +230,8 @@ class BacktestWorker:
     def __init__(
         self,
         *,
-        session_factory,
-        clock,
+        session_factory: Callable[[], AbstractAsyncContextManager[AsyncSession]],
+        clock: Clock,
         load_candles: LoadCandles,
         max_concurrent_jobs: int = 2,
         poll_interval_s: float = 2.0,

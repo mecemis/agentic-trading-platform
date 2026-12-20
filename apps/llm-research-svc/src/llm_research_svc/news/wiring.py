@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from platform_llm.base import LLMClient
 from platform_llm.registry import LLMBackendRegistry
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -84,7 +85,7 @@ def build_news(
     synthesizer: NewsSynthesizer | None = None
     if registry is not None and control is not None:
 
-        async def _resolve_backend(requested: str | None):  # noqa: ANN202 — BackendResolver
+        async def _resolve_backend(requested: str | None) -> tuple[LLMClient, str, str]:
             state = await control.get_state()
             available = registry.available()
             backend = requested if requested in available else state.backend

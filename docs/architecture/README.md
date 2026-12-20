@@ -24,9 +24,10 @@ These hold everywhere in the codebase and are enforced by types or tests:
 - **Injected clock.** Service code reads time through `platform_config.get_clock()`
   so backtests replay history without lookahead
   ([ADR-002](../adr/002-clock-abstraction.md)).
-- **Promotion is gated and human-approved.** A strategy moves through the
-  lifecycle stages only when the evaluation gates pass, and the final step is
-  an operator decision.
+- **Promotion is gated and human-approved.** A candidate in `promotion-svc`
+  moves one stage at a time and only on evidence (closed trades) whose gates
+  pass, computed on the server; `approved` also needs an operator token. The
+  gateway can neither promote nor approve.
 
 ## System map
 
@@ -215,8 +216,17 @@ model-vs-model agreement, not calibration.
 `proposed → backtested → walk_forward → wf_validated → sandbox → sb_validated
 → shadow → sh_validated → approved`
 
-A stage advances only when `evaluation-svc` reports its gates passed. Reaching
-`approved` additionally needs an operator. Gates come in three tiers
+`promotion-svc` owns the gated path. `POST /candidates/{id}/advance` takes the
+next stage and the evidence for it (closed trades, initial capital, and the
+Sharpe ratios of the variants tried, which the deflated Sharpe ratio needs);
+it refuses a skipped stage (409) and evidence that fails a gate (422, naming
+the gates), and keeps the evidence as an artifact. `POST
+/candidates/{id}/approve` does the same for `sh_validated → approved` and needs
+`approve:strategy`, which only operators and admins hold. The evidence is what
+the caller sends: the gates catch an honest mistake, not a forged trade list,
+which is why approval stays with an operator. `strategy-registry-svc` records a
+strategy's stage; moving it needs an operator token and checks only that the
+transition is legal. Gates come in three tiers
 (`evaluation_svc.metrics.GATE_TIERS`): research stages ask for Sharpe ≥ 0.5
 and PSR ≥ 0.60, forward-test stages for Sharpe ≥ 0.75 and PSR ≥ 0.80, and
 `approved` for Sharpe ≥ 1.0, PSR ≥ 0.95 and DSR ≥ 0.90, with drawdown,
@@ -260,8 +270,8 @@ share the `SECURITY_JWT_*` settings.
 The api-gateway has no user login. It signs every downstream call with a
 short-lived token it mints for itself (subject `api-gateway`, role `gateway`),
 and that role holds only what the dashboard can ask the gateway to proxy:
-reads, the kill switch, risk overrides, backfills and backtests, and promoting
-and retiring a strategy in the registry (the approve and retire buttons). Operator
+reads, the kill switch, risk overrides, backfills and backtests, and retiring a
+strategy in the registry. It cannot promote or approve a strategy. Operator
 names reach the audit trail through the gateway's `audit.admin.*` events.
 Because the gateway does not authenticate its callers, anyone who can reach
 it can use those permissions: it binds to `127.0.0.1`; put it behind your own

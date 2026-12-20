@@ -101,7 +101,7 @@ family_defaults_router = APIRouter(prefix="/api/v1/families/defaults", tags=["fa
 
 
 @family_defaults_router.get("/{family}")
-async def get_family_defaults(family: str) -> dict:
+async def get_family_defaults(family: str) -> dict[str, Any]:
     """Return per-family exit-method defaults.
 
     Resolution order:
@@ -148,7 +148,7 @@ def build_write_router(*, jwt_settings: JWTSettings, auth_required: bool = True)
     """The routes that change strategies, each behind its scope.
 
     * create, update — PROPOSE_STRATEGY (analyst and up)
-    * promote        — PROMOTE_STRATEGY (operator, and the gateway for the dashboard)
+    * promote        — PROMOTE_STRATEGY (operator only; checks the transition, not the gates)
     * retire         — RETIRE_STRATEGY (operator, and the gateway for the dashboard)
 
     Reads stay on the module-level ``router`` without auth, as before: the

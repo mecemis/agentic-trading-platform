@@ -17,6 +17,7 @@ from evaluation_svc.metrics import (
     TradeRecord,
     check_promotion_gates,
     evaluate_trades,
+    parse_trades,
 )
 
 # ---------------------------------------------------------------------------
@@ -196,28 +197,8 @@ def build_router(*, jwt_settings: JWTSettings, auth_required: bool = True) -> AP
 
 
 def _parse_trades(raw: list[dict[str, Any]]) -> list[TradeRecord]:
-    """Parse raw trade dicts into TradeRecord dataclasses."""
-    trades = []
-    for t in raw:
-        try:
-            trades.append(
-                TradeRecord(
-                    symbol=str(t.get("symbol", "")),
-                    direction=str(t["direction"]),
-                    entry_price=float(t["entry_price"]),
-                    exit_price=float(t["exit_price"]),
-                    quantity=float(t["quantity"]),
-                    pnl=float(t["pnl"]),
-                    fee=float(t.get("fee", 0)),
-                    slippage_bps=float(t.get("slippage_bps", 0)),
-                    entry_at=str(t.get("entry_at", "")),
-                    exit_at=str(t.get("exit_at", "")),
-                    exit_reason=str(t.get("exit_reason", "unknown")),
-                )
-            )
-        except (KeyError, ValueError, TypeError) as e:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Invalid trade data: {e}",
-            ) from e
-    return trades
+    """Closed trades from the request, or a 400 naming the bad field."""
+    try:
+        return parse_trades(raw)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=f"Invalid trade data: {e}") from e

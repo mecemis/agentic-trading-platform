@@ -27,11 +27,11 @@ Usage::
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Awaitable, Callable, Iterable
 from typing import TYPE_CHECKING
 
 from fastapi import FastAPI, Request, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from platform_config import get_clock
 from platform_observability.correlation import CorrelationIdMiddleware
@@ -115,8 +115,7 @@ def apply_standard_hardening(
             console=tracing_console,
         )
 
-    use_distributed = redis is not None
-    if use_distributed:
+    if redis is not None:
         limiter_async = RedisRateLimiter(
             redis=redis,
             limit=rate_limit_requests,
@@ -137,7 +136,9 @@ def apply_standard_hardening(
             limiter_sync.check(client_ip)
 
     @app.middleware("http")
-    async def _rate_limit_and_metrics(request: Request, call_next):
+    async def _rate_limit_and_metrics(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
         path = request.url.path
         if path in skipped:
             return await call_next(request)

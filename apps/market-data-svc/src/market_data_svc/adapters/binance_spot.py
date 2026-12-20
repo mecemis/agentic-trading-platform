@@ -93,7 +93,7 @@ async def fetch_spot_klines_chunk(
     (most commonly 429 rate limit or 451 region-blocked) and decide
     whether to retry or abort.
     """
-    params = {
+    params: dict[str, str | int] = {
         "symbol": to_binance_spot_symbol(symbol),
         "interval": interval,
         "startTime": start_ms,

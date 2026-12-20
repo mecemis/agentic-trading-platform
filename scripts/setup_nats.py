@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+from typing import Any
 
 import nats
 from nats.js.api import RetentionPolicy, StorageType, StreamConfig
@@ -21,7 +22,7 @@ from platform_events.streams import Streams
 
 NATS_URL = os.environ.get("PLATFORM_NATS_URL", "nats://localhost:4222")
 
-STREAMS: list[dict] = [
+STREAMS: list[dict[str, Any]] = [
     {
         # Right-sized for local dev / supervised testnet runs: a single
         # session typically accumulates ~50-100MB of candle data per

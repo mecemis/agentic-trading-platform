@@ -12,7 +12,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, func, select, true
 
 from audit_svc.models import AuditEvent
 from platform_config.database import get_session
@@ -112,7 +112,7 @@ async def list_events(
         if to_time is not None:
             conditions.append(AuditEvent.created_at <= to_time)
 
-        where_clause = and_(*conditions) if conditions else True
+        where_clause = and_(*conditions) if conditions else true()
 
         # Get total count
         count_stmt = select(func.count(AuditEvent.id)).where(where_clause)

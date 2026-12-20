@@ -38,7 +38,7 @@ from __future__ import annotations
 
 import asyncio
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import text
 
@@ -265,7 +265,7 @@ class FundingSettler:
             )
             return len(inserted_rows)
 
-    async def _insert_settlements(self, session: AsyncSession) -> list:
+    async def _insert_settlements(self, session: AsyncSession) -> list[Any]:
         """Run the INSERT…RETURNING; return the list of newly-inserted rows.
 
         Each row carries: ``id`` (PK), ``strategy_id``, ``symbol``,

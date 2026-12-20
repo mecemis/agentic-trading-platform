@@ -15,10 +15,13 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+from collections.abc import Callable
+from contextlib import AbstractAsyncContextManager
 from datetime import datetime
 from typing import Any
 
 import httpx
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from market_data_svc.backfill import repository
 from market_data_svc.backfill.fetcher import endpoint_for, fetch_chunk, store_chunk
@@ -28,6 +31,7 @@ from market_data_svc.backfill.runner import (
     RunnerDeps,
     run_backfill_range,
 )
+from platform_config.clock import Clock
 from platform_observability import get_logger
 
 logger = get_logger(__name__)
@@ -53,8 +57,8 @@ class BackfillWorker:
     def __init__(
         self,
         *,
-        session_factory,  # () -> async context manager yielding an AsyncSession
-        clock,  # object with .now() -> aware datetime
+        session_factory: Callable[[], AbstractAsyncContextManager[AsyncSession]],
+        clock: Clock,
         max_concurrent_jobs: int = 3,
         rate_concurrency: int = 2,
         max_candles_per_job: int = 2_000_000,

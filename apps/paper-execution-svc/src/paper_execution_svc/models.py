@@ -16,7 +16,7 @@ def _new_uuid() -> str:
     return str(uuid.uuid4())
 
 
-def _utc_now():
+def _utc_now() -> datetime:
     return get_clock().now()
 
 

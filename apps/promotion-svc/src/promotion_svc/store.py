@@ -29,12 +29,16 @@ Serialization notes
 from __future__ import annotations
 
 import dataclasses
-from typing import Any, Protocol
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any, Protocol
 
 from evaluation_svc.metrics import EvaluationReport, GateResult
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from sqlalchemy import RowMapping, TextClause
 
 from platform_observability import get_logger
 from promotion_svc.candidates import (
@@ -183,7 +187,7 @@ class PostgresCandidateStore:
 
     def __init__(
         self,
-        session_factory: async_sessionmaker[AsyncSession],
+        session_factory: Callable[[], AsyncSession],
     ) -> None:
         self._session_factory = session_factory
 
@@ -335,7 +339,7 @@ class PostgresCandidateStore:
                 },
             )
 
-    async def _fetch_candidate_row(self, session: AsyncSession, *, candidate_id: str) -> dict[str, Any] | None:
+    async def _fetch_candidate_row(self, session: AsyncSession, *, candidate_id: str) -> RowMapping | None:
         result = await session.execute(
             _sql(f"SELECT * FROM {self._CANDIDATES_TABLE} WHERE candidate_id = :cid"),
             {"cid": candidate_id},
@@ -362,7 +366,7 @@ class PostgresCandidateStore:
             )
         return artifacts
 
-    def _row_to_candidate(self, row: dict[str, Any], artifacts: list[CandidateArtifact]) -> StrategyCandidate:
+    def _row_to_candidate(self, row: RowMapping, artifacts: list[CandidateArtifact]) -> StrategyCandidate:
         return StrategyCandidate(
             candidate_id=row["candidate_id"],
             strategy_family=row["strategy_family"],
@@ -386,7 +390,7 @@ class PostgresCandidateStore:
 # ---------------------------------------------------------------------------
 
 
-def _sql(query: str):
+def _sql(query: str) -> TextClause:
     # Import-lazy to avoid paying SQLAlchemy import cost for tests that
     # only exercise InMemoryCandidateStore.
     from sqlalchemy import text

@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal, cast
 from uuid import uuid4
 
 import httpx
@@ -157,7 +157,7 @@ async def _maybe_update_trailing_state(
         return
     new_state = update_high_water_mark(
         state=position.trailing_stop_state,
-        side=position.side,
+        side=cast("Literal['long', 'short']", position.side),
         current_price=Decimal(str(position.current_price)),
         atr=atr,
     )

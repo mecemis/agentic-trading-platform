@@ -8,6 +8,7 @@ of the platform — every critical action is captured here.
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import BigInteger, DateTime, Index, String
 from sqlalchemy.dialects.postgresql import JSONB
@@ -85,7 +86,7 @@ class AuditEvent(Base):
         nullable=True,
         comment="What was affected (strategy_id, symbol, etc.)",
     )
-    payload: Mapped[dict] = mapped_column(
+    payload: Mapped[dict[str, Any]] = mapped_column(
         JSONB,
         nullable=False,
         server_default="'{}'::jsonb",
@@ -99,7 +100,7 @@ class AuditEvent(Base):
     # Declarative API``) and prevents the service from booting.
     # Renaming only the Python attribute keeps the wire format and
     # all existing rows untouched.
-    event_metadata: Mapped[dict] = mapped_column(
+    event_metadata: Mapped[dict[str, Any]] = mapped_column(
         "metadata",
         JSONB,
         nullable=False,

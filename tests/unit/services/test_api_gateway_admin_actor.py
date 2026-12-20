@@ -116,7 +116,6 @@ def test_kill_switch_release_forwards_the_operator(bus: _RecordingBus) -> None:
         (lambda: admin.set_risk_multiplier(admin.RiskMultiplierRequest(multiplier=1.0, environment="paper")), "paper"),
         (lambda: admin.disable_symbol(admin.SymbolToggleRequest(symbol="BTC-USDT", environment="paper")), "BTC-USDT"),
         (lambda: admin.enable_symbol(admin.SymbolToggleRequest(symbol="BTC-USDT", environment="paper")), "BTC-USDT"),
-        (lambda: admin.approve_strategy("strat-1"), "strat-1"),
         (lambda: admin.retire_strategy("strat-1"), "strat-1"),
         (lambda: admin.pause_strategy("strat-1"), "strat-1"),
         (lambda: admin.resume_strategy("strat-1"), "strat-1"),
@@ -140,16 +139,11 @@ def test_every_admin_action_names_the_operator_and_its_target(
     assert targets == {target}
 
 
-def test_strategy_promotion_is_requested_on_behalf_of_the_operator(bus: _RecordingBus) -> None:
-    # Arrange
-    requests: list[httpx.Request] = []
-    _wire(requests)
-
-    # Act
-    _run(lambda: admin.approve_strategy("strat-1"))
-
-    # Assert
-    assert json.loads(requests[0].content) == {"promoted_by": _OPERATOR}
+def test_the_gateway_has_no_route_that_approves_or_promotes_a_strategy() -> None:
+    # Approval needs an operator token against promotion-svc, which checks the
+    # stage order and the gates; the gateway authenticates no caller.
+    paths = {getattr(route, "path", "") for route in admin.router.routes}
+    assert not any("approve" in path or "promote" in path for path in paths)
 
 
 def test_operator_endpoint_reports_the_configured_name(bus: _RecordingBus) -> None:

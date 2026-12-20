@@ -5,13 +5,13 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Awaitable, Callable
 from datetime import timedelta
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from market_data_svc.candle_query import fetch_recent_symbols
 from market_data_svc.models import Candle, ExchangeHealth
 from platform_config import get_clock
 from platform_config.database import get_session
-from platform_events.envelope import EventEnvelope
+from platform_events.envelope import EventEnvelope, TradingEnv
 from platform_events.payloads.market import (
     CandleClosedPayload,
     ExchangeHealthPayload,
@@ -44,7 +44,7 @@ class MarketDataService:
         *,
         adapter: ExchangeDataAdapter,
         nats_bus: NatsBus,
-        trading_env: str,
+        trading_env: TradingEnv,
         symbols: list[str],
         intervals: list[str],
         auto_track_enabled: bool = False,
@@ -72,7 +72,7 @@ class MarketDataService:
         # (watchlist, scanner ranking) rather than history.
         self._symbol_source = symbol_source
         self._running = False
-        self._tasks: list[asyncio.Task] = []
+        self._tasks: list[asyncio.Task[Any]] = []
 
     async def start(self) -> None:
         """Connect the adapter and launch background streaming tasks."""

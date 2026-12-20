@@ -105,6 +105,12 @@ _FORWARD_TRANSITIONS: dict[str, str] = {
     PromotionStage.APPROVED: PromotionStage.LIVE,
 }
 
+
+def next_stage(stage: str) -> str | None:
+    """The one stage a candidate at ``stage`` may move to, or None at the end."""
+    return _FORWARD_TRANSITIONS.get(stage)
+
+
 # Stages that require human approval before advancing
 _APPROVAL_REQUIRED_STAGES: frozenset[str] = frozenset(
     {

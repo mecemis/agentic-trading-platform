@@ -6,6 +6,7 @@ import random
 from collections.abc import AsyncIterator
 from datetime import datetime, timedelta
 from decimal import Decimal
+from typing import Any
 
 from platform_config import get_clock
 from platform_events.payloads.market import CandleClosedPayload
@@ -141,7 +142,7 @@ class MockExchangeDataAdapter:
             exchange=self._exchange,
         )
 
-    async def get_health(self) -> dict:
+    async def get_health(self) -> dict[str, Any]:
         """Return mock adapter health — always healthy when connected."""
         status = "healthy" if self._connected else "down"
         return {

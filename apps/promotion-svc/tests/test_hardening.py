@@ -46,6 +46,11 @@ _CREATE_PAYLOAD = {
 }
 
 
+_EVIDENCE = {
+    "trades": [{"direction": "long", "entry_price": 1, "exit_price": 2, "quantity": 1, "pnl": 1}],
+}
+
+
 @pytest.mark.unit
 def test_health_open(client: TestClient) -> None:
     assert client.get("/health").status_code == 200
@@ -129,14 +134,15 @@ def test_advance_blocks_approved_target(client: TestClient) -> None:
 
     resp = client.post(
         f"/api/v1/promotion/candidates/{cid}/advance",
-        json={"target_stage": PromotionStage.APPROVED},
+        json={"target_stage": PromotionStage.APPROVED, "evidence": _EVIDENCE},
         headers=operator,
     )
     assert resp.status_code == 403
 
 
 @pytest.mark.unit
-def test_approve_with_operator_ok(client: TestClient) -> None:
+def test_approve_without_evidence_is_refused(client: TestClient) -> None:
+    """An approval carries the evidence its gates are computed from (see test_gated_transitions)."""
     analyst = bearer(subject="analyst", roles=[Role.ANALYST])
     operator = bearer(subject="op", roles=[Role.OPERATOR])
     created = client.post("/api/v1/promotion/candidates", json=_CREATE_PAYLOAD, headers=analyst)
@@ -147,7 +153,4 @@ def test_approve_with_operator_ok(client: TestClient) -> None:
         json={"approval_note": "looks good"},
         headers=operator,
     )
-    assert resp.status_code == 200, resp.text
-    body = resp.json()
-    assert body["current_stage"] == PromotionStage.APPROVED
-    assert body["approved_by"] == "op"
+    assert resp.status_code == 422

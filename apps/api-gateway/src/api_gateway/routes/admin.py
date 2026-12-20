@@ -501,41 +501,6 @@ async def enable_symbol(body: SymbolToggleRequest) -> AdminActionResponse:
 
 
 @router.post(
-    "/approve-strategy/{strategy_id}",
-    response_model=AdminActionResponse,
-    summary="Promote a strategy to the next stage",
-    description="Promote a strategy through the governance pipeline.",
-)
-async def approve_strategy(strategy_id: str) -> AdminActionResponse:
-    """Promote a strategy to the next lifecycle stage via strategy-registry-svc."""
-    result = await _forward_request(
-        "POST",
-        f"{_urls.strategy_registry}/api/v1/strategies/{strategy_id}/promote",
-        json_body={
-            "promoted_by": _operator,
-        },
-    )
-
-    _publish_audit(
-        action="strategy_approved",
-        actor=_operator,
-        target=strategy_id,
-        payload={
-            "strategy_id": strategy_id,
-            "downstream_result": result,
-        },
-    )
-
-    logger.info("strategy_approved", strategy_id=strategy_id)
-
-    return _build_response(
-        action="strategy_approved",
-        action_status="promoted",
-        details=result,
-    )
-
-
-@router.post(
     "/retire-strategy/{strategy_id}",
     response_model=AdminActionResponse,
     summary="Retire a strategy",

@@ -8,8 +8,9 @@ row per evaluator family plus a conservative fallback.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
+from sqlalchemy import CursorResult, Table
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -74,9 +75,9 @@ async def upsert_all(session: AsyncSession) -> int:
     Uses ``INSERT ... ON CONFLICT DO NOTHING`` (not UPDATE) so operator edits
     in the database survive service restarts.
     """
-    table = StrategyFamilyDefaults.__table__
+    table = cast("Table", StrategyFamilyDefaults.__table__)
     all_rows = FAMILY_DEFAULTS + [GLOBAL_DEFAULT]
     stmt = insert(table).values(all_rows).on_conflict_do_nothing(index_elements=["family"])
-    result = await session.execute(stmt)
+    result = cast("CursorResult[Any]", await session.execute(stmt))
     await session.commit()
     return result.rowcount or 0

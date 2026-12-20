@@ -347,7 +347,7 @@ class MockExchangeAdapter:
 
     async def get_balance(self) -> Balance:
         """Return current balance state."""
-        unrealized = sum(p.unrealized_pnl for p in self._positions.values() if p.side != "flat")
+        unrealized = sum((p.unrealized_pnl for p in self._positions.values() if p.side != "flat"), Decimal(0))
         return Balance(
             total_equity=self._balance + unrealized,
             available_balance=self._available,

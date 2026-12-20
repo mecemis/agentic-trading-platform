@@ -1,5 +1,6 @@
 """Evaluation Service — Computes strategy performance metrics."""
 
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -13,7 +14,7 @@ logger = get_logger(__name__)
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Service startup and shutdown."""
     logger.info("service_starting", service="evaluation-svc")
     yield

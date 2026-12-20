@@ -12,7 +12,7 @@ risk engine (enforcement) and the strategy registry (cap checks).
 
 from __future__ import annotations
 
-from typing import Final, Literal
+from typing import Any, Final, Literal
 
 BucketName = Literal["conservative", "dynamic"]
 
@@ -57,10 +57,10 @@ def is_dynamic(family: str) -> bool:
 
 
 def compute_bucket_utilization(
-    strategies: list[dict],
+    strategies: list[dict[str, Any]],
     cap_conservative: float = 70.0,
     cap_dynamic: float = 30.0,
-) -> dict[str, dict]:
+) -> dict[str, dict[str, Any]]:
     """Compute per-bucket utilization given a list of strategy dicts.
 
     ``strategies`` items must have keys: ``family``, ``max_allocation_pct``,
@@ -100,7 +100,7 @@ def check_bucket_cap_for_new_allocation(
     *,
     family: str,
     proposed_allocation_pct: float,
-    current_strategies: list[dict],
+    current_strategies: list[dict[str, Any]],
     cap_conservative: float = 70.0,
     cap_dynamic: float = 30.0,
 ) -> tuple[bool, str]:

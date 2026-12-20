@@ -50,7 +50,7 @@ Caveats
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import httpx
 
@@ -83,7 +83,7 @@ class DrawdownTracker:
         self._portfolio_url = portfolio_url.rstrip("/")
         self._poll_interval = poll_interval_s
         self._http_timeout = http_timeout_s
-        self._tasks: list[asyncio.Task] = []
+        self._tasks: list[asyncio.Task[Any]] = []
         self._stopping = False
 
     async def start(self, environments: list[str]) -> None:

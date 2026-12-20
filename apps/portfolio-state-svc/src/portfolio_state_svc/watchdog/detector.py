@@ -16,7 +16,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime as dt_class
 from decimal import Decimal, InvalidOperation
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 from portfolio_state_svc.watchdog.models import Violation
 
@@ -123,7 +123,9 @@ def _evaluate_trailing_stop(
         return None
     from portfolio_state_svc.watchdog.trailing import is_trail_breached  # noqa: PLC0415
 
-    if is_trail_breached(side=side, current_price=current_price, trail_price=trail_price):
+    if is_trail_breached(
+        side=cast("Literal['long', 'short']", side), current_price=current_price, trail_price=trail_price
+    ):
         hwm = trailing_stop_state.get("high_water_mark", "?")
         return f"trailing_stop_breach side={side} current={current_price} trail={trail_price} hwm={hwm}"
     return None

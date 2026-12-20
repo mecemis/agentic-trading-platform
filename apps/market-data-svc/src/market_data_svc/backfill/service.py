@@ -11,9 +11,13 @@ from __future__ import annotations
 
 import json
 import time
+from collections.abc import Callable
+from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from market_data_svc.backfill import repository
 from market_data_svc.backfill.coverage import fetch_coverage, find_interior_gaps
@@ -80,11 +84,11 @@ class BackfillService:
     def __init__(
         self,
         *,
-        session_factory,  # () -> async context manager yielding a session
+        session_factory: Callable[[], AbstractAsyncContextManager[AsyncSession]],
         exchange_info_client: ExchangeInfoClient,
         caps: BackfillCaps,
-        now_fn,  # () -> aware datetime
-        monotonic_fn=time.monotonic,
+        now_fn: Callable[[], datetime],  # aware datetimes
+        monotonic_fn: Callable[[], float] = time.monotonic,
     ) -> None:
         self._session_factory = session_factory
         self._exchange_info = exchange_info_client

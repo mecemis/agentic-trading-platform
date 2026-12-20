@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 import redis.asyncio as aioredis
@@ -69,7 +70,7 @@ def create_app(
         idempotency_store, redis_client = _build_idempotency_store(cfg)
 
     @asynccontextmanager
-    async def lifespan(app: FastAPI):
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         """Service startup and shutdown."""
         async with service_lifespan(
             app,

@@ -156,7 +156,7 @@ async def fetch_chunk(
     ``client`` must be created with ``base_url=endpoint.base_url``. Raises
     ``httpx.HTTPStatusError`` on non-2xx (caller handles 429/451/backoff).
     """
-    params = {
+    params: dict[str, str | int] = {
         "symbol": to_binance_symbol(symbol),
         "interval": interval,
         "startTime": start_ms,

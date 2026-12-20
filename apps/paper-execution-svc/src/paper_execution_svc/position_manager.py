@@ -30,8 +30,9 @@ NATS asynchronously.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import select
 
@@ -330,7 +331,7 @@ class PaperPositionManager:
         fill: SimulatedFill,
         balance: PaperBalance,
         position: PaperPosition | None,
-        now,
+        now: datetime,
     ) -> tuple[PaperPosition, PaperBalance, Decimal]:
         """Apply a fill to *balance* and *position* on the given session.
 
@@ -436,7 +437,7 @@ class PaperPositionManager:
 
             await session.flush()
 
-    async def get_portfolio_summary(self) -> dict:
+    async def get_portfolio_summary(self) -> dict[str, Any]:
         """Return a summary of the paper portfolio."""
         async with get_session() as session:
             bal_result = await session.execute(select(PaperBalance).where(PaperBalance.environment == "paper").limit(1))
@@ -545,7 +546,7 @@ class PaperPositionManager:
         position: PaperPosition,
         fill: SimulatedFill,
         order_side: str,
-        now,
+        now: datetime,
     ) -> PaperPosition:
         """Update a position for an opening / adding fill (mutates in-place within session)."""
         if position.side == "flat":
@@ -566,7 +567,7 @@ class PaperPositionManager:
     def _apply_closing_fill(
         position: PaperPosition,
         fill: SimulatedFill,
-        now,
+        now: datetime,
     ) -> PaperPosition:
         """Update a position for a reducing / closing fill."""
         remaining = position.quantity - fill.quantity
@@ -605,7 +606,7 @@ class PaperPositionManager:
         return _ZERO
 
     @staticmethod
-    async def _load_all_positions(session) -> list[PaperPosition]:
+    async def _load_all_positions(session: AsyncSession) -> list[PaperPosition]:
         """Load all non-flat positions within an existing session."""
         result = await session.execute(select(PaperPosition).where(PaperPosition.side != "flat"))
         return list(result.scalars().all())

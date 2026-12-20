@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Sequence
+from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -28,7 +29,7 @@ from paper_execution_svc.repository import (
 )
 from platform_config import get_clock, get_nats
 from platform_events.envelope import EventEnvelope
-from platform_events.outbox import OutboxEvent
+from platform_events.outbox import OutboxDispatcher, OutboxEvent
 from platform_events.payloads.orders import OrderCreatedPayload, OrderFilledPayload
 from platform_events.payloads.portfolio import BalanceUpdatedPayload, PositionUpdatedPayload
 from platform_events.subjects import Subjects
@@ -79,7 +80,7 @@ class PaperExecutionService:
         # Outbox dispatcher. Started/stopped by ``start()`` / ``stop()``
         # when the store is durable; ``None`` when we're running on the
         # non-durable in-memory store (no outbox table to drain).
-        self._dispatcher = None
+        self._dispatcher: OutboxDispatcher | None = None
         # Funding-payment settler. Credits perp-funding cash flows to
         # open paper positions every ``funding_settler_poll_interval_s``.
         # Only meaningful with a durable store (writes to the
@@ -260,8 +261,6 @@ class PaperExecutionService:
             issued_at_raw = payload.get("created_at") or intent.get("created_at") or intent.get("timestamp")
             if issued_at_raw:
                 try:
-                    from datetime import datetime
-
                     issued_at = (
                         datetime.fromisoformat(issued_at_raw) if isinstance(issued_at_raw, str) else issued_at_raw
                     )
@@ -426,7 +425,7 @@ class PaperExecutionService:
         quantity: Decimal,
         price: Decimal | None,
         strategy_id: str,
-        created_at,
+        created_at: datetime,
         upstream_trace_id: str | None = None,
         upstream_event_id: str | None = None,
     ) -> Sequence[OutboxEvent]:
@@ -450,7 +449,7 @@ class PaperExecutionService:
         envelope = EventEnvelope.create(
             event_type="order.created",
             source="paper-execution-svc",
-            environment=TradingEnvironment.PAPER,
+            environment="paper",
             payload=payload.model_dump(),
             trace_id=upstream_trace_id,
             causation_id=upstream_event_id,
@@ -471,7 +470,7 @@ class PaperExecutionService:
         fill: SimulatedFill,
         position: PaperPosition,
         balance: PaperBalance,
-        filled_at,
+        filled_at: datetime,
         venue: str,
         *,
         upstream_trace_id: str | None = None,
@@ -520,7 +519,7 @@ class PaperExecutionService:
     def _build_order_filled_event(
         order: PaperOrder,
         fill: SimulatedFill,
-        filled_at,
+        filled_at: datetime,
         *,
         upstream_trace_id: str | None = None,
         upstream_event_id: str | None = None,
@@ -542,7 +541,7 @@ class PaperExecutionService:
         envelope = EventEnvelope.create(
             event_type="order.filled",
             source="paper-execution-svc",
-            environment=TradingEnvironment.PAPER,
+            environment="paper",
             payload=payload.model_dump(),
             trace_id=upstream_trace_id,
             causation_id=upstream_event_id,
@@ -558,7 +557,7 @@ class PaperExecutionService:
     @staticmethod
     def _build_position_updated_event(
         position: PaperPosition,
-        updated_at,
+        updated_at: datetime,
         *,
         venue: str,
         upstream_trace_id: str | None = None,
@@ -597,7 +596,7 @@ class PaperExecutionService:
         envelope = EventEnvelope.create(
             event_type="position.updated",
             source="paper-execution-svc",
-            environment=TradingEnvironment.PAPER,
+            environment="paper",
             payload=payload.model_dump(),
             trace_id=upstream_trace_id,
             causation_id=upstream_event_id,
@@ -613,7 +612,7 @@ class PaperExecutionService:
     @staticmethod
     def _build_balance_updated_event(
         balance: PaperBalance,
-        updated_at,
+        updated_at: datetime,
         *,
         upstream_trace_id: str | None = None,
         upstream_event_id: str | None = None,
@@ -630,7 +629,7 @@ class PaperExecutionService:
         envelope = EventEnvelope.create(
             event_type="balance.updated",
             source="paper-execution-svc",
-            environment=TradingEnvironment.PAPER,
+            environment="paper",
             payload=payload.model_dump(),
             trace_id=upstream_trace_id,
             causation_id=upstream_event_id,
@@ -668,7 +667,7 @@ class PaperExecutionService:
                 event_name=event.event_type,
             )
 
-    async def _publish_with_retry(self, bus, subject: str, envelope: Any, *, event_name: str) -> None:
+    async def _publish_with_retry(self, bus: Any, subject: str, envelope: Any, *, event_name: str) -> None:
         """Publish with bounded retries (non-durable path only)."""
 
         async def _do() -> None:

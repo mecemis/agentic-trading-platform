@@ -13,11 +13,14 @@ from __future__ import annotations
 import hashlib
 import json
 import subprocess
+from collections.abc import Callable
+from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
 import httpx
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from backtest_engine_svc.catalog import fetch_catalog
 from backtest_engine_svc.jobs import repository
@@ -85,11 +88,11 @@ class BacktestService:
     def __init__(
         self,
         *,
-        session_factory,
+        session_factory: Callable[[], AbstractAsyncContextManager[AsyncSession]],
         http_client: httpx.AsyncClient,
         registry_url: str,
         caps: BacktestCaps,
-        now_fn,
+        now_fn: Callable[[], datetime],
         engine_version: str = "0.1.0",
         git_sha: str | None = None,
     ) -> None:

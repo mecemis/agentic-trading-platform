@@ -93,6 +93,35 @@ class EvaluationReport:
 # ---------------------------------------------------------------------------
 
 
+def parse_trades(raw: list[dict[str, Any]]) -> list[TradeRecord]:
+    """Closed trades from JSON-shaped dicts.
+
+    Raises:
+        ValueError: when a trade lacks a required field or a number does not parse.
+    """
+    trades: list[TradeRecord] = []
+    for t in raw:
+        try:
+            trades.append(
+                TradeRecord(
+                    symbol=str(t.get("symbol", "")),
+                    direction=str(t["direction"]),
+                    entry_price=float(t["entry_price"]),
+                    exit_price=float(t["exit_price"]),
+                    quantity=float(t["quantity"]),
+                    pnl=float(t["pnl"]),
+                    fee=float(t.get("fee", 0)),
+                    slippage_bps=float(t.get("slippage_bps", 0)),
+                    entry_at=str(t.get("entry_at", "")),
+                    exit_at=str(t.get("exit_at", "")),
+                    exit_reason=str(t.get("exit_reason", "unknown")),
+                )
+            )
+        except (KeyError, ValueError, TypeError) as e:
+            raise ValueError(f"trade {len(trades)}: {e!r}") from e
+    return trades
+
+
 def evaluate_trades(
     trades: list[TradeRecord],
     equity_curve: list[EquityPoint] | None = None,
