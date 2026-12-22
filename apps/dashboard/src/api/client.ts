@@ -124,6 +124,14 @@ export interface RunnerDecision {
   readonly detail: string | null;
 }
 
+/** The runner's answer to a manual close: the risk gate's verdict, and whether the strategy was paused. */
+export interface ClosePositionResult {
+  readonly verdict: string;
+  readonly detail: string | null;
+  readonly intent_id: string | null;
+  readonly paused: boolean;
+}
+
 export interface RunnerDecisionsResponse {
   readonly decisions: readonly RunnerDecision[];
 }
@@ -224,6 +232,11 @@ export const api = {
     }),
   retireStrategy: (strategyId: string) =>
     request<AdminActionResponse>(`/admin/retire-strategy/${encodeURIComponent(strategyId)}`, { method: "POST" }),
+  closePosition: (strategyId: string, symbol: string, pauseStrategy: boolean) =>
+    request<ClosePositionResult>(`/strategies/${encodeURIComponent(strategyId)}/close-position`, {
+      method: "POST",
+      body: JSON.stringify({ symbol, pause_strategy: pauseStrategy }),
+    }),
   resetPaper: () =>
     request<AdminActionResponse>("/admin/reset-paper", { method: "POST", body: JSON.stringify({ environment: "paper" }) }),
   pauseStrategy: (strategyId: string) =>

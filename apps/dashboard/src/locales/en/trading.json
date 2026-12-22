@@ -378,5 +378,15 @@
     "paused": "Paused: {{ids}}. Resume them from their panel when ready.",
     "pausedNone": "No strategy was trading.",
     "failed": "Some steps failed: {{steps}}."
+  },
+  "closePosition": {
+    "button": "Close",
+    "title": "Close {{symbol}} of {{id}}",
+    "message": "Closes the whole position at the market, priced at the newest closed 1-minute bar and sent through the risk gate like any close. If the strategy is still active it may open again on its next signal.",
+    "pause": "Also pause the strategy",
+    "confirm": "Close position",
+    "done": "Closed.",
+    "donePaused": "Closed, and the strategy is paused.",
+    "refused": "Not closed: {{detail}}"
   }
 }

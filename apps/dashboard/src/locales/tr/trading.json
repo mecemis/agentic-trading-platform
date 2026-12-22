@@ -378,5 +378,15 @@
     "paused": "Duraklatılanlar: {{ids}}. Hazır olunca panellerinden devam ettir.",
     "pausedNone": "İşlem yapan strateji yoktu.",
     "failed": "Bazı adımlar başarısız oldu: {{steps}}."
+  },
+  "closePosition": {
+    "button": "Kapat",
+    "title": "{{id}} — {{symbol}} kapatılsın",
+    "message": "Pozisyonun tamamı piyasa fiyatından kapatılır: en son kapanan 1 dakikalık mumun fiyatıyla, her kapanış gibi risk kontrolünden geçerek. Strateji hâlâ aktifse bir sonraki sinyalinde yeniden pozisyon açabilir.",
+    "pause": "Stratejiyi de duraklat",
+    "confirm": "Pozisyonu kapat",
+    "done": "Kapatıldı.",
+    "donePaused": "Kapatıldı ve strateji duraklatıldı.",
+    "refused": "Kapatılmadı: {{detail}}"
   }
 }

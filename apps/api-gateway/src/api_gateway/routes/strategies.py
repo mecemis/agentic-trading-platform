@@ -194,6 +194,34 @@ async def runner_decisions(strategy_id: str = StrategyId) -> dict[str, Any]:
     return await _forward("GET", url, "strategy-runner-svc")
 
 
+class ClosePositionRequest(BaseModel):
+    """The position to close; an active strategy would open again, so pausing it is the default."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    symbol: str = Field(pattern=r"^[A-Z0-9]{2,15}-[A-Z0-9]{2,10}$")
+    pause_strategy: bool = True
+
+
+@router.post(
+    "/{strategy_id}/close-position", summary="Close the strategy's paper position by hand, through the risk gate"
+)
+async def close_position(request: ClosePositionRequest, strategy_id: str = StrategyId) -> dict[str, Any]:
+    body = {"strategy_id": strategy_id, "symbol": request.symbol, "actor": _operator}
+    result = await _forward("POST", f"{_urls.strategy_runner}/api/v1/runner/close", "strategy-runner-svc", body)
+    paused = False
+    if request.pause_strategy and result.get("verdict") == "approved":
+        url = f"{_urls.strategy_registry}/api/v1/strategies/{strategy_id}"
+        await _forward("PATCH", url, "the strategy registry", {"is_active": False})
+        paused = True
+    _publish_audit(
+        "position_closed_manually",
+        strategy_id,
+        {"strategy_id": strategy_id, "symbol": request.symbol, "verdict": result.get("verdict"), "paused": paused},
+    )
+    return {**result, "paused": paused}
+
+
 @router.post("/{strategy_id}/advance", summary="Advance a strategy one stage on a backtest run, if the gates pass")
 async def advance_strategy(request: AdvanceStrategyRequest, strategy_id: str = StrategyId) -> dict[str, Any]:
     body = {"job_id": request.job_id, "operator": _operator}

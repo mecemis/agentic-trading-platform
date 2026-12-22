@@ -342,6 +342,13 @@ and disabled symbols); clear the runner's barriers
 (`POST /api/v1/runner/barriers/clear`). The runner's write routes need an
 operator token (`OVERRIDE_RISK`), as paper-execution's reset does.
 
+A manual close (`POST /api/v1/strategies/{id}/close-position` on the gateway)
+goes to the runner (`POST /api/v1/runner/close`), which prices the position at
+the symbol's newest closed 1m bar, claims it in `strategy_runner.manual_closes`
+(migration 0006, keyed by an intent id fixed by strategy, symbol and bar) and
+sends a whole-quantity close through the risk gate; only an approved close is
+published, and only then does the gateway pause the strategy if asked.
+
 ## Events
 
 Subjects are defined once in `platform_events.subjects`. The ones in use:

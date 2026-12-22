@@ -92,7 +92,8 @@ beside the first.
    **Pause** stops its entries and keeps its exits; **Retire** stops it for
    good: the runner closes its open position on the next bar. The kill
    switch on **Settings** stops all trading at once, and **Reset paper
-   account** on the paper monitor starts the book over at 100,000.
+   account** on the paper monitor starts the book over at 100,000; **Close**
+   on a position's row closes it by hand through the risk gate.
 
 The dashboard has no login: anyone who can reach it can press Advance or
 Approve. Keep it on localhost; the gates still run on the server, and the

@@ -121,6 +121,17 @@ signal. **Resume** lets it enter again from the next closed bar. To stop all
 trading at once, use the kill switch on **Settings**: the risk gate then
 rejects every intent, exits included.
 
+### Close a position by hand
+
+**Paper monitor → Close** on the position's row. The runner prices it at the
+symbol's newest closed 1-minute bar and sends a close for the whole quantity
+through the risk gate, like any exit; a close is refused when that bar is
+stale, and a double click closes once (the intent id is fixed by strategy,
+symbol and bar). An active strategy may open again on its next signal, so
+**Also pause the strategy** is ticked by default; the pause is applied only
+when the gate approved the close. The close is audited
+(`audit.admin.position_closed_manually`) and listed with the runner's decisions.
+
 ### Start the paper account over
 
 **Paper monitor → Reset paper account**, then type `reset`. One audited call

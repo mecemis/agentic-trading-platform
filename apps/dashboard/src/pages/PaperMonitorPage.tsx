@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { MetricCard, StatusBadge, DataTable, SectionHeader } from '@/components/ui';
+import { ClosePosition } from '@/components/portfolio/ClosePosition';
 import { ResetPaperAccount } from '@/components/portfolio/ResetPaperAccount';
 import type { Column } from '@/components/ui';
 import type { Position } from '@/types';
@@ -66,6 +67,11 @@ function buildPositionColumns(t: Tr): ReadonlyArray<Column<Position>> {
       sortable: true,
       render: (row) => (row.openedAt ? <span className="font-mono text-xs">{fmtDateTime(row.openedAt)}</span> : dash()),
     },
+    {
+      key: 'id',
+      header: '',
+      render: (row) => <ClosePosition strategyId={row.strategyId} symbol={row.symbol} />,
+    },
   ];
 }
 
@@ -75,7 +81,8 @@ function buildOrderColumns(t: Tr): ReadonlyArray<Column<PaperOrderRow>> {
       key: 'createdAt',
       header: t('cols.time'),
       sortable: true,
-      render: (row) => (row.createdAt ? <span className="font-mono text-xs">{fmtDateTime(row.createdAt)}</span> : dash()),
+      render: (row) =>
+        row.createdAt ? <span className="font-mono text-xs">{fmtDateTime(row.createdAt)}</span> : dash(),
     },
     { key: 'symbol', header: t('cols.symbol'), sortable: true },
     { key: 'strategyId', header: t('cols.strategy'), render: (row) => row.strategyId ?? dash() },
@@ -112,13 +119,18 @@ function buildOrderColumns(t: Tr): ReadonlyArray<Column<PaperOrderRow>> {
       header: t('cols.simSlip'),
       align: 'right',
       render: (row) =>
-        row.slippageBps === null ? dash() : <span className="font-mono text-xs">{`${row.slippageBps.toFixed(2)} bps`}</span>,
+        row.slippageBps === null ? (
+          dash()
+        ) : (
+          <span className="font-mono text-xs">{`${row.slippageBps.toFixed(2)} bps`}</span>
+        ),
     },
     {
       key: 'latencyMs',
       header: t('cols.latency'),
       align: 'right',
-      render: (row) => (row.latencyMs === null ? dash() : <span className="font-mono text-xs">{`${row.latencyMs} ms`}</span>),
+      render: (row) =>
+        row.latencyMs === null ? dash() : <span className="font-mono text-xs">{`${row.latencyMs} ms`}</span>,
     },
   ];
 }
@@ -193,10 +205,7 @@ export function PaperMonitorPage() {
         >
           {t('paper.tabPositions', { n: positions.length })}
         </button>
-        <button
-          className={`tabs__tab ${tab === 'orders' ? 'tabs__tab--active' : ''}`}
-          onClick={() => setTab('orders')}
-        >
+        <button className={`tabs__tab ${tab === 'orders' ? 'tabs__tab--active' : ''}`} onClick={() => setTab('orders')}>
           {t('paper.tabOrders', { n: orders.length })}
         </button>
       </div>
