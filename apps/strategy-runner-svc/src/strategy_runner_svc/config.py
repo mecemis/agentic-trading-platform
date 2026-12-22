@@ -23,5 +23,8 @@ class RunnerSettings(PlatformSettings):
     risk_engine_url: str = "http://localhost:8006"
     downstream_timeout_seconds: float = 10.0
 
+    #: Write routes (clear barriers, close a position) need an operator token.
+    auth_required: bool = True
+
     rate_limit_requests: int = 120
     rate_limit_window_seconds: float = 60.0

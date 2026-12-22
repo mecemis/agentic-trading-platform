@@ -55,6 +55,10 @@ class RunnerStore(Protocol):
         """Strategies the runner opened a position for and still tracks."""
         ...
 
+    async def clear_barriers(self) -> int:
+        """Forget every tracked position (a paper reset); how many were dropped."""
+        ...
+
     async def recent(self, strategy_id: str | None, limit: int) -> list[DecisionRecord]: ...
 
 
@@ -92,6 +96,11 @@ class InMemoryRunnerStore:
     async def held_strategy_ids(self) -> list[str]:
         return sorted(self._barriers)
 
+    async def clear_barriers(self) -> int:
+        cleared = len(self._barriers)
+        self._barriers = {}
+        return cleared
+
     async def recent(self, strategy_id: str | None, limit: int) -> list[DecisionRecord]:
         rows = [r for r in self.decisions.values() if strategy_id is None or r.strategy_id == strategy_id]
         return sorted(rows, key=lambda r: r.bar_open_time, reverse=True)[:limit]
@@ -125,6 +134,7 @@ _PUT_BARRIERS = text(
 )
 _HELD = text("SELECT strategy_id FROM strategy_runner.barriers ORDER BY strategy_id")
 _DELETE_BARRIERS = text("DELETE FROM strategy_runner.barriers WHERE strategy_id = :sid")
+_CLEAR_BARRIERS = text("DELETE FROM strategy_runner.barriers RETURNING strategy_id")
 _RECENT = text(
     """
     SELECT strategy_id, bar_open_time, action, direction, reason, intent_id, verdict, detail
@@ -194,6 +204,12 @@ class PostgresRunnerStore:
     async def held_strategy_ids(self) -> list[str]:
         async with self._session() as session:
             return [r.strategy_id for r in (await session.execute(_HELD)).all()]
+
+    async def clear_barriers(self) -> int:
+        async with self._session() as session:
+            cleared = len((await session.execute(_CLEAR_BARRIERS)).all())
+            await session.commit()
+        return cleared
 
     async def recent(self, strategy_id: str | None, limit: int) -> list[DecisionRecord]:
         async with self._session() as session:

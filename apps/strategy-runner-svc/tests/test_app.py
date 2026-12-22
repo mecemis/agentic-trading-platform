@@ -7,10 +7,12 @@ from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
+from platform_security import Role
+from service_hardening_utils import bearer, get_test_jwt_settings
 from strategy_runner_svc.config import RunnerSettings
 from strategy_runner_svc.decision import Decision
 from strategy_runner_svc.main import RunnerLoop, create_app
-from strategy_runner_svc.store import InMemoryRunnerStore
+from strategy_runner_svc.store import Barriers, InMemoryRunnerStore
 from strategy_runner_svc.tick import TickSummary
 
 pytestmark = pytest.mark.unit
@@ -67,3 +69,25 @@ async def test_a_closed_candle_wakes_the_loop_before_its_poll_interval() -> None
     task.cancel()
     assert len(ticks) == 2
     assert loop.last_summary is not None
+
+
+def _authed() -> TestClient:
+    return TestClient(create_app(_settings(), store=_STORE, jwt_settings=get_test_jwt_settings()))
+
+
+_STORE = InMemoryRunnerStore()
+
+
+async def test_clearing_barriers_reports_how_many_were_dropped() -> None:
+    await _STORE.set_barriers("a-v1", Barriers(side="long", stop_loss=90.0, take_profit=None))
+    await _STORE.set_barriers("b-v1", Barriers(side="short", stop_loss=110.0, take_profit=80.0))
+    with _authed() as client:
+        resp = client.post("/api/v1/runner/barriers/clear", headers=bearer(subject="api-gateway", roles=[Role.GATEWAY]))
+    assert resp.status_code == 200
+    assert resp.json() == {"cleared": 2}
+    assert await _STORE.held_strategy_ids() == []
+
+
+async def test_clearing_barriers_needs_a_token() -> None:
+    with _authed() as client:
+        assert client.post("/api/v1/runner/barriers/clear").status_code == 401

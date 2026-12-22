@@ -624,65 +624,116 @@ async def resume_strategy(strategy_id: str) -> AdminActionResponse:
 # ---------------------------------------------------------------------------
 
 
+#: Registry page size and page cap when listing approved strategies to pause.
+_RESET_PAGE_LIMIT = 200
+_RESET_MAX_PAGES = 20
+
+
+async def _pause_approved_strategies() -> list[str]:
+    """Pause every approved, active strategy (the ones the runner trades); their ids."""
+    paused: list[str] = []
+    for page in range(1, _RESET_MAX_PAGES + 1):
+        body = await _forward_request(
+            "GET",
+            f"{_urls.strategy_registry}/api/v1/strategies/",
+            params={"stage": "approved", "page": page, "limit": _RESET_PAGE_LIMIT},
+        )
+        items = body.get("items") or []
+        for strategy in items:
+            if strategy.get("is_active"):
+                strategy_id = str(strategy["strategy_id"])
+                await _forward_request(
+                    "PATCH",
+                    f"{_urls.strategy_registry}/api/v1/strategies/{strategy_id}",
+                    json_body={"is_active": False},
+                )
+                paused.append(strategy_id)
+        if not items or page * _RESET_PAGE_LIMIT >= int(body.get("total", 0)):
+            break
+    return paused
+
+
+def _outcome(result: Any) -> dict[str, Any]:
+    if isinstance(result, BaseException):
+        detail = getattr(result, "detail", None) or str(result)
+        return {"error": str(detail)}
+    return result if isinstance(result, dict) else {"result": result}
+
+
 @router.post(
     "/reset-paper",
     response_model=AdminActionResponse,
     summary="Reset paper trading account",
     description=(
-        "Reset the paper trading account by clearing paper execution state "
-        "and resetting the portfolio to initial balances."
+        "Start the paper account over: pause approved strategies, clear paper "
+        "execution and the portfolio, reset the risk book at the new equity "
+        "(operator stops are kept) and clear the runner's tracked positions."
     ),
 )
 async def reset_paper(body: PaperResetRequest) -> AdminActionResponse:
-    """Reset paper trading by calling both paper-execution-svc and portfolio-state-svc."""
-    client = _get_client()
+    """Pause, reset both books, reset the risk book, clear the runner; each step reported.
 
-    # Call both services in parallel for faster reset
-    paper_task = _forward_request(
-        "POST",
-        f"{_urls.paper_execution}/api/v1/paper/reset",
-        json_body={"environment": body.environment},
+    Every step runs even when an earlier one failed, except the risk reset,
+    which needs the portfolio's new equity: without it the risk book is left
+    alone and reported failed rather than reset to a guessed figure.
+    """
+    environment = body.environment
+    paused: list[str] = []
+    try:
+        paused = await _pause_approved_strategies()
+        pause_result: Any = {"paused": paused}
+    except Exception as exc:
+        pause_result = exc
+
+    books: tuple[Any, Any] = await asyncio.gather(
+        _forward_request("POST", f"{_urls.paper_execution}/api/v1/paper/reset", json_body={"environment": environment}),
+        _forward_request(
+            "POST", f"{_urls.portfolio_state}/api/v1/portfolio/reset", json_body={"environment": environment}
+        ),
+        return_exceptions=True,
     )
-    portfolio_task = _forward_request(
-        "POST",
-        f"{_urls.portfolio_state}/api/v1/portfolio/reset",
-        json_body={"environment": body.environment},
-    )
+    paper_result, portfolio_result = books
 
-    results = await asyncio.gather(paper_task, portfolio_task, return_exceptions=True)
+    equity = None if isinstance(portfolio_result, BaseException) else portfolio_result.get("initial_equity")
+    risk_result: Any
+    if equity is None:
+        risk_result = RuntimeError("skipped: the portfolio reset reported no equity")
+    else:
+        try:
+            risk_result = await _forward_request(
+                "POST",
+                f"{_urls.risk_engine}/api/v1/risk/state/reset",
+                json_body={"environment": environment, "equity": float(equity)},
+            )
+        except Exception as exc:
+            risk_result = exc
 
-    paper_result = results[0] if not isinstance(results[0], Exception) else {"error": str(results[0])}
-    portfolio_result = results[1] if not isinstance(results[1], Exception) else {"error": str(results[1])}
+    try:
+        runner_result: Any = await _forward_request("POST", f"{_urls.strategy_runner}/api/v1/runner/barriers/clear")
+    except Exception as exc:
+        runner_result = exc
 
-    has_errors = any(isinstance(r, Exception) for r in results)
-    combined_status = "partial_failure" if has_errors else "reset_complete"
+    results = {
+        "strategies": pause_result,
+        "paper_execution": paper_result,
+        "portfolio_state": portfolio_result,
+        "risk_engine": risk_result,
+        "strategy_runner": runner_result,
+    }
+    failed = [name for name, result in results.items() if isinstance(result, BaseException)]
+    combined_status = "partial_failure" if failed else "reset_complete"
+    details: dict[str, Any] = {name: _outcome(result) for name, result in results.items()}
+    details["paused_strategies"] = paused
 
     _publish_audit(
         action="paper_reset",
         actor=_operator,
-        target=body.environment,
-        payload={
-            "environment": body.environment,
-            "paper_execution_result": paper_result,
-            "portfolio_state_result": portfolio_result,
-        },
-        environment=body.environment,
+        target=environment,
+        payload={"environment": environment, **details, "failed_steps": failed},
+        environment=environment,
     )
-
-    logger.info(
-        "paper_reset",
-        environment=body.environment,
-        status=combined_status,
-    )
-
-    return _build_response(
-        action="paper_reset",
-        action_status=combined_status,
-        details={
-            "paper_execution": paper_result,
-            "portfolio_state": portfolio_result,
-        },
-    )
+    logger.info("paper_reset", environment=environment, status=combined_status, failed_steps=failed)
+    return _build_response(action="paper_reset", action_status=combined_status, details=details)
 
 
 # ---------------------------------------------------------------------------

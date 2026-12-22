@@ -3,8 +3,9 @@
 The loop ticks on every closed candle (``market.candle.closed.>``) and at
 least every ``poll_seconds``, so a missed event costs a delay, not a bar. Each
 tick decides the newest closed bar of every approved strategy once (see
-:mod:`strategy_runner_svc.tick`). The HTTP surface is read-only: what the
-runner decided, and whether its loop is alive.
+:mod:`strategy_runner_svc.tick`). The HTTP surface reads what the runner
+decided and whether its loop is alive; its write routes (behind an operator
+token) serve the paper reset.
 """
 
 from __future__ import annotations
@@ -18,7 +19,8 @@ from datetime import datetime
 from typing import Any
 
 import httpx
-from fastapi import FastAPI, Query
+from fastapi import Depends, FastAPI, Query
+from platform_security import AuthenticatedPrincipal, JWTSettings, Permission, require_scopes
 
 from platform_config import get_clock
 from platform_config.database import close_db, get_session, init_db
@@ -105,9 +107,25 @@ async def _start_loop(cfg: RunnerSettings, loop: RunnerLoop) -> asyncio.Task[Non
     return asyncio.create_task(loop.run(), name="strategy-runner-loop")
 
 
-def create_app(settings: RunnerSettings | None = None, store: RunnerStore | None = None) -> FastAPI:
+def _operator_guard(cfg: RunnerSettings, jwt_settings: JWTSettings | None) -> Any:
+    """``OVERRIDE_RISK`` on write routes, as paper-execution guards its reset."""
+    if not cfg.auth_required:
+
+        async def _open() -> None:
+            return None
+
+        return Depends(_open)
+    return Depends(require_scopes(Permission.OVERRIDE_RISK, settings=jwt_settings or JWTSettings()))
+
+
+def create_app(
+    settings: RunnerSettings | None = None,
+    store: RunnerStore | None = None,
+    jwt_settings: JWTSettings | None = None,
+) -> FastAPI:
     """The runner app. Tests pass a store and turn the loop off."""
     cfg = settings or RunnerSettings()
+    operator = _operator_guard(cfg, jwt_settings)
     owns_db = store is None and cfg.use_postgres_store
     runner_store: RunnerStore = store or (
         PostgresRunnerStore(get_session) if cfg.use_postgres_store else InMemoryRunnerStore()
@@ -154,6 +172,12 @@ def create_app(settings: RunnerSettings | None = None, store: RunnerStore | None
     ) -> dict[str, Any]:
         rows = await runner_store.recent(strategy_id, limit)
         return {"decisions": [{**asdict(r), "bar_open_time": r.bar_open_time.isoformat()} for r in rows]}
+
+    @app.post("/api/v1/runner/barriers/clear", summary="Forget every tracked position (part of a paper reset)")
+    async def clear_barriers(principal: AuthenticatedPrincipal | None = operator) -> dict[str, int]:
+        cleared = await runner_store.clear_barriers()
+        logger.info("runner_barriers_cleared", cleared=cleared, actor=principal.subject if principal else "system")
+        return {"cleared": cleared}
 
     @app.get("/api/v1/runner/status", summary="Whether the loop runs, and what its last tick did")
     async def status() -> dict[str, Any]:
