@@ -17,6 +17,8 @@ from datetime import datetime
 from typing import Any
 
 from platform_strategies.families import FAMILY_TEMPLATES, parameter_bounds
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_config import get_clock, get_session, init_db
 from platform_config.settings import PlatformSettings
@@ -114,18 +116,32 @@ def _build_seed_strategies(now: datetime) -> list[dict[str, Any]]:
     ]
 
 
+async def insert_missing(session: AsyncSession, rows: list[dict[str, Any]]) -> int:
+    """Insert the rows whose ``strategy_id`` is not registered yet; how many were inserted."""
+    added = 0
+    for row in rows:
+        statement = (
+            insert(Strategy)
+            .values(**row)
+            .on_conflict_do_nothing(index_elements=["strategy_id"])
+            .returning(Strategy.strategy_id)
+        )
+        if (await session.execute(statement)).first() is not None:
+            added += 1
+    return added
+
+
 async def seed() -> None:
-    """Insert the example strategies."""
+    """Insert the example strategies that are missing; running it again changes nothing."""
     settings = PlatformSettings()
     init_db(settings.database_url)
     now = get_clock().now()
 
+    strategies = _build_seed_strategies(now)
     async with get_session() as session:
-        strategies = _build_seed_strategies(now)
-        for data in strategies:
-            session.add(Strategy(**data))
+        added = await insert_missing(session, strategies)
 
-    logger.info("seed_complete", strategies=len(strategies))
+    logger.info("seed_complete", added=added, skipped=len(strategies) - added)
 
 
 if __name__ == "__main__":

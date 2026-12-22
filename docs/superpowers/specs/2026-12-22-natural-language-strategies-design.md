@@ -178,17 +178,20 @@ Code:
   template list gains a `rules` entry marked as "built from a description" so
   the existing form does not offer it as a slider form.
 
-### Drafting with the LLM (advisor-agent)
+### Drafting with the LLM (llm-research-svc)
 
-- New advisor route `POST /api/v1/strategy-draft` with
-  `{text, language, symbol?, interval?}`. It writes nothing; the advisor stays
-  read-only (no new token scope).
-- It asks the configured LLM backend (the same registry and Settings sources the
-  advisor already uses; the user's quota or key) for structured output in the
-  rules schema plus `name`, `symbol`, `interval`, `assumptions` (what the model
-  had to guess) and `unsupported` (parts of the description it could not
-  express). The system prompt lists the indicators and limits; it forbids
-  inventing indicators.
+- New feature package `llm_research_svc/strategy_draft/` following the
+  existing `market_analysis` package (analyzer, api, context, wiring): route
+  `POST /strategy-draft` with `{text, language, symbol?, interval?, backend?}`.
+  It writes nothing. llm-research-svc is picked over advisor-agent because it
+  already holds the Settings-sourced backend registry and resolves a backend per
+  request (`registry.resolve(backend, model)` with the control's choice); the
+  advisor runs one backend fixed by `ADVISOR_BACKEND`.
+- It asks the chosen LLM backend (the user's quota or key) for structured
+  output in the rules schema plus `name`, `symbol`, `interval`, `assumptions`
+  (what the model had to guess) and `unsupported` (parts of the description it
+  could not express). The system prompt lists the indicators and limits; it
+  forbids inventing indicators.
 - The reply is validated with `validate_rules`; an invalid draft is retried
   once with the errors, then returned as a failure with the errors. Never a
   half-valid draft.
