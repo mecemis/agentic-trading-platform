@@ -170,6 +170,13 @@ class SymbolRequest(BaseModel):
     environment: str = "paper"
 
 
+class ResetBookRequest(BaseModel):
+    """Request to reset the risk book after a paper account reset."""
+
+    environment: str = "paper"
+    equity: float = Field(gt=0.0, description="The reset account's equity, the new peak")
+
+
 class ResetDailyRequest(BaseModel):
     """Request to reset daily counters."""
 
@@ -283,6 +290,7 @@ def build_router(
         * /multiplier        — OVERRIDE_RISK
         * /disable-symbol    — OVERRIDE_RISK
         * /reset-daily       — OVERRIDE_RISK
+        * /state/reset       — OVERRIDE_RISK
     """
     router = APIRouter(prefix="/api/v1/risk", tags=["risk"])
 
@@ -643,5 +651,21 @@ def build_router(
         )
         await state_mgr.reset_daily_counters(body.environment)
         return {"status": "reset", "environment": body.environment}
+
+    @router.post(
+        "/state/reset",
+        status_code=status.HTTP_200_OK,
+        summary="Reset the risk book after a paper account reset (stops are kept)",
+    )
+    async def reset_book(
+        body: ResetBookRequest,
+        http_request: Request,
+        principal: AuthenticatedPrincipal | None = override_guard,
+    ) -> dict[str, Any]:
+        state_mgr = _get_state_manager(http_request)
+        actor = principal.subject if principal else "system"
+        logger.info("risk_book_reset_audit", actor=actor, environment=body.environment, equity=body.equity)
+        await state_mgr.reset_book(body.environment, body.equity)
+        return {"status": "reset", "environment": body.environment, "peak_equity": body.equity}
 
     return router

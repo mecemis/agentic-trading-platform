@@ -153,6 +153,24 @@ def _default_state(environment: str) -> RiskState:
     return state
 
 
+def apply_book_reset(state: RiskState, equity: float) -> None:
+    """Forget the old book on ``state``: a fresh account worth ``equity``.
+
+    Clears what describes positions and money (peak equity, drawdown, daily
+    P&L and losses, exposures, the open-position count). Keeps every operator
+    control: the kill switch, maintenance mode, disabled symbols and the risk
+    multiplier. A reset must never lift a stop.
+    """
+    state.peak_equity = equity
+    state.current_drawdown_pct = 0.0
+    state.daily_pnl = Decimal("0")
+    state.daily_loss_count = 0
+    state.open_position_count = 0
+    state.gross_exposure = 0.0
+    state.net_exposure = 0.0
+    state.updated_at = get_clock().now()
+
+
 def _fail_closed_state(environment: str) -> RiskState:
     """Return a state that rejects ALL intents.
 
@@ -583,6 +601,19 @@ class RiskStateManager:
                 error=str(exc),
             )
             raise
+
+    async def reset_book(self, environment: str, equity: float) -> None:
+        """Reset the environment's book after a paper account reset (see ``apply_book_reset``)."""
+        async with get_session() as session:
+            result = await session.execute(select(RiskState).where(RiskState.environment == environment))
+            state = result.scalar_one_or_none()
+            if state is None:
+                state = _default_state(environment)
+                session.add(state)
+            apply_book_reset(state, equity)
+            await session.flush()
+            await self._cache_state(state)
+        logger.info("risk_book_reset", environment=environment, equity=equity)
 
     async def _cache_state(self, state: RiskState) -> None:
         """Write state to Redis cache. Failures are logged, not raised."""
