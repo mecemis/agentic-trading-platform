@@ -14,7 +14,7 @@ import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from decimal import Decimal
+from decimal import ROUND_DOWN, Decimal
 from typing import Any, Final, Literal
 
 from platform_strategies.features import FEATURE_WINDOW_BARS
@@ -41,6 +41,8 @@ ENVIRONMENT: Final[Literal["paper"]] = "paper"
 SOURCE = "strategy-runner-svc"
 #: Largest page market-data serves; bounds a tsmom lookback.
 MAX_BARS = 1500
+#: Paper positions hold quantity to 8 decimals; an entry is cut down to it.
+QUANTITY_STEP = Decimal("1e-8")
 INTERVALS: dict[str, timedelta] = {
     "1m": timedelta(minutes=1),
     "5m": timedelta(minutes=5),
@@ -150,13 +152,16 @@ async def _request(
     if decision.action == "close":
         if holding is None:
             return "nothing to close"
-        quantity = holding.quantity
+        quantity = Decimal(str(holding.quantity))
     else:
         equity = await deps.paper_equity()
         allocation = float(strategy.get("max_allocation_pct") or 0.0) / 100.0
         if equity <= 0 or allocation <= 0 or bar.close <= 0:
             return f"cannot size: equity {equity}, allocation {allocation}"
-        quantity = equity * allocation / bar.close
+        # Rounded down so the notional never exceeds the allocation: the risk
+        # gate's position limit is the same share of equity.
+        budget = Decimal(str(equity)) * Decimal(str(allocation))
+        quantity = (budget / Decimal(str(bar.close))).quantize(QUANTITY_STEP, rounding=ROUND_DOWN)
     return RiskRequest(
         symbol=strategy["symbols"][0],
         direction=decision.direction,  # type: ignore[arg-type]
@@ -164,8 +169,8 @@ async def _request(
         strategy_version=(
             f"{strategy.get('version_major', 1)}.{strategy.get('version_minor', 0)}.{strategy.get('version_patch', 0)}"
         ),
-        quantity=Decimal(str(quantity)),
-        notional_value=Decimal(str(quantity * bar.close)),
+        quantity=quantity,
+        notional_value=quantity * Decimal(str(bar.close)),
         environment=ENVIRONMENT,
         trace_id=intent_id_for(strategy["strategy_id"], bar.open_time, decision.direction),
     )

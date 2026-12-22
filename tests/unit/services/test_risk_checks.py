@@ -250,16 +250,36 @@ class TestCheckMaxPositionSize:
     def test_passes_small_position(self) -> None:
         request = _make_request(notional_value="1000")
         config = _make_config(max_position_pct=10.0, max_notional=50_000)
-        result = check_max_position_size(request, config)
+        result = check_max_position_size(request, _make_state(), config)
         assert result.passed is True
 
     @pytest.mark.unit
-    def test_fails_oversized_position(self) -> None:
-        # max_position_pct=10%, max_notional=50000 → threshold = 50000 * 0.1 * 1.0 = 5000
-        request = _make_request(notional_value="6000")
+    def test_the_limit_is_a_share_of_equity_not_of_max_notional(self) -> None:
+        # 10% of a 100k book is $10,000, whatever the $50,000 trade cap.
         config = _make_config(max_position_pct=10.0, max_notional=50_000)
-        result = check_max_position_size(request, config)
+        state = _make_state(peak_equity=100_000.0)
+        at_limit = check_max_position_size(_make_request(notional_value="10000"), state, config)
+        over = check_max_position_size(_make_request(notional_value="10000.01"), state, config)
+        assert at_limit.passed is True
+        assert at_limit.threshold_value == pytest.approx(10_000.0)
+        assert over.passed is False
+        assert "10.0% of $100,000 equity" in (over.reason or "")
+
+    @pytest.mark.unit
+    def test_the_risk_multiplier_scales_the_limit_once(self) -> None:
+        config = _make_config(max_position_pct=10.0, global_risk_multiplier=0.5)
+        state = _make_state(peak_equity=100_000.0)
+        result = check_max_position_size(_make_request(notional_value="5001"), state, config)
         assert result.passed is False
+        assert result.threshold_value == pytest.approx(5_000.0)
+        assert check_max_position_size(_make_request(notional_value="5000"), state, config).passed is True
+
+    @pytest.mark.unit
+    def test_fails_closed_while_equity_is_unknown(self) -> None:
+        state = _make_state(peak_equity=0.0)
+        result = check_max_position_size(_make_request(notional_value="100"), state, _make_config())
+        assert result.passed is False
+        assert "equity not yet known" in (result.reason or "")
 
 
 class TestCheckMaxDailyLoss:

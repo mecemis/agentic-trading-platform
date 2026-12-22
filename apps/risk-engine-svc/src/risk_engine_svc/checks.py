@@ -145,36 +145,47 @@ def check_disabled_symbol(request: RiskRequest, state: RiskState) -> RiskCheckRe
     )
 
 
-def check_max_position_size(request: RiskRequest, config: RiskEngineSettings) -> RiskCheckResult:
-    """TIER 1: Max position size check (notional value as % of equity).
+def check_max_position_size(request: RiskRequest, state: RiskState, config: RiskEngineSettings) -> RiskCheckResult:
+    """TIER 1: Reject a position larger than ``max_position_pct`` of equity.
 
-    Prevents any single position from dominating the portfolio.
-    The threshold is scaled by the global risk multiplier.
+    Equity is ``peak_equity``, which the DrawdownTracker keeps current from
+    portfolio-state-svc, as in ``check_max_daily_loss``. During a drawdown
+    the peak overstates equity, so the limit is slightly looser than the
+    exact figure; ``check_max_drawdown`` bounds that gap. The global risk
+    multiplier scales the percentage once.
+
+    With no equity on record yet (fresh state, tracker not synced) the
+    position cannot be sized, so it fails closed. ``check_max_notional``
+    is the separate absolute cap.
     """
-    # notional_value is the proposed position's notional in USD
-    # max_position_pct is % of equity — but we check raw notional against
-    # the configured max_notional as a simpler, more reliable check.
-    # The percentage-based check requires knowing current equity, which
-    # is a Tier 2 concern. Here we enforce the absolute cap.
-    max_pct = config.max_position_pct * config.global_risk_multiplier
     notional = float(request.notional_value)
-
-    # We treat max_position_pct as a percentage threshold on notional_value
-    # relative to the max_notional setting (acting as equity proxy).
-    # A more precise check would use actual equity from portfolio state.
-    if notional > config.max_notional * (max_pct / 100.0) * config.global_risk_multiplier:
+    max_pct = config.max_position_pct * config.global_risk_multiplier
+    equity = float(state.peak_equity) if state.peak_equity else 0.0
+    if equity <= 0:
         return RiskCheckResult(
             check_name="max_position_size",
             passed=False,
-            reason=(f"Position notional ${notional:,.2f} exceeds {max_pct:.1f}% position limit"),
+            reason=f"Position notional ${notional:,.2f} cannot be sized: equity not yet known",
             current_value=notional,
-            threshold_value=config.max_notional * (max_pct / 100.0) * config.global_risk_multiplier,
+            threshold_value=None,
+        )
+    threshold = equity * max_pct / 100.0
+    if notional > threshold:
+        return RiskCheckResult(
+            check_name="max_position_size",
+            passed=False,
+            reason=(
+                f"Position notional ${notional:,.2f} exceeds ${threshold:,.2f} "
+                f"({max_pct:.1f}% of ${equity:,.0f} equity)"
+            ),
+            current_value=notional,
+            threshold_value=threshold,
         )
     return RiskCheckResult(
         check_name="max_position_size",
         passed=True,
         current_value=notional,
-        threshold_value=config.max_notional * (max_pct / 100.0) * config.global_risk_multiplier,
+        threshold_value=threshold,
     )
 
 

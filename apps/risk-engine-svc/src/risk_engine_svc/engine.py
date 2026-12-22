@@ -213,7 +213,7 @@ class RiskEngine:
                 [
                     check_disabled_symbol(request, state),
                     check_max_notional(request, config),
-                    check_max_position_size(request, config),
+                    check_max_position_size(request, state, config),
                     check_max_daily_loss(state, config),
                     check_max_drawdown(state, config),
                     check_max_concurrent_positions(state, config),

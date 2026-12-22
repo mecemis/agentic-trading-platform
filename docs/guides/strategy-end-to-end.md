@@ -22,7 +22,9 @@ Ports below are the base ports; `PORT_OFFSET` shifts all of them.
 
 **Strategies → New strategy.** Pick a family, a symbol (`ETH-USDT`), one
 interval, the parameters within their bounds and a maximum allocation (the
-share of paper equity one entry may use; 10 % is what backtests assume). The
+share of paper equity one entry may use; 10 % is what backtests assume, and
+the risk gate refuses any position above `RISK_ENGINE_MAX_POSITION_PCT`, 10 %
+of equity by default). The
 strategy id is yours to choose: end it with a version, `my-breakout-v1`.
 
 The strategy starts at `proposed`. While it is there you can still change its
@@ -124,7 +126,7 @@ evaluator's close signal. To stop all trading at once, use the kill switch on
 | Advance refused, "Failed gates: …" | the panel's message | the run is too short or too few trades; the family needs another run for DSR |
 | No run offered in the panel | the backtest page | no completed run with the strategy's own parameters that is still unused |
 | Approved, but no decision in the panel | `GET :8022/api/v1/runner/status` → `skipped` | no closed bar yet on a slow interval; market-data stopped (stale bars are not traded); a family or exit method the runner refuses |
-| Decision `open`, verdict `rejected` | the decision's detail | a risk limit (drawdown, exposure, kill switch) |
+| Decision `open`, verdict `rejected` | the decision's detail | a risk limit (position size, drawdown, exposure, kill switch); "equity not yet known" for the first poll after risk-engine starts |
 | Decision with verdict `error` | the runner's log | the risk gate could not be reached; that bar is not retried |
 | A position the runner does not manage | `strategy_runner.barriers` | it was not opened by the runner; the runner only tracks positions it opened |
 

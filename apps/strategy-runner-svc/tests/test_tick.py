@@ -10,6 +10,7 @@ Each (strategy, bar) is decided once.
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -125,6 +126,22 @@ async def test_an_entry_signal_goes_through_the_risk_gate_and_is_published(fakes
     assert envelope.payload["direction"] == "long"
     barriers = await fakes.store.barriers("my-momentum-v1")
     assert barriers is not None and barriers.side == "long" and barriers.stop_loss is not None
+
+
+async def test_an_entry_never_exceeds_its_allocation_of_equity(fakes: Fakes) -> None:
+    # The risk gate's position limit is the same share of equity; a float
+    # product a hair over it would be refused. Quantity is cut to 8 decimals.
+    fakes.equity = 100_000.0
+    fakes.bars = _bars(RISING[:-1] + [RISING[-2] * 1.01])
+    close = fakes.bars[-1].close
+    await run_tick(fakes.deps())
+
+    [request] = fakes.risk_requests
+    assert request.quantity == request.quantity.quantize(Decimal("1e-8"))
+    assert request.notional_value == request.quantity * Decimal(str(close))
+    assert request.notional_value <= Decimal("10000")
+    assert float(request.notional_value) <= 10_000.0
+    assert Decimal("10000") - request.notional_value < Decimal(str(close)) * Decimal("1e-8")
 
 
 async def test_the_same_bar_is_decided_once(fakes: Fakes) -> None:
