@@ -54,6 +54,28 @@ def is_close_intent(direction: str) -> bool:
     return direction in ("close_long", "close_short")
 
 
+def _paper_equity(state: RiskState) -> float:
+    """The equity percentage limits are sized against: ``peak_equity``.
+
+    The DrawdownTracker keeps it current from portfolio-state-svc. During a
+    drawdown the peak overstates equity, so the limits are slightly looser
+    than the exact figure; ``check_max_drawdown`` bounds that gap. Zero
+    means no equity is on record yet (fresh state, tracker not synced).
+    """
+    return float(state.peak_equity) if state.peak_equity else 0.0
+
+
+def _unsized(check_name: str, subject: str, value: float) -> RiskCheckResult:
+    """A percentage-of-equity limit with no equity to size it: fail closed."""
+    return RiskCheckResult(
+        check_name=check_name,
+        passed=False,
+        reason=f"{subject} cannot be sized: equity not yet known",
+        current_value=value,
+        threshold_value=None,
+    )
+
+
 # ---------------------------------------------------------------------------
 # Tier 1: Per-intent checks
 # ---------------------------------------------------------------------------
@@ -146,29 +168,17 @@ def check_disabled_symbol(request: RiskRequest, state: RiskState) -> RiskCheckRe
 
 
 def check_max_position_size(request: RiskRequest, state: RiskState, config: RiskEngineSettings) -> RiskCheckResult:
-    """TIER 1: Reject a position larger than ``max_position_pct`` of equity.
+    """TIER 1: Reject a position larger than ``max_position_pct`` of paper equity.
 
-    Equity is ``peak_equity``, which the DrawdownTracker keeps current from
-    portfolio-state-svc, as in ``check_max_daily_loss``. During a drawdown
-    the peak overstates equity, so the limit is slightly looser than the
-    exact figure; ``check_max_drawdown`` bounds that gap. The global risk
-    multiplier scales the percentage once.
-
-    With no equity on record yet (fresh state, tracker not synced) the
-    position cannot be sized, so it fails closed. ``check_max_notional``
-    is the separate absolute cap.
+    Equity is ``_paper_equity``; with none on record the position cannot be
+    sized, so it fails closed. The global risk multiplier scales the
+    percentage once. ``check_max_notional`` is the separate absolute cap.
     """
     notional = float(request.notional_value)
     max_pct = config.max_position_pct * config.global_risk_multiplier
-    equity = float(state.peak_equity) if state.peak_equity else 0.0
+    equity = _paper_equity(state)
     if equity <= 0:
-        return RiskCheckResult(
-            check_name="max_position_size",
-            passed=False,
-            reason=f"Position notional ${notional:,.2f} cannot be sized: equity not yet known",
-            current_value=notional,
-            threshold_value=None,
-        )
+        return _unsized("max_position_size", f"Position notional ${notional:,.2f}", notional)
     threshold = equity * max_pct / 100.0
     if notional > threshold:
         return RiskCheckResult(
@@ -402,35 +412,37 @@ def check_gross_exposure(
     request: RiskRequest,
     config: RiskEngineSettings,
 ) -> RiskCheckResult:
-    """TIER 2: Portfolio gross exposure limit.
+    """TIER 2: Portfolio gross exposure limit, as a share of paper equity.
 
     Gross exposure = sum of absolute notional values of all positions.
-    Adding this trade's notional must not push gross exposure above the limit.
-
-    For paper trading, limits can exceed 100% to allow leverage testing.
+    Adding this trade's notional must not push gross exposure above
+    ``max_gross_exposure_pct`` of ``_paper_equity``; with no equity on
+    record it fails closed. For paper trading the limit can exceed 100% to
+    allow leverage testing.
     """
     current_gross = float(state.gross_exposure)
-    proposed_addition = float(request.notional_value)
-    projected_gross = current_gross + proposed_addition
-    threshold = config.max_gross_exposure_pct * config.global_risk_multiplier
-
-    # We compare projected gross exposure against the threshold.
-    # In a full implementation, this would be as % of equity.
-    # Here we use the raw value and threshold as the configured percentage
-    # applied to max_notional as an equity proxy.
-    if projected_gross > threshold * (config.max_notional / 100.0):
+    projected_gross = current_gross + float(request.notional_value)
+    max_pct = config.max_gross_exposure_pct * config.global_risk_multiplier
+    equity = _paper_equity(state)
+    if equity <= 0:
+        return _unsized("gross_exposure", f"Projected gross exposure ${projected_gross:,.2f}", projected_gross)
+    threshold = equity * max_pct / 100.0
+    if projected_gross > threshold:
         return RiskCheckResult(
             check_name="gross_exposure",
             passed=False,
-            reason=(f"Projected gross exposure ${projected_gross:,.2f} would exceed {threshold:.1f}% limit"),
+            reason=(
+                f"Projected gross exposure ${projected_gross:,.2f} would exceed ${threshold:,.2f} "
+                f"({max_pct:.1f}% of ${equity:,.0f} equity)"
+            ),
             current_value=projected_gross,
-            threshold_value=threshold * (config.max_notional / 100.0),
+            threshold_value=threshold,
         )
     return RiskCheckResult(
         check_name="gross_exposure",
         passed=True,
         current_value=projected_gross,
-        threshold_value=threshold * (config.max_notional / 100.0),
+        threshold_value=threshold,
     )
 
 
@@ -562,10 +574,12 @@ def check_net_exposure(
     request: RiskRequest,
     config: RiskEngineSettings,
 ) -> RiskCheckResult:
-    """TIER 2: Portfolio net exposure limit.
+    """TIER 2: Portfolio net exposure limit, as a share of paper equity.
 
     Net exposure = longs - shorts. Adding this trade's directional
-    contribution must not push net exposure above the limit.
+    contribution must not push its absolute value above
+    ``max_net_exposure_pct`` of ``_paper_equity``; with no equity on record
+    it fails closed.
 
     Directional mapping:
       - 'long' / 'buy' → adds to net exposure
@@ -592,24 +606,26 @@ def check_net_exposure(
             reason=f"Unknown direction '{request.direction}' — cannot assess net exposure",
         )
 
-    threshold = config.max_net_exposure_pct * config.global_risk_multiplier
+    max_pct = config.max_net_exposure_pct * config.global_risk_multiplier
     abs_projected = abs(projected_net)
-
-    if abs_projected > threshold * (config.max_notional / 100.0):
+    equity = _paper_equity(state)
+    if equity <= 0:
+        return _unsized("net_exposure", f"Projected net exposure ${projected_net:,.2f}", abs_projected)
+    threshold = equity * max_pct / 100.0
+    if abs_projected > threshold:
         return RiskCheckResult(
             check_name="net_exposure",
             passed=False,
             reason=(
-                f"Projected net exposure ${projected_net:,.2f} "
-                f"(abs ${abs_projected:,.2f}) would exceed "
-                f"{threshold:.1f}% limit"
+                f"Projected net exposure ${projected_net:,.2f} (abs ${abs_projected:,.2f}) would exceed "
+                f"${threshold:,.2f} ({max_pct:.1f}% of ${equity:,.0f} equity)"
             ),
             current_value=abs_projected,
-            threshold_value=threshold * (config.max_notional / 100.0),
+            threshold_value=threshold,
         )
     return RiskCheckResult(
         check_name="net_exposure",
         passed=True,
         current_value=abs_projected,
-        threshold_value=threshold * (config.max_notional / 100.0),
+        threshold_value=threshold,
     )

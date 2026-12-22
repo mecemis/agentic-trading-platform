@@ -309,8 +309,9 @@ decides the newest one:
 
 An entry is sized at the strategy's `max_allocation_pct` of paper equity at
 the bar's close, its quantity cut down to 8 decimals so the notional never
-exceeds that share; risk-engine caps one position at `max_position_pct` of
-the paper equity its drawdown tracker last read. The intent goes to `POST /risk/evaluate`; only an approved
+exceeds that share; risk-engine caps one position at `max_position_pct`, and
+gross and net exposure at `max_gross_exposure_pct` and `max_net_exposure_pct`,
+of the paper equity its drawdown tracker last read. The intent goes to `POST /risk/evaluate`; only an approved
 verdict is published on `signals.paper.intent.approved.{symbol}`, which
 paper-execution fills. The decision is stored in
 `strategy_runner.decisions` keyed by (strategy, bar) before anything is

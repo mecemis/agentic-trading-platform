@@ -489,12 +489,29 @@ class TestCheckGrossExposure:
 
     @pytest.mark.unit
     def test_fails_above_limit(self) -> None:
-        state = _make_state(gross_exposure=90_000)
+        # threshold = 200% of the 100k paper equity = 200_000
+        state = _make_state(gross_exposure=190_000, peak_equity=100_000.0)
         request = _make_request(notional_value="20000")
-        # threshold = 200% * 50000/100 = 100_000
         config = _make_config(max_gross_exposure_pct=200.0, max_notional=50_000)
         result = check_gross_exposure(state, request, config)
         assert result.passed is False
+        assert result.threshold_value == pytest.approx(200_000.0)
+        assert "200.0% of $100,000 equity" in (result.reason or "")
+
+    @pytest.mark.unit
+    def test_the_limit_is_a_share_of_equity_not_of_max_notional(self) -> None:
+        # 110k gross was over 200% of the $50,000 max_notional; it is well under 200% of 100k.
+        state = _make_state(gross_exposure=90_000, peak_equity=100_000.0)
+        request = _make_request(notional_value="20000")
+        config = _make_config(max_gross_exposure_pct=200.0, max_notional=50_000)
+        assert check_gross_exposure(state, request, config).passed is True
+
+    @pytest.mark.unit
+    def test_fails_closed_while_equity_is_unknown(self) -> None:
+        state = _make_state(gross_exposure=0, peak_equity=0.0)
+        result = check_gross_exposure(state, _make_request(notional_value="100"), _make_config())
+        assert result.passed is False
+        assert "equity not yet known" in (result.reason or "")
 
 
 class TestCheckNetExposure:
@@ -520,12 +537,29 @@ class TestCheckNetExposure:
 
     @pytest.mark.unit
     def test_fails_on_excessive_net(self) -> None:
-        state = _make_state(net_exposure=45_000)
+        state = _make_state(net_exposure=95_000, peak_equity=100_000.0)
         request = _make_request(notional_value="10000", direction="long")
-        # projected = 55000, threshold = 50000
+        # projected = 105000, threshold = 100% of the 100k paper equity
         config = _make_config(max_net_exposure_pct=100.0, max_notional=50_000)
         result = check_net_exposure(state, request, config)
         assert result.passed is False
+        assert result.threshold_value == pytest.approx(100_000.0)
+        assert "100.0% of $100,000 equity" in (result.reason or "")
+
+    @pytest.mark.unit
+    def test_the_limit_is_a_share_of_equity_not_of_max_notional(self) -> None:
+        # 55k net was over 100% of the $50,000 max_notional; it is under 100% of 100k.
+        state = _make_state(net_exposure=45_000, peak_equity=100_000.0)
+        request = _make_request(notional_value="10000", direction="long")
+        config = _make_config(max_net_exposure_pct=100.0, max_notional=50_000)
+        assert check_net_exposure(state, request, config).passed is True
+
+    @pytest.mark.unit
+    def test_fails_closed_while_equity_is_unknown(self) -> None:
+        state = _make_state(net_exposure=0, peak_equity=0.0)
+        result = check_net_exposure(state, _make_request(notional_value="100"), _make_config())
+        assert result.passed is False
+        assert "equity not yet known" in (result.reason or "")
 
     @pytest.mark.unit
     def test_unknown_direction_fails(self) -> None:
