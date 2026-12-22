@@ -116,3 +116,15 @@ async def test_a_failed_upstream_names_the_service() -> None:
     transport = httpx.MockTransport(lambda r: httpx.Response(503, text="down"))
     with pytest.raises(UpstreamError, match="market-data"):
         await _client(transport).closed_bars("BTC-USDT", "1h", 500)
+
+
+async def test_strategy_reads_one_strategy_and_a_missing_one_is_none() -> None:
+    def handle(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/v1/strategies/known-v1":
+            return httpx.Response(200, json={"strategy_id": "known-v1", "current_stage": "retired"})
+        return httpx.Response(404, json={"detail": "not found"})
+
+    client = _client(httpx.MockTransport(handle))
+    found = await client.strategy("known-v1")
+    assert found is not None and found["current_stage"] == "retired"
+    assert await client.strategy("gone-v1") is None

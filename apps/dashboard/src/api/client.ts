@@ -222,6 +222,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ job_id: jobId }),
     }),
+  retireStrategy: (strategyId: string) =>
+    request<AdminActionResponse>(`/admin/retire-strategy/${encodeURIComponent(strategyId)}`, { method: "POST" }),
   getRunnerDecisions: (strategyId: string) =>
     request<RunnerDecisionsResponse>(`/strategies/${encodeURIComponent(strategyId)}/runner`),
   approveStrategy: (strategyId: string, jobId: string, note: string) =>

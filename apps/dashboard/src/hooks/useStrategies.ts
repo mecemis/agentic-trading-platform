@@ -55,3 +55,15 @@ export function usePromoteStrategy(strategyId: string) {
     },
   });
 }
+
+/** Retire a strategy for good: the paper runner stops deciding for it; an open position stays. */
+export function useRetireStrategy(strategyId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.retireStrategy(strategyId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['strategy-promotion', strategyId] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard-strategies'] });
+    },
+  });
+}

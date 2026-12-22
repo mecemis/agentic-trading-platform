@@ -5,6 +5,7 @@ import type { BacktestRunSummary } from '@/types/ops';
 import { useBacktestRunSummaries } from '@/hooks/useOps';
 import { usePromoteStrategy, usePromotionState } from '@/hooks/useStrategies';
 import { fmtDate } from '@/lib/format';
+import { RetireStrategy } from './RetireStrategy';
 import { RunnerDecisions } from './RunnerDecisions';
 
 const DASH = '—';
@@ -143,6 +144,7 @@ export function PromotionPanel({ strategyId, onClose }: PromotionPanelProps) {
             </div>
           )}
           <p className="text-xs new-strategy__hint">{t('promotion.hint')}</p>
+          {state.stage !== 'retired' && <RetireStrategy strategyId={strategyId} />}
         </>
       )}
 

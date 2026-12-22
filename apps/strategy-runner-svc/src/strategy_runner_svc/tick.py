@@ -58,9 +58,17 @@ class Position:
     quantity: float
 
 
+#: How the runner treats a strategy this tick.
+#: ``trade``: approved and active. ``exits_only``: paused while holding, so its
+#: stop, target and close signal still run but it opens nothing.
+#: ``flatten``: left approved (retired) while holding: close on the next bar.
+Mode = Literal["trade", "exits_only", "flatten"]
+
+
 @dataclass(frozen=True)
 class RunnerDeps:
     approved_strategies: Callable[[], Awaitable[list[dict[str, Any]]]]
+    strategy: Callable[[str], Awaitable[dict[str, Any] | None]]
     closed_bars: Callable[[str, str, int], Awaitable[list[Bar]]]
     position_of: Callable[[str, str], Awaitable[Position | None]]
     paper_equity: Callable[[], Awaitable[float]]
@@ -85,21 +93,30 @@ def intent_id_for(strategy_id: str, bar_open_time: datetime, direction: str) -> 
     return str(uuid.uuid5(_INTENT_NAMESPACE, f"{strategy_id}|{bar_open_time.isoformat()}|{direction}"))
 
 
-def _runnable(strategy: dict[str, Any]) -> str | None:
-    """Why the strategy does not run this tick, or None when it does."""
+def _mode(strategy: dict[str, Any], held: set[str]) -> tuple[Mode | None, str]:
+    """How the strategy runs this tick, or None and why it does not."""
+    holding = strategy.get("strategy_id") in held
+    mode: Mode
     if strategy.get("current_stage") != PromotionStage.APPROVED:
-        return f"stage {strategy.get('current_stage')}"
-    if not strategy.get("is_active", True):
-        return "paused"
+        if not holding:
+            return None, f"stage {strategy.get('current_stage')}"
+        mode = "flatten"
+    elif not strategy.get("is_active", True):
+        if not holding:
+            return None, "paused"
+        mode = "exits_only"
+    else:
+        mode = "trade"
     if not strategy.get("symbols") or not strategy.get("intervals"):
-        return "no symbol or interval"
+        return None, "no symbol or interval"
     if strategy["intervals"][0] not in INTERVALS:
-        return f"interval {strategy['intervals'][0]} is not run"
-    try:
-        check_supported(strategy["family"], dict(strategy.get("parameters") or {}))
-    except UnsupportedStrategyError as e:
-        return str(e)
-    return None
+        return None, f"interval {strategy['intervals'][0]} is not run"
+    if mode != "flatten":
+        try:
+            check_supported(strategy["family"], dict(strategy.get("parameters") or {}))
+        except UnsupportedStrategyError as e:
+            return None, str(e)
+    return mode, mode
 
 
 def _bars_needed(params: dict[str, Any]) -> int:
@@ -181,7 +198,7 @@ async def _submit(deps: RunnerDeps, request: RiskRequest, decision: Decision, ba
     return "approved", None
 
 
-async def run_strategy(deps: RunnerDeps, strategy: dict[str, Any], summary: TickSummary) -> None:
+async def run_strategy(deps: RunnerDeps, strategy: dict[str, Any], summary: TickSummary, mode: Mode = "trade") -> None:
     strategy_id, params = strategy["strategy_id"], dict(strategy.get("parameters") or {})
     symbol, interval = strategy["symbols"][0], strategy["intervals"][0]
     step, now = INTERVALS[interval], deps.now()
@@ -191,9 +208,20 @@ async def run_strategy(deps: RunnerDeps, strategy: dict[str, Any], summary: Tick
         return
     bar = bars[-1]
     holding = await _holding(deps, strategy_id, symbol)
-    decision = decide(
-        family=strategy["family"], params=params, bars=bars, holding=holding, strategy_id=strategy_id, symbol=symbol
-    )
+    if mode == "flatten":
+        if holding is None:
+            return
+        decision = Decision(action="close", direction=f"close_{holding.side}", reason="retired")
+    else:
+        decision = decide(
+            family=strategy["family"],
+            params=params,
+            bars=bars,
+            holding=holding,
+            strategy_id=strategy_id,
+            symbol=symbol,
+            entries=mode == "trade",
+        )
     if not await deps.store.claim(strategy_id, bar.open_time, decision):
         return
     summary.decided += 1
@@ -223,17 +251,31 @@ async def run_strategy(deps: RunnerDeps, strategy: dict[str, Any], summary: Tick
     logger.info("runner_intent_published", strategy_id=strategy_id, direction=decision.direction, bar=bar.open_time)
 
 
+async def _strategies(deps: RunnerDeps, held: set[str], summary: TickSummary) -> list[dict[str, Any]]:
+    """The approved strategies, and those the runner holds a position for that left approved."""
+    strategies = await deps.approved_strategies()
+    listed = {s.get("strategy_id") for s in strategies}
+    for strategy_id in sorted(held - listed):
+        found = await deps.strategy(strategy_id)
+        if found is None:
+            summary.skipped[strategy_id] = "held, but not in the registry"
+        else:
+            strategies.append(found)
+    return strategies
+
+
 async def run_tick(deps: RunnerDeps) -> TickSummary:
-    """Decide the newest closed bar of every approved strategy; one failure does not stop the rest."""
+    """Decide the newest closed bar of every strategy the runner trades or holds; one failure does not stop the rest."""
     summary = TickSummary()
-    for strategy in await deps.approved_strategies():
-        reason = _runnable(strategy)
-        if reason is not None:
-            summary.skipped[str(strategy.get("strategy_id"))] = reason
+    held = set(await deps.store.held_strategy_ids())
+    for strategy in await _strategies(deps, held, summary):
+        mode, why = _mode(strategy, held)
+        if mode is None:
+            summary.skipped[str(strategy.get("strategy_id"))] = why
             continue
         summary.strategies += 1
         try:
-            await run_strategy(deps, strategy, summary)
+            await run_strategy(deps, strategy, summary, mode)
         except Exception as e:  # noqa: BLE001 — one strategy's failure is logged and the tick goes on
             summary.errors += 1
             logger.error("runner_strategy_failed", strategy_id=strategy.get("strategy_id"), error=repr(e))

@@ -287,6 +287,9 @@ Strategy families the engine can run: `momentum`, `mean_reversion`,
 
 ### Paper runner
 
+Walk-throughs: [a strategy from idea to paper trading](../guides/strategy-end-to-end.md)
+and [writing a new strategy family](../guides/new-strategy-family.md).
+
 `strategy-runner-svc` trades approved strategies on paper. It ticks on every
 `market.candle.closed` event and at least once a minute
 (`STRATEGY_RUNNER_POLL_SECONDS`), so a missed event delays a decision but does
@@ -317,8 +320,14 @@ does not keep live in `strategy_runner.barriers`; they are dropped when the
 position is gone (closed by the watchdog or by hand). The runner holds no
 credential: every route it calls is a read or the risk gate. It refuses what
 it cannot run as the backtest did (`pairs_trading`, a triple-barrier exit)
-rather than approximating it. Retiring or pausing a strategy stops new
-decisions; an open position stays until it is closed. The dashboard shows
+rather than approximating it. A position the runner opened stays its
+business when the strategy leaves trading: a paused strategy opens nothing
+but its stop, target and close signal still run; a retired one (from its
+panel, through the gateway's audited `POST /api/v1/admin/retire-strategy/{id}`)
+has its position closed on the next bar, through the risk gate. The runner
+finds those strategies through `strategy_runner.barriers`, since the
+registry's approved list no longer includes them, and promotion-svc reports
+the stage as `retired`. The dashboard shows
 the latest decisions in the strategy's panel once it is approved
 (`GET /api/v1/strategies/{id}/runner`).
 

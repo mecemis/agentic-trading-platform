@@ -231,6 +231,18 @@ def test_a_retired_strategy_does_not_move(env: Any) -> None:
     assert registry.recorded == []
 
 
+def test_a_retired_strategy_reports_retired_with_nothing_next(env: Any) -> None:
+    client, registry, backtests = env
+    backtests.runs["run-1"] = _run("run-1", _trades(300.0))
+    assert _advance(client, "run-1").status_code == 200
+    registry.strategy["current_stage"] = "retired"
+
+    body = client.get(BASE, headers=VIEWER).json()
+
+    assert (body["stage"], body["next_stage"], body["in_sync"]) == ("retired", None, True)
+    assert [e["stage"] for e in body["evidence"]] == ["backtested"]
+
+
 async def _walk_to_sh_validated(client: TestClient, backtests: FakeBacktests) -> None:
     for i in range(4):
         backtests.runs[f"run-{i}"] = _run(f"run-{i}", _trades(300.0))

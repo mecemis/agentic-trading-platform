@@ -105,8 +105,13 @@ def decide(
     holding: Holding | None,
     strategy_id: str,
     symbol: str,
+    entries: bool = True,
 ) -> Decision:
-    """The decision for the newest bar in ``bars`` (oldest first)."""
+    """The decision for the newest bar in ``bars`` (oldest first).
+
+    With ``entries`` off (a paused strategy) the exits still run and an entry
+    signal holds.
+    """
     check_supported(family, params)
     if not bars:
         return _hold("no closed bars")
@@ -129,6 +134,8 @@ def decide(
             return _close(side, "signal")
         return _hold(f"{signal.direction} signal with nothing to close")
     if holding is None:
+        if not entries:
+            return _hold(f"{signal.direction} signal while entries are off")
         return Decision(
             action="open",
             direction=signal.direction,

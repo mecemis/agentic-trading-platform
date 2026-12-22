@@ -83,5 +83,7 @@ async def test_barriers_round_trip_and_clear(store: PostgresRunnerStore) -> None
     assert await store.barriers(sid) == Barriers("long", stop_loss=95.5, take_profit=None)
     await store.set_barriers(sid, Barriers("short", stop_loss=110.0, take_profit=90.0))
     assert await store.barriers(sid) == Barriers("short", stop_loss=110.0, take_profit=90.0)
+    assert sid in await store.held_strategy_ids()
     await store.set_barriers(sid, None)
     assert await store.barriers(sid) is None
+    assert sid not in await store.held_strategy_ids()

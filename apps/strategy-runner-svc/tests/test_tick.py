@@ -61,6 +61,11 @@ class Fakes:
         self.risk_requests: list[RiskRequest] = []
         self.published: list[tuple[str, Any]] = []
         self.store = InMemoryRunnerStore()
+        #: The registry by id, for strategies the runner holds a position for but that left approved.
+        self.registry: dict[str, dict[str, Any]] = {}
+
+    async def strategy(self, strategy_id: str) -> dict[str, Any] | None:
+        return self.registry.get(strategy_id)
 
     async def approved_strategies(self) -> list[dict[str, Any]]:
         return self.strategies
@@ -90,6 +95,7 @@ class Fakes:
     def deps(self) -> RunnerDeps:
         return RunnerDeps(
             approved_strategies=self.approved_strategies,
+            strategy=self.strategy,
             closed_bars=self.closed_bars,
             position_of=self.position_of,
             paper_equity=self.paper_equity,
@@ -224,3 +230,62 @@ async def test_an_unreachable_risk_gate_is_recorded_and_nothing_is_published(fak
     assert record.verdict == "error"
     assert record.detail is not None and "connection refused" in record.detail
     assert summary.errors == 1
+
+
+# --- A strategy that leaves trading while the runner holds its position ---
+
+
+async def _hold_long(fakes: Fakes, *, stop: float | None = None) -> None:
+    fakes.position = Position(side="long", quantity=0.25)
+    await fakes.store.set_barriers("my-momentum-v1", Barriers("long", stop_loss=stop, take_profit=None))
+
+
+async def test_a_paused_strategy_opens_nothing_but_its_stop_still_closes(fakes: Fakes) -> None:
+    fakes.strategies = [_strategy(is_active=False)]
+    await _hold_long(fakes, stop=1_000.0)
+
+    await run_tick(fakes.deps())
+
+    [request] = fakes.risk_requests
+    assert (request.direction, float(request.quantity)) == ("close_long", 0.25)
+
+
+async def test_a_paused_strategy_with_no_exit_on_the_bar_holds(fakes: Fakes) -> None:
+    fakes.strategies = [_strategy(is_active=False)]
+    await _hold_long(fakes)
+    await run_tick(fakes.deps())
+    assert fakes.risk_requests == []
+    [record] = fakes.store.decisions.values()
+    assert record.action == "hold"
+
+
+async def test_a_paused_flat_strategy_is_skipped(fakes: Fakes) -> None:
+    fakes.strategies = [_strategy(is_active=False)]
+    summary = await run_tick(fakes.deps())
+    assert fakes.risk_requests == []
+    assert summary.skipped["my-momentum-v1"] == "paused"
+
+
+async def test_a_retired_strategy_has_its_position_closed_on_the_next_bar(fakes: Fakes) -> None:
+    fakes.strategies = []
+    fakes.registry["my-momentum-v1"] = _strategy(current_stage="retired", is_active=False)
+    await _hold_long(fakes)
+
+    await run_tick(fakes.deps())
+
+    [request] = fakes.risk_requests
+    assert (request.direction, float(request.quantity)) == ("close_long", 0.25)
+    [record] = fakes.store.decisions.values()
+    assert record.reason == "retired"
+    assert await fakes.store.barriers("my-momentum-v1") is None
+
+
+async def test_a_retired_strategy_whose_position_is_gone_is_forgotten(fakes: Fakes) -> None:
+    fakes.strategies = []
+    fakes.registry["my-momentum-v1"] = _strategy(current_stage="retired", is_active=False)
+    await fakes.store.set_barriers("my-momentum-v1", Barriers("long", stop_loss=None, take_profit=None))
+
+    await run_tick(fakes.deps())
+
+    assert fakes.risk_requests == []
+    assert await fakes.store.barriers("my-momentum-v1") is None

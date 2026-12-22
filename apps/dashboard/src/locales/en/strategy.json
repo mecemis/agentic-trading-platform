@@ -192,6 +192,13 @@
     "hold": "hold",
     "verdict": "risk {{verdict}}",
     "none": "No decision yet: the runner decides once per closed bar of the strategy's interval.",
-    "hint": "The runner trades this strategy on paper with the same evaluator as its backtests. Each closed bar is decided once; an entry or exit goes through the risk gate, and only an approved one reaches paper execution. Retire the strategy to stop it."
+    "hint": "The runner trades this strategy on paper with the same evaluator as its backtests. Each closed bar is decided once; an entry or exit goes through the risk gate, and only an approved one reaches paper execution. Retire the strategy to stop it; the runner then closes its open position."
+  },
+  "retire": {
+    "button": "Retire",
+    "title": "Retire {{id}}",
+    "message": "Retiring is permanent: the strategy leaves the promotion path, and the paper runner closes its open position on the next closed bar (through the risk gate) and decides nothing for it after that.",
+    "confirm": "Retire strategy",
+    "done": "Retired. The runner closes any open position on the next bar."
   }
 }

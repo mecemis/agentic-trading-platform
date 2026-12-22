@@ -12,6 +12,7 @@ vi.mock('@/api/client', () => ({
     advanceStrategy: vi.fn(),
     approveStrategy: vi.fn(),
     getRunnerDecisions: vi.fn(),
+    retireStrategy: vi.fn(),
   },
 }));
 vi.mock('@/api/ops', () => ({ opsApi: { listBacktestResults: vi.fn() } }));
@@ -155,5 +156,33 @@ describe('PromotionPanel', () => {
 
     expect(await screen.findByText('Paper runner')).toBeInTheDocument();
     await waitFor(() => expect(api.getRunnerDecisions).toHaveBeenCalledWith(SID));
+  });
+
+  test('retires the strategy only after its id is typed, and says so', async () => {
+    vi.mocked(api.retireStrategy).mockResolvedValue({
+      action_id: 'a-1',
+      action: 'strategy_retired',
+      status: 'completed',
+      timestamp: '2026-12-22T12:00:00Z',
+      details: {},
+    });
+    render(<PromotionPanel strategyId={SID} onClose={vi.fn()} />, { wrapper: wrapper() });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Retire' }));
+    const dialog = await screen.findByRole('dialog');
+    const confirm = Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent === 'Retire strategy');
+    expect(confirm).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(/Type/), { target: { value: SID } });
+    fireEvent.click(confirm as HTMLButtonElement);
+
+    await waitFor(() => expect(api.retireStrategy).toHaveBeenCalledWith(SID));
+    expect(await screen.findByRole('status')).toHaveTextContent('Retired');
+  });
+
+  test('a retired strategy offers no retire button', async () => {
+    vi.mocked(api.getPromotion).mockResolvedValue(state({ stage: 'retired', registry_stage: 'retired', next_stage: null }));
+    render(<PromotionPanel strategyId={SID} onClose={vi.fn()} />, { wrapper: wrapper() });
+    expect(await screen.findByText(/Stage retired/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retire' })).toBeNull();
   });
 });

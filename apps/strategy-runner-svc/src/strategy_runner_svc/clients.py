@@ -64,6 +64,18 @@ class Downstreams:
                 break
         return strategies
 
+    async def strategy(self, strategy_id: str) -> dict[str, Any] | None:
+        """One strategy by id, whatever its stage; None when the registry has no such strategy."""
+        try:
+            response = await self._http.get(f"{self._registry}/api/v1/strategies/{strategy_id}")
+            if response.status_code == httpx.codes.NOT_FOUND:
+                return None
+            response.raise_for_status()
+        except httpx.HTTPError as e:
+            raise UpstreamError(f"strategy-registry: {e}") from e
+        body: dict[str, Any] = response.json()
+        return body
+
     async def closed_bars(self, symbol: str, interval: str, limit: int) -> list[Bar]:
         body = await self._get(
             "market-data",

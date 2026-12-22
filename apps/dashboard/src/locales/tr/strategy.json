@@ -192,6 +192,13 @@
     "hold": "bekle",
     "verdict": "risk {{verdict}}",
     "none": "Henüz karar yok: runner stratejinin aralığındaki her kapanan bar için bir kez karar verir.",
-    "hint": "Runner bu stratejiyi backtest'lerindeki evaluator ile paper'da işletir. Her kapanan bar bir kez karara bağlanır; giriş ya da çıkış risk kapısından geçer ve yalnızca onaylananı paper execution'a ulaşır. Durdurmak için stratejiyi emekliye ayırın."
+    "hint": "Runner bu stratejiyi backtest'lerindeki evaluator ile paper'da işletir. Her kapanan bar bir kez karara bağlanır; giriş ya da çıkış risk kapısından geçer ve yalnızca onaylananı paper execution'a ulaşır. Durdurmak için stratejiyi emekliye ayırın; runner açık pozisyonunu kapatır."
+  },
+  "retire": {
+    "button": "Emekliye ayır",
+    "title": "{{id}} emekliye ayrılsın",
+    "message": "Emekliye ayırmak kalıcıdır: strateji terfi yolundan çıkar; paper runner açık pozisyonu bir sonraki kapanan barda (risk kapısından geçirerek) kapatır ve sonrasında onun için karar vermez.",
+    "confirm": "Stratejiyi emekliye ayır",
+    "done": "Emekliye ayrıldı. Runner açık pozisyonu bir sonraki barda kapatır."
   }
 }

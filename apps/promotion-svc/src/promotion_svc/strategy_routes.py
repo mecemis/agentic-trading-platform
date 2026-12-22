@@ -71,7 +71,10 @@ def _evidence(candidate: StrategyCandidate | None) -> list[dict[str, Any]]:
 
 def _state(strategy: dict[str, Any], candidate: StrategyCandidate | None) -> dict[str, Any]:
     stage = candidate.current_stage if candidate else PromotionStage.PROPOSED
-    upcoming = next_stage(stage)
+    upcoming: str | None = next_stage(stage)
+    if strategy["current_stage"] == PromotionStage.RETIRED:
+        # Retired in the registry ends the path, whatever stage it had reached.
+        stage, upcoming = PromotionStage.RETIRED, None
     return {
         "strategy_id": strategy["strategy_id"],
         "family": strategy["family"],
@@ -79,7 +82,7 @@ def _state(strategy: dict[str, Any], candidate: StrategyCandidate | None) -> dic
         "registry_stage": strategy["current_stage"],
         "in_sync": strategy["current_stage"] == stage,
         # Paper only: nothing past approved is reachable from here.
-        "next_stage": upcoming if upcoming != PromotionStage.LIVE else None,
+        "next_stage": upcoming if upcoming not in (PromotionStage.LIVE, None) else None,
         "needs_approval": upcoming == PromotionStage.APPROVED,
         "candidate_id": candidate.candidate_id if candidate else None,
         "approved_by": candidate.approved_by if candidate else None,

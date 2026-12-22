@@ -33,7 +33,7 @@ apps/       15 services (FastAPI, the advisor among them) and the React dashboar
 libs/       shared code: config, events, models, risk, strategies, security,
             observability, reliability, the LLM client, retrieval (platform-rag)
 evals/      the advisor's golden set, baselines and reports
-docs/       architecture, ADRs, design documents
+docs/       architecture, guides, ADRs, design documents
 infrastructure/  Alembic migrations, Prometheus, Grafana
 scripts/    service runner, NATS stream setup, pre-publish leak scan
 ```
@@ -89,7 +89,9 @@ beside the first.
    as the backtest, and an entry or exit goes through the risk gate to paper
    execution. The strategy's panel lists the runner's latest decisions and
    the risk verdicts; positions and fills appear on the portfolio pages.
-   Retire the strategy to stop it (an open position stays until closed).
+   **Retire** in the panel stops it for good: the runner closes its open
+   position on the next bar. The kill switch on **Settings** stops all
+   trading at once.
 
 The dashboard has no login: anyone who can reach it can press Advance or
 Approve. Keep it on localhost; the gates still run on the server, and the
@@ -102,7 +104,12 @@ other values, create a new strategy (`my-momentum-v2`).
 A family with different logic needs code: an evaluator class in
 `libs/platform-strategies` (`evaluators.py`, registered in
 `EVALUATOR_REGISTRY`) and a template with its parameters in `families.py`;
-the form offers it from then on.
+the form, the backtest engine and the paper runner use it from then on.
+
+Two guides go further: [a strategy from idea to paper
+trading](docs/guides/strategy-end-to-end.md) (every step, the gates, and what
+to check when something does not happen) and [writing a new strategy
+family](docs/guides/new-strategy-family.md) (with a complete example).
 
 ## AI sources
 

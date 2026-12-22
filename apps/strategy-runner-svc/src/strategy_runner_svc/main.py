@@ -82,6 +82,7 @@ def _deps(cfg: RunnerSettings, store: RunnerStore, http: httpx.AsyncClient) -> R
     )
     return RunnerDeps(
         approved_strategies=downstreams.approved_strategies,
+        strategy=downstreams.strategy,
         closed_bars=downstreams.closed_bars,
         position_of=downstreams.position_of,
         paper_equity=downstreams.paper_equity,
