@@ -19,8 +19,9 @@ from datetime import datetime
 from typing import Any
 
 import httpx
-from fastapi import Depends, FastAPI, Query
+from fastapi import Depends, FastAPI, HTTPException, Query
 from platform_security import AuthenticatedPrincipal, JWTSettings, Permission, require_scopes
+from pydantic import BaseModel, Field
 
 from platform_config import get_clock
 from platform_config.database import close_db, get_session, init_db
@@ -30,6 +31,7 @@ from platform_observability import get_logger
 from platform_observability.app_scaffold import apply_standard_hardening
 from strategy_runner_svc.clients import Downstreams
 from strategy_runner_svc.config import RunnerSettings
+from strategy_runner_svc.manual import close_position
 from strategy_runner_svc.store import InMemoryRunnerStore, PostgresRunnerStore, RunnerStore
 from strategy_runner_svc.tick import RunnerDeps, TickSummary, run_tick
 
@@ -42,6 +44,15 @@ _CANDLES_CLOSED = "market.candle.closed.>"
 _DURABLE = "strategy-runner-candles"
 _STRATEGY_ID = r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
 _MAX_DECISIONS = 200
+_SYMBOL = r"^[A-Z0-9]{2,15}-[A-Z0-9]{2,10}$"
+#: What a manual-close outcome is over HTTP; approved and rejected are 200 (the gate answered).
+_CLOSE_STATUS = {"no_position": 404, "duplicate": 409, "refused": 503}
+
+
+class ManualCloseRequest(BaseModel):
+    strategy_id: str = Field(pattern=_STRATEGY_ID)
+    symbol: str = Field(pattern=_SYMBOL)
+    actor: str = Field(min_length=1, max_length=128)
 
 
 class RunnerLoop:
@@ -122,8 +133,9 @@ def create_app(
     settings: RunnerSettings | None = None,
     store: RunnerStore | None = None,
     jwt_settings: JWTSettings | None = None,
+    deps: RunnerDeps | None = None,
 ) -> FastAPI:
-    """The runner app. Tests pass a store and turn the loop off."""
+    """The runner app. Tests pass a store (and ``deps``) and turn the loop off."""
     cfg = settings or RunnerSettings()
     operator = _operator_guard(cfg, jwt_settings)
     owns_db = store is None and cfg.use_postgres_store
@@ -131,8 +143,12 @@ def create_app(
         PostgresRunnerStore(get_session) if cfg.use_postgres_store else InMemoryRunnerStore()
     )
     http = httpx.AsyncClient(timeout=cfg.downstream_timeout_seconds)
+
+    def current_deps() -> RunnerDeps:
+        return deps or _deps(cfg, runner_store, http)
+
     loop = RunnerLoop(
-        lambda: run_tick(_deps(cfg, runner_store, http)),
+        lambda: run_tick(current_deps()),
         poll_seconds=cfg.poll_seconds,
         settle_seconds=cfg.settle_seconds,
     )
@@ -171,7 +187,28 @@ def create_app(
         limit: int = Query(default=50, ge=1, le=_MAX_DECISIONS),
     ) -> dict[str, Any]:
         rows = await runner_store.recent(strategy_id, limit)
-        return {"decisions": [{**asdict(r), "bar_open_time": r.bar_open_time.isoformat()} for r in rows]}
+        manual = await runner_store.recent_manual(strategy_id, limit)
+        return {
+            "decisions": [{**asdict(r), "bar_open_time": r.bar_open_time.isoformat()} for r in rows],
+            "manual_closes": [{**asdict(m), "bar_open_time": m.bar_open_time.isoformat()} for m in manual],
+        }
+
+    @app.post("/api/v1/runner/close", summary="Close one strategy's paper position by hand, through the risk gate")
+    async def close(body: ManualCloseRequest, principal: AuthenticatedPrincipal | None = operator) -> dict[str, Any]:
+        result = await close_position(
+            current_deps(), strategy_id=body.strategy_id, symbol=body.symbol, actor=body.actor
+        )
+        logger.info(
+            "runner_manual_close",
+            strategy_id=body.strategy_id,
+            symbol=body.symbol,
+            actor=body.actor,
+            caller=principal.subject if principal else "system",
+            verdict=result.verdict,
+        )
+        if result.verdict in _CLOSE_STATUS:
+            raise HTTPException(status_code=_CLOSE_STATUS[result.verdict], detail=result.detail)
+        return asdict(result)
 
     @app.post("/api/v1/runner/barriers/clear", summary="Forget every tracked position (part of a paper reset)")
     async def clear_barriers(principal: AuthenticatedPrincipal | None = operator) -> dict[str, int]:

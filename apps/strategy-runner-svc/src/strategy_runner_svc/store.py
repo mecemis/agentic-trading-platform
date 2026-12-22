@@ -4,7 +4,8 @@
 inserted once, and a second tick that reaches the same bar (a restart, an
 overlapping poll) finds it taken and does nothing. ``barriers`` holds the stop
 and target of the position the runner opened, which the paper book does not
-keep.
+keep. ``manual_closes`` (migration 0006) holds the closes an operator asked
+for by hand, claimed by intent id so a repeat sends nothing.
 """
 
 from __future__ import annotations
@@ -29,6 +30,21 @@ class DecisionRecord:
     direction: str | None
     reason: str
     intent_id: str | None = None
+    verdict: str | None = None
+    detail: str | None = None
+
+
+@dataclass(frozen=True)
+class ManualClose:
+    """An operator's close of one strategy's position, priced at one closed 1m bar."""
+
+    intent_id: str
+    strategy_id: str
+    symbol: str
+    bar_open_time: datetime
+    direction: str
+    quantity: float
+    actor: str
     verdict: str | None = None
     detail: str | None = None
 
@@ -61,6 +77,14 @@ class RunnerStore(Protocol):
 
     async def recent(self, strategy_id: str | None, limit: int) -> list[DecisionRecord]: ...
 
+    async def claim_manual(self, record: ManualClose) -> bool:
+        """Record a manual close before it is sent; False when its intent id is taken."""
+        ...
+
+    async def finish_manual(self, intent_id: str, verdict: str, detail: str | None) -> None: ...
+
+    async def recent_manual(self, strategy_id: str | None, limit: int) -> list[ManualClose]: ...
+
 
 class InMemoryRunnerStore:
     """For tests and a throwaway run without Postgres."""
@@ -68,6 +92,7 @@ class InMemoryRunnerStore:
     def __init__(self) -> None:
         self.decisions: dict[tuple[str, datetime], DecisionRecord] = {}
         self._barriers: dict[str, Barriers] = {}
+        self.manual: dict[str, ManualClose] = {}
 
     async def claim(self, strategy_id: str, bar_open_time: datetime, decision: Decision) -> bool:
         key = (strategy_id, bar_open_time)
@@ -103,6 +128,19 @@ class InMemoryRunnerStore:
 
     async def recent(self, strategy_id: str | None, limit: int) -> list[DecisionRecord]:
         rows = [r for r in self.decisions.values() if strategy_id is None or r.strategy_id == strategy_id]
+        return sorted(rows, key=lambda r: r.bar_open_time, reverse=True)[:limit]
+
+    async def claim_manual(self, record: ManualClose) -> bool:
+        if record.intent_id in self.manual:
+            return False
+        self.manual[record.intent_id] = record
+        return True
+
+    async def finish_manual(self, intent_id: str, verdict: str, detail: str | None) -> None:
+        self.manual[intent_id] = replace(self.manual[intent_id], verdict=verdict, detail=detail)
+
+    async def recent_manual(self, strategy_id: str | None, limit: int) -> list[ManualClose]:
+        rows = [r for r in self.manual.values() if strategy_id is None or r.strategy_id == strategy_id]
         return sorted(rows, key=lambda r: r.bar_open_time, reverse=True)[:limit]
 
 
@@ -141,6 +179,31 @@ _RECENT = text(
     FROM strategy_runner.decisions
     WHERE (CAST(:sid AS text) IS NULL OR strategy_id = :sid)
     ORDER BY bar_open_time DESC
+    LIMIT :limit
+    """
+)
+_CLAIM_MANUAL = text(
+    """
+    INSERT INTO strategy_runner.manual_closes
+        (intent_id, strategy_id, symbol, bar_open_time, direction, quantity, actor)
+    VALUES (:intent_id, :sid, :symbol, :bar, :direction, :quantity, :actor)
+    ON CONFLICT (intent_id) DO NOTHING
+    RETURNING intent_id
+    """
+)
+_FINISH_MANUAL = text(
+    """
+    UPDATE strategy_runner.manual_closes
+    SET verdict = :verdict, detail = :detail, finished_at = now()
+    WHERE intent_id = :intent_id
+    """
+)
+_RECENT_MANUAL = text(
+    """
+    SELECT intent_id, strategy_id, symbol, bar_open_time, direction, quantity, actor, verdict, detail
+    FROM strategy_runner.manual_closes
+    WHERE (CAST(:sid AS text) IS NULL OR strategy_id = :sid)
+    ORDER BY created_at DESC
     LIMIT :limit
     """
 )
@@ -222,6 +285,45 @@ class PostgresRunnerStore:
                 direction=r.direction,
                 reason=r.reason,
                 intent_id=r.intent_id,
+                verdict=r.verdict,
+                detail=r.detail,
+            )
+            for r in rows
+        ]
+
+    async def claim_manual(self, record: ManualClose) -> bool:
+        params = {
+            "intent_id": record.intent_id,
+            "sid": record.strategy_id,
+            "symbol": record.symbol,
+            "bar": record.bar_open_time,
+            "direction": record.direction,
+            "quantity": record.quantity,
+            "actor": record.actor[:128],
+        }
+        async with self._session() as session:
+            claimed = (await session.execute(_CLAIM_MANUAL, params)).first() is not None
+            await session.commit()
+        return claimed
+
+    async def finish_manual(self, intent_id: str, verdict: str, detail: str | None) -> None:
+        params = {"intent_id": intent_id, "verdict": verdict, "detail": detail[:500] if detail else None}
+        async with self._session() as session:
+            await session.execute(_FINISH_MANUAL, params)
+            await session.commit()
+
+    async def recent_manual(self, strategy_id: str | None, limit: int) -> list[ManualClose]:
+        async with self._session() as session:
+            rows = (await session.execute(_RECENT_MANUAL, {"sid": strategy_id, "limit": limit})).all()
+        return [
+            ManualClose(
+                intent_id=r.intent_id,
+                strategy_id=r.strategy_id,
+                symbol=r.symbol,
+                bar_open_time=r.bar_open_time,
+                direction=r.direction,
+                quantity=float(r.quantity),
+                actor=r.actor,
                 verdict=r.verdict,
                 detail=r.detail,
             )

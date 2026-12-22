@@ -1,6 +1,6 @@
 """The runner's Postgres state: a (strategy, bar) is decided once, and barriers round-trip.
 
-Requires Postgres with migration 0005 (``strategy_runner`` schema)::
+Requires Postgres with migrations 0005 and 0006 (``strategy_runner`` schema)::
 
     make migrate
     uv run pytest -m integration tests/integration/strategy_runner_svc/
@@ -16,7 +16,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 from strategy_runner_svc.decision import Decision
-from strategy_runner_svc.store import Barriers, PostgresRunnerStore
+from strategy_runner_svc.store import Barriers, ManualClose, PostgresRunnerStore
 
 pytestmark = pytest.mark.integration
 
@@ -49,7 +49,7 @@ async def store(engine: AsyncEngine) -> AsyncIterator[PostgresRunnerStore]:
 
     async def clean() -> None:
         async with sessions() as s:
-            for table in ("decisions", "barriers"):
+            for table in ("decisions", "barriers", "manual_closes"):
                 await s.execute(
                     text(f"DELETE FROM strategy_runner.{table} WHERE strategy_id LIKE :p"), {"p": _PREFIX + "%"}
                 )
@@ -87,3 +87,21 @@ async def test_barriers_round_trip_and_clear(store: PostgresRunnerStore) -> None
     await store.set_barriers(sid, None)
     assert await store.barriers(sid) is None
     assert sid not in await store.held_strategy_ids()
+
+
+async def test_manual_close_claim_is_idempotent(store: PostgresRunnerStore) -> None:
+    record = ManualClose(
+        intent_id=_PREFIX + "manual-1",
+        strategy_id=_PREFIX + "m",
+        symbol="BTC-USDT",
+        bar_open_time=BAR,
+        direction="close_long",
+        quantity=0.25,
+        actor="alice",
+    )
+    assert await store.claim_manual(record) is True
+    assert await store.claim_manual(record) is False
+    await store.finish_manual(record.intent_id, "approved", None)
+
+    [row] = await store.recent_manual(_PREFIX + "m", 10)
+    assert (row.intent_id, row.quantity, row.actor, row.verdict) == (_PREFIX + "manual-1", 0.25, "alice", "approved")
