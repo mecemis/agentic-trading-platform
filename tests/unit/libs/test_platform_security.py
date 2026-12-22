@@ -87,17 +87,19 @@ class TestRBAC:
             Permission.RUN_BACKTEST,
             # retiring a strategy in strategy-registry-svc
             Permission.RETIRE_STRATEGY,
+            # creating a strategy at proposed from a family template; the
+            # registry fixes its parameters once it leaves proposed
+            Permission.PROPOSE_STRATEGY,
         }
         granted = {p for p in Permission if has_permission((Role.GATEWAY.value,), p)}
         assert granted == proxied
 
-    def test_gateway_cannot_manage_users_config_or_propose_promote_and_approve_strategies(self) -> None:
+    def test_gateway_cannot_manage_users_config_or_promote_and_approve_strategies(self) -> None:
         # The gateway does not authenticate its callers, so a stage change
         # (ungated in the registry) or an approval must not be reachable through it.
         for p in (
             Permission.MANAGE_USERS,
             Permission.UPDATE_CONFIG,
-            Permission.PROPOSE_STRATEGY,
             Permission.PROMOTE_STRATEGY,
             Permission.APPROVE_STRATEGY,
             Permission.PLACE_MANUAL_ORDER,

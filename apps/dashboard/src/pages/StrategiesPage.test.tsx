@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { StrategiesPage } from './StrategiesPage';
 import type { DashboardStrategies, RegistryStrategyDto } from '@/types/strategies';
@@ -8,6 +8,8 @@ import type { BacktestJob } from '@/types/ops';
 vi.mock('@/api/client', () => ({
   api: {
     getDashboardStrategies: vi.fn(),
+    getStrategyTemplates: vi.fn(),
+    createStrategy: vi.fn(),
   },
 }));
 vi.mock('@/api/ops', () => ({
@@ -152,5 +154,36 @@ describe('StrategiesPage', () => {
     renderPage();
 
     expect(await screen.findByRole('alert')).toHaveTextContent('API error: 502');
+  });
+
+  test('a new strategy is created from the form and offered for a backtest', async () => {
+    vi.mocked(api.getDashboardStrategies).mockResolvedValue(payload);
+    vi.mocked(api.getStrategyTemplates).mockResolvedValue({
+      intervals: ['1h', '4h'],
+      max_allocation_pct: 25,
+      templates: [
+        {
+          family: 'momentum',
+          label: 'Momentum',
+          description: 'Momentum rules.',
+          regimes: ['trending_up'],
+          default_interval: '1h',
+          parameters: [
+            { name: 'rsi_upper', min: 55, max: 80, step: 5, default: 70, integer: false, description: 'RSI ceiling' },
+          ],
+        },
+      ],
+    });
+    vi.mocked(api.createStrategy).mockResolvedValue({ strategy_id: 'my-momentum-v1' });
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'New strategy' }));
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Mine' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create strategy' }));
+
+    expect(await screen.findByText('Created my-momentum-v1 at proposed.')).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'Backtest it' });
+    expect(link).toHaveAttribute('href', '/markets/backtest?strategy=my-momentum-v1&symbol=BTC-USDT&interval=1h');
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Create strategy' })).not.toBeInTheDocument());
   });
 });

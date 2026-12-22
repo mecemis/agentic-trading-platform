@@ -16,6 +16,8 @@ import asyncio
 from datetime import datetime
 from typing import Any
 
+from platform_strategies.families import FAMILY_TEMPLATES, parameter_bounds
+
 from platform_config import get_clock, get_session, init_db
 from platform_config.settings import PlatformSettings
 from platform_models.enums import PromotionStage
@@ -28,10 +30,6 @@ SEED_AUTHOR = "seed"
 SEED_ALLOCATION_PCT = 10.0
 
 
-def _bound(low: float, high: float, step: float, default: float) -> dict[str, float]:
-    return {"min": low, "max": high, "step": step, "default": default}
-
-
 def _example(
     now: datetime,
     *,
@@ -40,10 +38,10 @@ def _example(
     family: str,
     description: str,
     symbol: str,
-    bounds: dict[str, dict[str, float]],
-    regimes: list[str],
 ) -> dict[str, Any]:
-    """Build one seed row; ``parameters`` are the defaults declared in ``bounds``."""
+    """Build one seed row from its family template; ``parameters`` are the template defaults."""
+    template = FAMILY_TEMPLATES[family]
+    bounds = parameter_bounds(family)
     return {
         "strategy_id": strategy_id,
         "name": name,
@@ -55,8 +53,8 @@ def _example(
         "parameters": {key: b["default"] for key, b in bounds.items()},
         "parameter_bounds": bounds,
         "symbols": [symbol],
-        "intervals": ["1h"],
-        "regime_compatibility": regimes,
+        "intervals": [template.default_interval],
+        "regime_compatibility": list(template.regimes),
         "current_stage": PromotionStage.PROPOSED,
         "is_active": True,
         "max_allocation_pct": SEED_ALLOCATION_PCT,
@@ -79,13 +77,6 @@ def _build_seed_strategies(now: datetime) -> list[dict[str, Any]]:
                 "short below the lower band; ATR-based stop with a 2:1 reward/risk target."
             ),
             symbol="BTC-USDT",
-            bounds={
-                "rsi_upper": _bound(55, 80, 5, 70),
-                "rsi_lower": _bound(20, 45, 5, 30),
-                "atr_multiplier": _bound(1.0, 3.0, 0.5, 1.5),
-                "reward_risk_ratio": _bound(1.0, 3.0, 0.5, 2.0),
-            },
-            regimes=["trending_up", "trending_down"],
         ),
         _example(
             now,
@@ -97,13 +88,6 @@ def _build_seed_strategies(now: datetime) -> list[dict[str, Any]]:
                 "when RSI(14) confirms an oversold or overbought market."
             ),
             symbol="ETH-USDT",
-            bounds={
-                "rsi_oversold": _bound(15, 40, 5, 30),
-                "rsi_overbought": _bound(60, 85, 5, 70),
-                "bb_pct_b_lower": _bound(-0.2, 0.2, 0.05, 0.0),
-                "bb_pct_b_upper": _bound(0.8, 1.2, 0.05, 1.0),
-            },
-            regimes=["ranging"],
         ),
         _example(
             now,
@@ -115,12 +99,6 @@ def _build_seed_strategies(now: datetime) -> list[dict[str, Any]]:
                 "on above-average volume; ATR-based stop with a 2:1 reward/risk target."
             ),
             symbol="SOL-USDT",
-            bounds={
-                "volume_ratio_threshold": _bound(1.0, 3.0, 0.25, 1.5),
-                "atr_multiplier": _bound(1.0, 3.0, 0.5, 2.0),
-                "reward_risk_ratio": _bound(1.0, 3.0, 0.5, 2.0),
-            },
-            regimes=["breakout", "trending_up"],
         ),
         _example(
             now,
@@ -132,12 +110,6 @@ def _build_seed_strategies(now: datetime) -> list[dict[str, Any]]:
                 "of the trailing return over the lookback window."
             ),
             symbol="BTC-USDT",
-            bounds={
-                "lookback_bars": _bound(24, 720, 24, 168),
-                "entry_threshold": _bound(0.0, 0.05, 0.01, 0.0),
-                "stop_loss_pct": _bound(0.05, 0.20, 0.05, 0.10),
-            },
-            regimes=["trending_up", "trending_down", "breakout"],
         ),
     ]
 

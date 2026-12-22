@@ -246,6 +246,18 @@ win-rate, profit-factor and trade-count limits tightening alongside. They
 are generic starting points, not tuned values. The seed catalog
 (`strategy_registry_svc.seed`) holds four textbook examples, all at `proposed`.
 
+A user creates a strategy on the dashboard's Strategies page from a family
+template (`platform_strategies.families`): each template lists the parameters
+its evaluator reads, with bounds, a step and a textbook default. The gateway
+(`POST /api/v1/strategies`) checks the values against the template before
+anything reaches the registry, takes the bounds and regimes from the template
+rather than the caller, refuses a stage in the body, and audits the creation as
+`audit.admin.strategy_created`. The seed takes its bounds from the same
+templates. Once a strategy leaves `proposed`, the registry refuses a change to
+its parameters, bounds, symbols or intervals (409): the gates judged backtests
+of that definition, so a change is a new strategy. Name, description,
+allocation and pausing stay editable.
+
 Strategy families the engine can run: `momentum`, `mean_reversion`,
 `breakout`, `trend_following` (per-bar evaluators in
 `libs/platform-strategies`), plus `pairs_trading` and time-series momentum
@@ -282,8 +294,9 @@ share the `SECURITY_JWT_*` settings.
 The api-gateway has no user login. It signs every downstream call with a
 short-lived token it mints for itself (subject `api-gateway`, role `gateway`),
 and that role holds only what the dashboard can ask the gateway to proxy:
-reads, the kill switch, risk overrides, backfills and backtests, and retiring a
-strategy in the registry. It cannot promote or approve a strategy. Operator
+reads, the kill switch, risk overrides, backfills and backtests, creating a
+strategy at `proposed` and retiring one in the registry. It cannot promote or
+approve a strategy. Operator
 names reach the audit trail through the gateway's `audit.admin.*` events.
 Because the gateway does not authenticate its callers, anyone who can reach
 it can use those permissions: it binds to `127.0.0.1`; put it behind your own

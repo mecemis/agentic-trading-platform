@@ -14,6 +14,8 @@ import { useBacktestJobs } from '@/hooks/useOps';
 import { combinedPnl, familyOptions, filterStrategies, stageCounts, strategyRows } from '@/lib/strategies';
 import type { StrategyFilters, StrategyRow } from '@/lib/strategies';
 import { fmtDate, fmtUsd } from '@/lib/format';
+import { NewStrategyForm } from '@/components/strategies/NewStrategyForm';
+import type { CreatedStrategy } from '@/components/strategies/NewStrategyForm';
 
 // The platform is paper-only; PnL contributions come from the paper book.
 const ENVIRONMENT = 'paper';
@@ -83,6 +85,12 @@ function buildBacktestColumns(t: Tr): ReadonlyArray<Column<BacktestJob>> {
   ];
 }
 
+/** The backtest page, with the new strategy, its market and interval picked. */
+function backtestHref(created: CreatedStrategy): string {
+  const query = new URLSearchParams({ strategy: created.strategyId, symbol: created.symbol, interval: created.interval });
+  return `/markets/backtest?${query.toString()}`;
+}
+
 function TabButton(props: { readonly active: boolean; readonly onClick: () => void; readonly children: ReactNode }) {
   return (
     <button className={`tabs__tab ${props.active ? 'tabs__tab--active' : ''}`} onClick={props.onClick}>
@@ -95,6 +103,8 @@ export function StrategiesPage() {
   const { t } = useTranslation(['strategy', 'common']);
   const [filters, setFilters] = useState<StrategyFilters>(NO_FILTERS);
   const [tab, setTab] = useState<'registry' | 'backtests'>('registry');
+  const [formOpen, setFormOpen] = useState(false);
+  const [created, setCreated] = useState<CreatedStrategy | null>(null);
 
   const query = useDashboardStrategies(ENVIRONMENT);
   const backtests = useBacktestJobs();
@@ -118,7 +128,39 @@ export function StrategiesPage() {
 
   return (
     <div className="page-grid">
-      <SectionHeader title={t('registry.title')} subtitle={t('registry.subtitle')} />
+      <SectionHeader
+        title={t('registry.title')}
+        subtitle={t('registry.subtitle')}
+        actions={
+          <button
+            type="button"
+            className="backtest-run"
+            onClick={() => {
+              setFormOpen((open) => !open);
+              setCreated(null);
+            }}
+          >
+            {formOpen ? t('registry.closeForm') : t('registry.newStrategy')}
+          </button>
+        }
+      />
+
+      {formOpen && (
+        <NewStrategyForm
+          onCreated={(next) => {
+            setCreated(next);
+            setFormOpen(false);
+          }}
+        />
+      )}
+      {created && (
+        <div className="card new-strategy__created" role="status">
+          <span>{t('registry.created', { id: created.strategyId })}</span>
+          <a className="backtest-run" href={backtestHref(created)}>
+            {t('registry.backtestIt')}
+          </a>
+        </div>
+      )}
 
       {query.isError && (
         <p className="text-xs" style={{ color: 'var(--color-red)' }} role="alert">

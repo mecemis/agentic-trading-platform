@@ -23,6 +23,7 @@ from strategy_registry_svc.service import (
     BucketCapExceededError,
     InvalidStageTransitionError,
     StrategyAlreadyExistsError,
+    StrategyDefinitionFrozenError,
     StrategyNotFoundError,
     StrategyRegistryService,
 )
@@ -195,6 +196,8 @@ def build_write_router(*, jwt_settings: JWTSettings, auth_required: bool = True)
                 strategy = await svc.update_strategy(strategy_id, body)
             except StrategyNotFoundError as exc:
                 raise HTTPException(status_code=404, detail=str(exc)) from exc
+            except StrategyDefinitionFrozenError as exc:
+                raise HTTPException(status_code=409, detail=str(exc)) from exc
             except BucketCapExceededError as exc:
                 raise HTTPException(status_code=422, detail=str(exc)) from exc
             return StrategyResponse.model_validate(strategy)

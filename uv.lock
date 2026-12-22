@@ -180,6 +180,7 @@ dependencies = [
     { name = "platform-models" },
     { name = "platform-observability" },
     { name = "platform-security" },
+    { name = "platform-strategies" },
     { name = "python-jose", extra = ["cryptography"] },
     { name = "redis" },
     { name = "uvicorn", extra = ["standard"] },
@@ -195,6 +196,7 @@ requires-dist = [
     { name = "platform-models", editable = "libs/platform-models" },
     { name = "platform-observability", editable = "libs/platform-observability" },
     { name = "platform-security", editable = "libs/platform-security" },
+    { name = "platform-strategies", editable = "libs/platform-strategies" },
     { name = "python-jose", extras = ["cryptography"], specifier = ">=3.3" },
     { name = "redis", specifier = ">=5.0" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.30" },
@@ -3747,6 +3749,7 @@ dependencies = [
     { name = "platform-models" },
     { name = "platform-observability" },
     { name = "platform-risk" },
+    { name = "platform-strategies" },
     { name = "sqlalchemy", extra = ["asyncio"] },
     { name = "uvicorn", extra = ["standard"] },
 ]
@@ -3762,6 +3765,7 @@ requires-dist = [
     { name = "platform-models", editable = "libs/platform-models" },
     { name = "platform-observability", editable = "libs/platform-observability" },
     { name = "platform-risk", editable = "libs/platform-risk" },
+    { name = "platform-strategies", editable = "libs/platform-strategies" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.30" },
 ]

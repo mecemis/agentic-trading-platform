@@ -31,7 +31,11 @@
     "colStatus": "Status",
     "colProgress": "Progress",
     "colRequestedBy": "Requested by",
-    "backtestsHint": "Recent backtest runs. Each run's metrics and curves are in the Backtest Lab."
+    "backtestsHint": "Recent backtest runs. Each run's metrics and curves are in the Backtest Lab.",
+    "newStrategy": "New strategy",
+    "closeForm": "Close",
+    "created": "Created {{id}} at proposed.",
+    "backtestIt": "Backtest it"
   },
   "evaluation": {
     "title": "Evaluation",
@@ -143,5 +147,24 @@
     "backfilling": "Backfilling… {{pct}}% ({{inserted}} inserted)",
     "backfillComplete": "✓ backfill complete — coverage re-checked",
     "backfillTerminal": "backfill {{status}}: {{error}}"
+  },
+  "create": {
+    "title": "New strategy",
+    "loading": "Loading strategy families…",
+    "noTemplates": "No strategy families are available.",
+    "intro": "Pick a family, set its parameters within the bounds and a market. The strategy starts at the proposed stage; it trades only after backtests pass the promotion gates and it is approved.",
+    "family": "Family",
+    "strategyId": "Strategy ID",
+    "name": "Name",
+    "symbol": "Symbol",
+    "interval": "Interval",
+    "allocation": "Max allocation %",
+    "submit": "Create strategy",
+    "creating": "Creating…",
+    "stageNote": "Created at: proposed",
+    "errNumber": "{{name}} must be a number",
+    "errInteger": "{{name}} must be a whole number",
+    "errRange": "{{name}} must be between {{min}} and {{max}}",
+    "errAllocation": "Max allocation must be above 0 and at most {{max}}%"
   }
 }

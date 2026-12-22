@@ -1,0 +1,142 @@
+"""API gateway: a user creates a strategy from a family template, audited.
+
+The gateway checks the parameters against the template before anything
+reaches the registry, fills in the bounds and regimes from the template, and
+creates the strategy at ``proposed`` only: no stage is set from here.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Coroutine
+from typing import Any
+
+import httpx
+import pytest
+from api_gateway.routes import strategies
+from api_gateway.service_urls import ServiceURLs
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from platform_strategies.families import FAMILY_TEMPLATES, parameter_bounds
+
+pytestmark = pytest.mark.unit
+
+
+class _RecordingBus:
+    def __init__(self) -> None:
+        self.events: list[tuple[str, Any]] = []
+
+    def publish_event(self, subject: str, envelope: Any) -> Coroutine[Any, Any, None]:
+        self.events.append((subject, envelope))
+
+        async def _done() -> None:
+            return None
+
+        return _done()
+
+
+@pytest.fixture()
+def bus(monkeypatch: pytest.MonkeyPatch) -> _RecordingBus:
+    recording = _RecordingBus()
+    monkeypatch.setattr(strategies, "get_nats", lambda: recording)
+    return recording
+
+
+def _wire(status: int = 201, body: dict[str, Any] | None = None) -> list[httpx.Request]:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        sent = json.loads(request.content) if request.content else {}
+        return httpx.Response(status, json=body if body is not None else {**sent, "current_stage": "proposed"})
+
+    strategies.init_strategy_routes(
+        ServiceURLs(), httpx.AsyncClient(transport=httpx.MockTransport(handler)), operator_name="op"
+    )
+    return seen
+
+
+def _client() -> TestClient:
+    app = FastAPI()
+    app.include_router(strategies.router)
+    return TestClient(app)
+
+
+def _body(**overrides: Any) -> dict[str, Any]:
+    body: dict[str, Any] = {
+        "strategy_id": "my-momentum-v1",
+        "name": "My momentum",
+        "family": "momentum",
+        "parameters": FAMILY_TEMPLATES["momentum"].defaults(),
+        "symbol": "ETH-USDT",
+        "interval": "4h",
+    }
+    return {**body, **overrides}
+
+
+def test_templates_are_listed_for_the_form() -> None:
+    _wire()
+    response = _client().get("/api/v1/strategies/templates")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert {t["family"] for t in body["templates"]} == set(FAMILY_TEMPLATES)
+    assert "1h" in body["intervals"]
+
+
+def test_creating_fills_the_template_and_audits(bus: _RecordingBus) -> None:
+    seen = _wire()
+    response = _client().post("/api/v1/strategies", json=_body())
+
+    assert response.status_code == 201
+    [request] = seen
+    assert (request.method, request.url.path) == ("POST", "/api/v1/strategies/")
+    sent = json.loads(request.content)
+    assert sent["parameter_bounds"] == parameter_bounds("momentum")
+    assert sent["regime_compatibility"] == list(FAMILY_TEMPLATES["momentum"].regimes)
+    assert sent["symbols"] == ["ETH-USDT"]
+    assert sent["intervals"] == ["4h"]
+    assert sent["created_by"] == "op"
+    assert "current_stage" not in sent
+    [(subject, envelope)] = bus.events
+    assert subject == "audit.admin.strategy_created"
+    assert dict(envelope.metadata) == {"actor": "op", "target": "my-momentum-v1"}
+
+
+def test_out_of_bounds_parameters_never_reach_the_registry(bus: _RecordingBus) -> None:
+    seen = _wire()
+    params = {**FAMILY_TEMPLATES["momentum"].defaults(), "rsi_upper": 99}
+    response = _client().post("/api/v1/strategies", json=_body(parameters=params))
+
+    assert response.status_code == 422
+    assert seen == []
+    assert any(e.startswith("rsi_upper:") for e in response.json()["detail"]["errors"])
+    assert bus.events == []
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"family": "pairs_trading"},
+        {"strategy_id": "Bad Id"},
+        {"symbol": "eth/usdt"},
+        {"interval": "2h"},
+        {"max_allocation_pct": 80},
+        {"current_stage": "approved"},
+    ],
+)
+def test_malformed_requests_are_refused_before_forwarding(bus: _RecordingBus, overrides: dict[str, Any]) -> None:
+    seen = _wire()
+    response = _client().post("/api/v1/strategies", json=_body(**overrides))
+
+    assert response.status_code == 422
+    assert seen == []
+
+
+def test_a_duplicate_id_surfaces_as_conflict(bus: _RecordingBus) -> None:
+    _wire(status=409, body={"detail": "Strategy 'my-momentum-v1' already exists"})
+    response = _client().post("/api/v1/strategies", json=_body())
+
+    assert response.status_code == 409
+    assert "already exists" in response.json()["detail"]
+    assert bus.events == []

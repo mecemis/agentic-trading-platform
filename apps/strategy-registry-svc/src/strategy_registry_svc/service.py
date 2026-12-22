@@ -70,6 +70,26 @@ class StrategyAlreadyExistsError(Exception):
         self.strategy_id = strategy_id
 
 
+#: What a strategy trades; fixed once it leaves ``proposed`` (a change is a new version).
+DEFINITION_FIELDS: frozenset[str] = frozenset({"parameters", "parameter_bounds", "symbols", "intervals"})
+
+
+class StrategyDefinitionFrozenError(Exception):
+    """Raised when an update would change what a strategy past ``proposed`` trades.
+
+    The promotion gates judged backtests of the definition as it was; changing
+    it afterwards would trade something no gate saw.
+    """
+
+    def __init__(self, strategy_id: str, stage: str, fields: list[str]) -> None:
+        super().__init__(
+            f"Strategy '{strategy_id}' is at stage '{stage}'; {', '.join(fields)} can only change "
+            "while proposed. Create a new version instead."
+        )
+        self.strategy_id = strategy_id
+        self.fields = fields
+
+
 class BucketCapExceededError(Exception):
     """Raised when an allocation change would push a bucket over its cap.
 
@@ -308,6 +328,7 @@ class StrategyRegistryService:
 
         Raises:
             StrategyNotFoundError: If the strategy does not exist.
+            StrategyDefinitionFrozenError: If it would change what a strategy past proposed trades.
             BucketCapExceededError: If the change would exceed a bucket cap.
         """
         await self._tag_audit_session()
@@ -315,6 +336,10 @@ class StrategyRegistryService:
         clock = get_clock()
 
         update_fields = data.model_dump(exclude_none=True)
+
+        frozen = sorted(DEFINITION_FIELDS & update_fields.keys())
+        if frozen and str(strategy.current_stage) != PromotionStage.PROPOSED.value:
+            raise StrategyDefinitionFrozenError(strategy_id, str(strategy.current_stage), frozen)
 
         # Bucket-cap check when allocation or is_active changes.
         #

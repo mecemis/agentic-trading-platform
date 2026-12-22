@@ -72,7 +72,7 @@
 <path class="edge sync" d="M455 212 L1130 212"/>
 <path class="edge sync" d="M725 174 L725 212"/>
 <text class="edge-label" x="455" y="205" text-anchor="middle">kill switch · risk overrides</text>
-<text class="edge-label" x="767" y="205" text-anchor="start">retire</text>
+<text class="edge-label" x="767" y="205" text-anchor="start">create · retire</text>
 <text class="edge-label" x="1130" y="205" text-anchor="middle">Advisor page</text>
 <rect class="zone z-paper" x="30" y="230" width="450" height="482" rx="12"/>
 <text class="zone-title" x="46" y="254">1 · Paper trading: every intent passes the risk gate</text>
@@ -119,7 +119,8 @@
 <path class="edge sync" d="M455 212 L455 479 L412 479" marker-end="url(#a-sync)"/>
 <g class="box "><rect x="520" y="270" width="280" height="58" rx="8"/>
 <text class="title" x="660.0" y="292">strategy-registry-svc<tspan class="port"> :8012</tspan></text>
-<text class="sub" x="660.0" y="309">definitions · stages</text>
+<text class="sub" x="660.0" y="309">definitions from family templates</text>
+<text class="sub" x="660.0" y="323">fixed once past proposed</text>
 </g>
 <g class="box "><rect x="520" y="360" width="280" height="58" rx="8"/>
 <text class="title" x="660.0" y="382">backtest-engine-svc<tspan class="port"> :8013</tspan></text>

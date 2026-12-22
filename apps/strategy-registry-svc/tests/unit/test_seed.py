@@ -50,3 +50,13 @@ def test_seed_parameters_are_read_by_the_evaluator(seeds: list[dict]) -> None:
         source = inspect.getsource(EVALUATOR_REGISTRY[s["family"]])
         for key in s["parameters"]:
             assert f'"{key}"' in source, f"{s['strategy_id']}: evaluator ignores {key}"
+
+
+def test_seed_bounds_come_from_the_family_templates(seeds: list[dict]) -> None:
+    """The dashboard form and the seed offer the same knobs and bounds."""
+    from platform_strategies.families import FAMILY_TEMPLATES, parameter_bounds
+
+    for s in seeds:
+        assert s["family"] in FAMILY_TEMPLATES, s["strategy_id"]
+        assert s["parameter_bounds"] == parameter_bounds(s["family"]), s["strategy_id"]
+        assert s["regime_compatibility"] == list(FAMILY_TEMPLATES[s["family"]].regimes)

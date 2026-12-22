@@ -16,6 +16,23 @@ const INTERVALS = ['1m', '5m', '15m', '1h', '4h', '1d'];
 const STATUS_ORDER = ['LIVE', 'VALIDATED', 'PAPER', 'SHADOW', 'EXPERIMENTAL', 'RETIRED', 'KILLED', 'PAUSED'];
 const DEAD_LABELS = new Set(['RETIRED', 'KILLED', 'FAILED VALIDATION']);
 
+/** What a link from a newly created strategy pre-selects (?strategy=&symbol=&interval=). */
+interface LinkedSelection {
+  readonly strategy: string | null;
+  readonly symbol: string | null;
+  readonly interval: string | null;
+}
+
+function linkedSelection(): LinkedSelection {
+  const params = new URLSearchParams(window.location.search);
+  const interval = params.get('interval');
+  return {
+    strategy: params.get('strategy'),
+    symbol: params.get('symbol'),
+    interval: interval !== null && INTERVALS.includes(interval) ? interval : null,
+  };
+}
+
 function isoOrUndef(d: string): string | undefined {
   return d ? new Date(d).toISOString() : undefined;
 }
@@ -26,9 +43,12 @@ export function BacktestPage() {
   const jobs = useBacktestJobs();
   const createBacktest = useCreateBacktest();
 
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-  const [symbol, setSymbol] = useState('BTC-USDT');
-  const [interval, setInterval] = useState('1h');
+  const [linked] = useState(linkedSelection);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(
+    () => new Set(linked.strategy ? [linked.strategy] : []),
+  );
+  const [symbol, setSymbol] = useState(linked.symbol ?? 'BTC-USDT');
+  const [interval, setInterval] = useState(linked.interval ?? '1h');
   const [start, setStart] = useState('2025-01-01');
   const [end, setEnd] = useState('2026-01-01');
   const [slippageBps, setSlippageBps] = useState(5);

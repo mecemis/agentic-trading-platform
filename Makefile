@@ -106,7 +106,7 @@ eval: eval-gate
 	uv run rag-ablation
 
 seed:
-	uv run python -m strategy_registry_svc.seed
+	PYTHONPATH=apps/strategy-registry-svc/src uv run python -m strategy_registry_svc.seed
 
 setup-nats:
 	uv run python scripts/setup_nats.py

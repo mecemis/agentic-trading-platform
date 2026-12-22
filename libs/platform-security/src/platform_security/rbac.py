@@ -110,11 +110,13 @@ _ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
         }
     ),
     # Reads behind the dashboard plus the operator controls it proxies (kill
-    # switch, risk overrides, paper reset, backfill/backtest jobs, retiring a
-    # strategy in strategy-registry-svc). Nothing that changes users or config,
-    # or proposes, promotes or approves a strategy: the gateway authenticates
-    # no caller, and approval belongs to an operator token against
-    # promotion-svc, which enforces the stage order and the gates.
+    # switch, risk overrides, paper reset, backfill/backtest jobs, creating a
+    # strategy at proposed from a family template, retiring one). Nothing that
+    # changes users or config, or promotes or approves a strategy: the gateway
+    # authenticates no caller, and approval belongs to an operator token
+    # against promotion-svc, which enforces the stage order and the gates.
+    # PROPOSE also allows a registry update, but the registry fixes what a
+    # strategy trades once it leaves proposed.
     Role.GATEWAY: frozenset(
         {
             Permission.READ_DASHBOARD,
@@ -126,6 +128,7 @@ _ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.RUN_BACKFILL,
             Permission.RUN_BACKTEST,
             Permission.RETIRE_STRATEGY,
+            Permission.PROPOSE_STRATEGY,
         }
     ),
 }

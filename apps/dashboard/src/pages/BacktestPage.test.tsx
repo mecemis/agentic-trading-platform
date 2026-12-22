@@ -180,6 +180,26 @@ describe('BacktestPage', () => {
     expect(mockCreate.mock.calls[0][0]).toMatchObject({ strategy_ids: ['example-tsmom-v1'], symbol: 'BTC-USDT', interval: '1h' });
   });
 
+  test('a link from a new strategy picks it with its market and interval', async () => {
+    window.history.pushState({}, '', '/markets/backtest?strategy=example-tsmom-v1&symbol=ETH-USDT&interval=4h');
+    try {
+      mockCreate.mockResolvedValue({ jobs: [] });
+      render(<BacktestPage />, { wrapper });
+      await waitFor(() => expect(screen.getByText('example-tsmom-v1')).toBeInTheDocument());
+      const row = screen.getByText('example-tsmom-v1').closest('label') as HTMLElement;
+      expect(within(row).getByRole('checkbox')).toBeChecked();
+      fireEvent.click(screen.getByRole('button', { name: /run backtest/i }));
+      await waitFor(() => expect(mockCreate).toHaveBeenCalled());
+      expect(mockCreate.mock.calls[0][0]).toMatchObject({
+        strategy_ids: ['example-tsmom-v1'],
+        symbol: 'ETH-USDT',
+        interval: '4h',
+      });
+    } finally {
+      window.history.pushState({}, '', '/');
+    }
+  });
+
   test('View renders a result whose metrics arrive as strings (legacy payloads)', async () => {
     mockList.mockResolvedValue({ jobs: [completedJob] });
     mockResult.mockResolvedValue(stringMetricsResult as never);

@@ -31,7 +31,11 @@
     "colStatus": "Durum",
     "colProgress": "İlerleme",
     "colRequestedBy": "İsteyen",
-    "backtestsHint": "Son backtest çalıştırmaları. Her çalıştırmanın metrikleri ve eğrileri Backtest Lab'da."
+    "backtestsHint": "Son backtest çalıştırmaları. Her çalıştırmanın metrikleri ve eğrileri Backtest Lab'da.",
+    "newStrategy": "Yeni strateji",
+    "closeForm": "Kapat",
+    "created": "{{id}} proposed aşamasında oluşturuldu.",
+    "backtestIt": "Backtest'ini çalıştır"
   },
   "evaluation": {
     "title": "Değerlendirme",
@@ -143,5 +147,24 @@
     "backfilling": "Backfill sürüyor… %{{pct}} ({{inserted}} eklendi)",
     "backfillComplete": "✓ backfill tamamlandı — kapsam yeniden kontrol edildi",
     "backfillTerminal": "backfill {{status}}: {{error}}"
+  },
+  "create": {
+    "title": "Yeni strateji",
+    "loading": "Strateji aileleri yükleniyor…",
+    "noTemplates": "Kullanılabilir strateji ailesi yok.",
+    "intro": "Bir aile seçin, parametrelerini sınırlar içinde ve bir piyasa belirleyin. Strateji proposed aşamasında başlar; backtest'leri terfi kapılarını geçip onaylandıktan sonra işlem yapar.",
+    "family": "Aile",
+    "strategyId": "Strateji ID",
+    "name": "Ad",
+    "symbol": "Sembol",
+    "interval": "Aralık",
+    "allocation": "Azami pay %",
+    "submit": "Strateji oluştur",
+    "creating": "Oluşturuluyor…",
+    "stageNote": "Oluşturulacağı aşama: proposed",
+    "errNumber": "{{name}} bir sayı olmalı",
+    "errInteger": "{{name}} tam sayı olmalı",
+    "errRange": "{{name}} {{min}} ile {{max}} arasında olmalı",
+    "errAllocation": "Azami pay 0'dan büyük ve en fazla %{{max}} olmalı"
   }
 }

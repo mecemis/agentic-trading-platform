@@ -54,6 +54,30 @@ token from `uv run advisor mint-token` in `.env` as `ADVISOR_SERVICE_TOKEN`.
 `PORT_OFFSET=10000 make run-all` shifts every port, so a second stack can run
 beside the first.
 
+## Add your own strategy
+
+1. **Create it.** On **Strategies**, press **New strategy**: pick a family
+   (momentum, trend following, mean reversion, breakout, time-series
+   momentum), a symbol such as `ETH-USDT`, an interval, and the parameters
+   within their bounds. It is created at `proposed`; the gateway checks every
+   value again.
+2. **Backtest it.** **Backtest it** opens the backtest page with the strategy,
+   symbol and interval picked. The stack stores candles from the moment it
+   starts, so pick a window inside that history, or load older history first:
+   set `MARKET_DATA_BACKFILL_ENABLED=true` in `.env`, restart
+   `market-data-svc`, and backfill from the same page (public Binance data).
+3. **Compare.** The results and the evaluation page show the metrics the
+   promotion gates use.
+
+While a strategy is `proposed` its parameters can change; after that the
+registry keeps them fixed, so what passed the gates is what trades. To try
+other values, create a new strategy (`my-momentum-v2`).
+
+A family with different logic needs code: an evaluator class in
+`libs/platform-strategies` (`evaluators.py`, registered in
+`EVALUATOR_REGISTRY`) and a template with its parameters in `families.py`;
+the form offers it from then on.
+
 ## AI sources
 
 The AI analyses (news, chart, narrative and squeeze reads) run on whichever
@@ -85,8 +109,44 @@ need no key. The card shows whether each key is set, never the key itself.
 |---|---|
 | Anthropic API | `ANTHROPIC_API_KEY` |
 | One OpenAI-compatible API | `OPENAI_API_KEY`, `LLM_RESEARCH_OPENAI_BASE_URL`, `LLM_RESEARCH_OPENAI_MODELS` |
-| Claude Code CLI, on your own login | `LLM_RESEARCH_CLAUDE_CLI_ENABLED=true` |
-| OpenAI Codex CLI, on your own login | `codex login`, then `LLM_RESEARCH_CODEX_CLI_ENABLED=true` |
+| Claude Code CLI, on your own login | `LLM_RESEARCH_CLAUDE_CLI_ENABLED=true` (below) |
+| OpenAI Codex CLI, on your own login | `LLM_RESEARCH_CODEX_CLI_ENABLED=true` (below) |
+
+**Using a CLI (Claude Code or Codex).** These run the CLI on the login of
+the user who runs the services, so they need no API key. Usage counts against
+that account's plan.
+
+1. Install the CLI and log in once, as the user that runs the services:
+   `claude` (then `/login`) or `codex login`. Check with `claude -p "hi"` or
+   `codex exec "hi"`.
+2. Turn it on in `.env`:
+
+   ```bash
+   # Claude Code CLI
+   LLM_RESEARCH_CLAUDE_CLI_ENABLED=true
+   # LLM_RESEARCH_CLAUDE_CLI_PATH=claude              # full path if not on PATH
+   # LLM_RESEARCH_CLAUDE_CLI_MODELS=sonnet,opus,haiku # what the picker offers
+   # LLM_RESEARCH_CLAUDE_CLI_TIMEOUT_S=300
+
+   # OpenAI Codex CLI
+   LLM_RESEARCH_CODEX_CLI_ENABLED=true
+   # LLM_RESEARCH_CODEX_CLI_PATH=codex
+   # LLM_RESEARCH_CODEX_CLI_MODELS=default            # "default" lets the CLI pick
+   # LLM_RESEARCH_CODEX_CLI_TIMEOUT_S=600
+   # LLM_RESEARCH_CODEX_REASONING_EFFORT=low          # minimal|low|medium|high|xhigh
+   ```
+
+3. Restart `llm-research-svc`: `make stop-all && make run-all`, or, under the
+   supervisor (`scripts/run_services.sh --foreground`),
+   `kill "$(cat .run/pids/llm-research-svc.pid)"`; it comes back by itself.
+4. Pick **claude** or **codex** in **Settings → AI Analysis**, with a model,
+   and apply.
+
+If the source does not appear, the service did not find the executable: at
+startup it offers a CLI only when the switch is on and the path resolves
+(`which claude`). Set `..._CLI_PATH` to the full path; services started by
+launchd or systemd often have a shorter `PATH` than your shell. A CLI call
+starts an agent process, so an analysis takes tens of seconds to minutes.
 
 **Why only APIs from the dashboard.** Dashboard requests pass through the
 gateway, which authenticates no caller and is reachable only on localhost.
@@ -102,13 +162,20 @@ Two consequences follow:
 Anyone who can reach the gateway can still point a source at another URL. Keep
 the gateway on localhost.
 
-**A different CLI or a non-OpenAI API** needs code:
+**A CLI that serves an HTTP API** (`vllm serve`, llama.cpp's `llama-server`,
+LM Studio's server) is added from the dashboard like any OpenAI-compatible
+API: start it, then add its address (`http://localhost:8000/v1`) in **AI
+Sources**.
+
+**Any other CLI or a non-OpenAI API** needs code:
 
 1. Write a LangChain chat model in `libs/platform-llm`; `codex_cli.py` is the
    template.
 2. Add a profile and a factory in `providers.py`, and add the name to
    `BACKENDS`.
-3. Add its switch and model list to `LLMSettings`.
+3. Add its switch, path and model list to `LLMSettings` and to
+   `llm_research_svc.config`.
+4. Turn it on in `.env` as above.
 
 The advisor uses the built-in backends (`ADVISOR_BACKEND`), not dashboard-added
 sources.

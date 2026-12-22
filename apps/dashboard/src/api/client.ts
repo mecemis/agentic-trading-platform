@@ -56,6 +56,53 @@ export interface LlmSourceInput {
   readonly structured_output: LlmSourceOutputMode;
 }
 
+/** One knob of a strategy family, with the bounds the gateway enforces. */
+export interface StrategyParameterSpec {
+  readonly name: string;
+  readonly min: number;
+  readonly max: number;
+  readonly step: number;
+  readonly default: number;
+  readonly integer: boolean;
+  readonly description: string;
+}
+
+/** A strategy family a user may create from the dashboard. */
+export interface StrategyTemplate {
+  readonly family: string;
+  readonly label: string;
+  readonly description: string;
+  readonly parameters: readonly StrategyParameterSpec[];
+  readonly regimes: readonly string[];
+  readonly default_interval: string;
+}
+
+export interface StrategyTemplatesResponse {
+  readonly templates: readonly StrategyTemplate[];
+  readonly intervals: readonly string[];
+  readonly max_allocation_pct: number;
+}
+
+/** A new strategy; it is created at the proposed stage. */
+export interface NewStrategyInput {
+  readonly strategy_id: string;
+  readonly name: string;
+  readonly family: string;
+  readonly parameters: Readonly<Record<string, number>>;
+  readonly symbol: string;
+  readonly interval: string;
+  readonly max_allocation_pct: number;
+}
+
+/** A FastAPI ``detail``: a string, or ``{errors: [...]}`` from a checked request. */
+function detailText(detail: unknown): string {
+  if (detail && typeof detail === "object" && "errors" in detail) {
+    const errors = (detail as { errors: unknown }).errors;
+    if (Array.isArray(errors)) return errors.map(String).join("; ");
+  }
+  return typeof detail === "string" ? detail : JSON.stringify(detail);
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE_URL}${path}`, {
     headers: {
@@ -69,7 +116,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     try {
       const body: unknown = await res.json();
       if (body && typeof body === "object" && "detail" in body) {
-        detail = String((body as { detail: unknown }).detail);
+        detail = detailText((body as { detail: unknown }).detail);
       }
     } catch {
       // non-JSON error body — keep the status line
@@ -98,6 +145,11 @@ export const api = {
     }),
   deleteLlmSource: (name: string) =>
     request<LlmSourcesResponse>(`/admin/research/sources/${encodeURIComponent(name)}`, { method: "DELETE" }),
+
+  // Strategies page — create a strategy from a family template (lands at proposed)
+  getStrategyTemplates: () => request<StrategyTemplatesResponse>("/strategies/templates"),
+  createStrategy: (body: NewStrategyInput) =>
+    request<{ readonly strategy_id: string }>("/strategies", { method: "POST", body: JSON.stringify(body) }),
 
   // Overview page — aggregated in the gateway; polled, not streamed
   getSystemHealth: () => request<SystemHealth>("/system/health"),
