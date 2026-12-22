@@ -18,13 +18,35 @@ vi.mock('@/api/ops', () => ({
   },
 }));
 
+vi.mock('@/api/market', () => ({
+  marketApi: { getMeta: vi.fn() },
+}));
+
 import { opsApi } from '@/api/ops';
+import { marketApi } from '@/api/market';
 
 const mockCatalog = opsApi.catalog as ReturnType<typeof vi.fn>;
 const mockList = opsApi.listBacktests as ReturnType<typeof vi.fn>;
 const mockCreate = opsApi.createBacktest as ReturnType<typeof vi.fn>;
 const mockResult = opsApi.getBacktestResult as ReturnType<typeof vi.fn>;
 const mockCoverage = opsApi.coverage as ReturnType<typeof vi.fn>;
+const mockMeta = marketApi.getMeta as ReturnType<typeof vi.fn>;
+
+const storedMeta = {
+  generated_at: '2026-12-22T00:00:00+00:00',
+  cached: false,
+  supported_intervals: [],
+  series: [
+    {
+      exchange: 'binance',
+      symbol: 'BTC-USDT',
+      interval: '1m',
+      first_open_time: '2026-11-23T19:34:00+00:00',
+      last_open_time: '2026-12-22T09:12:00+00:00',
+      candle_count: 39610,
+    },
+  ],
+};
 const mockCreateBackfill = opsApi.createBackfill as ReturnType<typeof vi.fn>;
 const mockGetBackfill = opsApi.getBackfill as ReturnType<typeof vi.fn>;
 
@@ -135,6 +157,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockList.mockResolvedValue({ jobs: [] });
   mockCoverage.mockResolvedValue(coveragePlan());
+  mockMeta.mockResolvedValue(storedMeta);
   mockCatalog.mockResolvedValue({
     strategies: [
       strat({}),
@@ -276,6 +299,39 @@ describe('BacktestPage', () => {
       );
     });
     expect(await screen.findByTestId('backfill-progress')).toHaveTextContent('Backfilling… 40%');
+  });
+
+  test('the default window is the last 30 days', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-22T10:00:00Z'));
+    try {
+      render(<BacktestPage />, { wrapper });
+      expect(screen.getByLabelText('Start')).toHaveValue('2026-11-22');
+      expect(screen.getByLabelText('End')).toHaveValue('2026-12-22');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('gaps with backfill off say how to turn it on and offer the stored window', async () => {
+    mockCoverage.mockResolvedValue(
+      coveragePlan({
+        expected_candles: 43200,
+        gaps: [['2025-01-01T00:00:00+00:00', '2025-02-01T00:00:00+00:00']],
+        actionable: false,
+        backfill_enabled: false,
+      }),
+    );
+
+    render(<BacktestPage />, { wrapper });
+
+    expect(await screen.findByTestId('backfill-off')).toHaveTextContent('MARKET_DATA_BACKFILL_ENABLED');
+    expect(screen.queryByTestId('backfill-button')).not.toBeInTheDocument();
+    const stored = await screen.findByTestId('stored-window');
+    expect(stored).toHaveTextContent('2026-11-23 → 2026-12-22');
+    fireEvent.click(within(stored).getByRole('button', { name: 'Use this window' }));
+    expect(screen.getByLabelText('Start')).toHaveValue('2026-11-23');
+    expect(screen.getByLabelText('End')).toHaveValue('2026-12-22');
   });
 
   test('invalid overrides JSON blocks the run', async () => {

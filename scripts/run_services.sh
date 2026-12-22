@@ -10,7 +10,8 @@
 # --foreground is for a process supervisor such as launchd or systemd. To
 # restart one supervised service (e.g. after a code change), kill its pid
 # (.run/pids/<name>.pid); it comes back within SUPERVISE_INTERVAL_S. A service
-# that keeps exiting is retried at most once per RESTART_BACKOFF_S.
+# that keeps exiting is retried at most once per RESTART_BACKOFF_S. A port held
+# by a process this script did not start is reported, not fought over.
 # Written for bash 3.2 (macOS /bin/bash): no associative arrays, no wait -n.
 #
 # PORT_OFFSET (default 0) shifts every service port, e.g. PORT_OFFSET=10000
@@ -65,10 +66,6 @@ stop_all() {
   done
 }
 
-if [[ "${1:-}" == "--stop" ]]; then
-  stop_all
-  exit 0
-fi
 
 # Inter-service URLs, shifted with the services.
 export SERVICE_URL_RISK_ENGINE="http://localhost:$(port 8006)"
@@ -108,8 +105,18 @@ is_running() {
   [[ -f "$pidfile" ]] && kill -0 "$(cat "$pidfile")" 2>/dev/null
 }
 
+# The pid listening on 127.0.0.1:<port>, or nothing. A listener this script did
+# not start (left over from an earlier run) would make every restart fail with
+# "address already in use" while it keeps serving old code.
+port_holder() {
+  lsof -nP -t -iTCP:"$1" -sTCP:LISTEN 2>/dev/null | head -n 1 || true
+}
+
+# How often a held port is reported, so the log says it without filling up.
+HELD_PORT_REPORT_S="${HELD_PORT_REPORT_S:-3600}"
+
 supervise() {
-  local restart_dir="$RUN_DIR/restarts" entry name now last
+  local restart_dir="$RUN_DIR/restarts" entry name now last base holder
   mkdir -p "$restart_dir"
   # Wait for the services to finish their graceful shutdown before exiting:
   # a supervisor kills whatever is left of the job once this shell is gone.
@@ -119,6 +126,17 @@ supervise() {
       name="${entry%%|*}"
       is_running "$name" && continue
       now="$(date +%s)"
+      base="$(echo "$entry" | cut -d'|' -f3)"
+      holder="$(port_holder "$(port "$base")")"
+      if [[ -n "$holder" ]]; then
+        last="$(cat "$restart_dir/$name.held" 2>/dev/null || echo 0)"
+        if (( now - last >= HELD_PORT_REPORT_S )); then
+          echo "$(date -u +%FT%TZ) $name is not running but :$(port "$base") is held by pid $holder," \
+            "which this supervisor did not start; it may serve old code. Kill it to let $name restart."
+          echo "$now" >"$restart_dir/$name.held"
+        fi
+        continue
+      fi
       last="$(cat "$restart_dir/$name" 2>/dev/null || echo 0)"
       if (( now - last >= RESTART_BACKOFF_S )); then
         echo "$(date -u +%FT%TZ) $name is not running; restarting"
@@ -132,15 +150,26 @@ supervise() {
   done
 }
 
-cd "$ROOT"
-if [[ "${1:-}" == "--foreground" ]]; then
-  stop_all
+main() {
+  if [[ "${1:-}" == "--stop" ]]; then
+    stop_all
+    exit 0
+  fi
+  cd "$ROOT"
+  if [[ "${1:-}" == "--foreground" ]]; then
+    stop_all
+    for entry in "${SERVICES[@]}"; do
+      start_one "$entry"
+    done
+    supervise
+  fi
+
   for entry in "${SERVICES[@]}"; do
     start_one "$entry"
   done
-  supervise
-fi
+}
 
-for entry in "${SERVICES[@]}"; do
-  start_one "$entry"
-done
+# Sourced (by a test) it only defines the functions; run, it starts the services.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

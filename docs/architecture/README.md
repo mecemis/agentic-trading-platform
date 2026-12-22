@@ -70,7 +70,7 @@ flowchart LR
 
 | Service | Port | Responsibility |
 |---|---|---|
-| market-data-svc | 8001 | Candles, funding rates, open interest, taker flow and liquidations from public Binance/Bybit endpoints; candle API, watchlist, market pulse, squeeze radar, operator backfill |
+| market-data-svc | 8001 | Candles, funding rates, open interest, taker flow and liquidations from public Binance/Bybit endpoints; candle API, watchlist, market pulse, squeeze radar, operator backfill (coverage always; downloads only with `MARKET_DATA_BACKFILL_ENABLED`) |
 | risk-engine-svc | 8006 | Synchronous pre-trade gate (position size, exposure, leverage, drawdown, bucket caps, kill switch) |
 | paper-execution-svc | 8008 | Simulated fills (slippage, fees, fill probability), paper positions and balances, perp funding settlement |
 | evaluation-svc | 8009 | Performance metrics and promotion gates (Sharpe, deflated Sharpe, drawdown, trade count, stability) |
@@ -89,7 +89,9 @@ flowchart LR
 `scripts/run_services.sh` starts every service; `PORT_OFFSET` shifts all
 ports at once. `--foreground` keeps it attached for a process supervisor
 (launchd, systemd): it restarts any service that exits and stops them all on
-SIGTERM. Trade intents reach the gate over HTTP
+SIGTERM. If a service's port is held by a process it did not start (left over
+from an earlier run), it does not retry; it logs the pid once an hour, since
+that process may serve old code. Trade intents reach the gate over HTTP
 (`POST /api/v1/risk/evaluate`), and the watchdog uses the same path for
 protective exits.
 

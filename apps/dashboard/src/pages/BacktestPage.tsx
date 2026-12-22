@@ -33,6 +33,19 @@ function linkedSelection(): LinkedSelection {
   };
 }
 
+/** The default window: the last 30 days, which a fresh stack is most likely to hold. */
+const DEFAULT_WINDOW_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function utcDate(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+function defaultWindow(): { readonly start: string; readonly end: string } {
+  const now = Date.now();
+  return { start: utcDate(now - DEFAULT_WINDOW_DAYS * DAY_MS), end: utcDate(now) };
+}
+
 function isoOrUndef(d: string): string | undefined {
   return d ? new Date(d).toISOString() : undefined;
 }
@@ -49,8 +62,9 @@ export function BacktestPage() {
   );
   const [symbol, setSymbol] = useState(linked.symbol ?? 'BTC-USDT');
   const [interval, setInterval] = useState(linked.interval ?? '1h');
-  const [start, setStart] = useState('2025-01-01');
-  const [end, setEnd] = useState('2026-01-01');
+  const [initialWindow] = useState(defaultWindow);
+  const [start, setStart] = useState(initialWindow.start);
+  const [end, setEnd] = useState(initialWindow.end);
   const [slippageBps, setSlippageBps] = useState(5);
   const [feeBps, setFeeBps] = useState(10);
   const [leverage, setLeverage] = useState(1);
@@ -180,7 +194,16 @@ export function BacktestPage() {
           )}
           {overrideError != null && <div className="text-red">{overrideError}</div>}
 
-          <BacktestDataCheck symbol={symbol} interval={interval} start={isoOrUndef(start)} end={isoOrUndef(end)} />
+          <BacktestDataCheck
+            symbol={symbol}
+            interval={interval}
+            start={isoOrUndef(start)}
+            end={isoOrUndef(end)}
+            onUseWindow={(from, to) => {
+              setStart(from);
+              setEnd(to);
+            }}
+          />
 
           <div className="backtest-form__actions">
             <button type="button" className="backtest-run" disabled={!canRun} onClick={handleRun}>

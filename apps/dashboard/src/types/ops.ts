@@ -49,6 +49,8 @@ export interface CoveragePlan {
   readonly onboard_time: string | null;
   readonly cap_violations: readonly string[];
   readonly actionable: boolean;
+  /** False while MARKET_DATA_BACKFILL_ENABLED is off; absent from older services. */
+  readonly backfill_enabled?: boolean;
   readonly idempotency_key: string;
 }
 

@@ -217,20 +217,22 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         # Operator candle-backfill dispatcher (feature-flagged). Runs queued
         # jobs from market_data.candle_backfill_jobs at bounded concurrency,
         # sharing a Binance rate budget so live ingestion keeps priority.
+        # The service (planning, coverage) is always wired so the backtest page
+        # can check its data; only the worker that downloads is behind the flag.
         backfill_worker: BackfillWorker | None = None
+        backfill_service = BackfillService(
+            session_factory=get_session,
+            exchange_info_client=ExchangeInfoClient(request_timeout_s=settings.binance_request_timeout_s),
+            caps=BackfillCaps(
+                max_candles_per_job=settings.backfill_max_candles_per_job,
+                max_history_days=settings.backfill_max_history_days,
+                max_concurrent_jobs=settings.backfill_max_concurrent_jobs,
+                max_jobs_per_requester=settings.backfill_max_jobs_per_requester,
+            ),
+            now_fn=lambda: get_clock().now(),
+        )
+        init_ops_routes(backfill_service, backfill_enabled=settings.backfill_enabled)
         if settings.backfill_enabled:
-            backfill_service = BackfillService(
-                session_factory=get_session,
-                exchange_info_client=ExchangeInfoClient(request_timeout_s=settings.binance_request_timeout_s),
-                caps=BackfillCaps(
-                    max_candles_per_job=settings.backfill_max_candles_per_job,
-                    max_history_days=settings.backfill_max_history_days,
-                    max_concurrent_jobs=settings.backfill_max_concurrent_jobs,
-                    max_jobs_per_requester=settings.backfill_max_jobs_per_requester,
-                ),
-                now_fn=lambda: get_clock().now(),
-            )
-            init_ops_routes(backfill_service)
             backfill_worker = BackfillWorker(
                 session_factory=get_session,
                 clock=get_clock(),
@@ -294,9 +296,9 @@ def create_app(settings: MarketDataSettings | None = None) -> FastAPI:
     init_squeeze_routes(cfg, model=_squeeze_model)
     app.include_router(squeeze_router)
 
-    # Operator candle-backfill command API (only when the feature is enabled).
-    if cfg.backfill_enabled:
-        app.include_router(ops_backfill_router)
+    # Operator candle-backfill command API. Coverage and dry-run plans always
+    # answer; creating a job needs MARKET_DATA_BACKFILL_ENABLED (see ops_routes).
+    app.include_router(ops_backfill_router)
 
     @app.get("/candles/{symbol}")
     async def get_candles(

@@ -28,12 +28,21 @@ from market_data_svc.backfill.service import (
 router = APIRouter(prefix="/api/v1/ops/candles", tags=["ops-backfill"])
 
 _service: BackfillService | None = None
+#: Whether jobs may be created and run. Off (the default), coverage and
+#: dry-run plans still answer, so the backtest page can say what is missing.
+_backfill_enabled: bool = True
+
+BACKFILL_OFF_DETAIL = (
+    "Backfill is off: set MARKET_DATA_BACKFILL_ENABLED=true in .env and restart market-data-svc, "
+    "or pick a window inside the stored candles."
+)
 
 
-def init_ops_routes(service: BackfillService) -> None:
+def init_ops_routes(service: BackfillService, *, backfill_enabled: bool = True) -> None:
     """Wire the backfill service. Called once at startup."""
-    global _service  # noqa: PLW0603
+    global _service, _backfill_enabled  # noqa: PLW0603
     _service = service
+    _backfill_enabled = backfill_enabled
 
 
 def _svc() -> BackfillService:
@@ -86,7 +95,8 @@ def _plan_to_dict(plan: BackfillPlan) -> dict[str, Any]:
         "symbol_reason": plan.symbol_reason,
         "onboard_time": plan.onboard_time.isoformat() if plan.onboard_time is not None else None,
         "cap_violations": list(plan.cap_violations),
-        "actionable": plan.actionable,
+        "actionable": plan.actionable and _backfill_enabled,
+        "backfill_enabled": _backfill_enabled,
         "idempotency_key": plan.idempotency_key,
     }
 
@@ -175,6 +185,8 @@ async def create_backfill(body: BackfillCreateRequest) -> dict[str, Any]:
 
     if body.dry_run or not body.confirm:
         return {"dry_run": True, "plan": _plan_to_dict(plan)}
+    if not _backfill_enabled:
+        raise HTTPException(status_code=409, detail=BACKFILL_OFF_DETAIL)
 
     try:
         job, created = await _svc().create_job(plan, requested_by=body.requested_by, correlation_id=body.correlation_id)

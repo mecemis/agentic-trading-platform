@@ -198,3 +198,51 @@ def test_cancel_conflict_when_not_cancellable() -> None:
     svc = _FakeService()
     client = _client(svc)
     assert client.post("/api/v1/ops/candles/backfill/nope/cancel").status_code == 409
+
+
+# --- Backfill off (the default): coverage still answers, writes are refused ---
+
+
+def _client_backfill_off(service: _FakeService) -> TestClient:
+    app = FastAPI()
+    app.include_router(ops_routes.router)
+    ops_routes.init_ops_routes(service, backfill_enabled=False)  # type: ignore[arg-type]
+    return TestClient(app)
+
+
+_COVERAGE = "/api/v1/ops/candles/coverage?symbol=BTC-USDT&interval=4h&from=2026-01-01T00:00:00Z&to=2026-01-02T00:00:00Z"
+_CONFIRM = {
+    "symbol": "BTC-USDT",
+    "interval": "4h",
+    "mode": "requested_range",
+    "start": "2026-01-01T00:00:00Z",
+    "end": "2026-01-02T00:00:00Z",
+    "confirm": True,
+}
+
+
+def test_coverage_reports_whether_backfill_is_on() -> None:
+    on = _client(_FakeService()).get(_COVERAGE).json()
+    off = _client_backfill_off(_FakeService()).get(_COVERAGE).json()
+
+    assert (on["backfill_enabled"], on["actionable"]) == (True, True)
+    assert (off["backfill_enabled"], off["actionable"]) == (False, False)
+    assert off["gaps"] == on["gaps"]
+
+
+def test_a_confirmed_backfill_is_refused_while_backfill_is_off() -> None:
+    svc = _FakeService()
+    resp = _client_backfill_off(svc).post("/api/v1/ops/candles/backfill", json=_CONFIRM)
+
+    assert resp.status_code == 409
+    assert "MARKET_DATA_BACKFILL_ENABLED" in resp.json()["detail"]
+    assert svc.jobs == {}
+
+
+def test_a_dry_run_still_plans_while_backfill_is_off() -> None:
+    resp = _client_backfill_off(_FakeService()).post(
+        "/api/v1/ops/candles/backfill", json={**_CONFIRM, "confirm": False}
+    )
+
+    assert resp.status_code == 202
+    assert resp.json()["dry_run"] is True
