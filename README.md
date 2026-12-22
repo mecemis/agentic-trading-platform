@@ -19,6 +19,9 @@ in English or Turkish, from the dashboard or a terminal.
 - **Promotion is gated by metrics, one stage at a time; `approved` is a
   separate step with a note.** `promotion-svc` reads the backtest evidence
   itself, runs the gates and is the only writer of a strategy's stage.
+- **An approved strategy trades on paper with its backtest's code.** The
+  strategy runner decides each closed bar once, with the same evaluator, and
+  every entry and exit passes the risk gate.
 
 The full list, the services, events and data model are in
 [docs/architecture](docs/architecture/README.md).
@@ -26,7 +29,7 @@ The full list, the services, events and data model are in
 ## Layout
 
 ```
-apps/       14 services (FastAPI, the advisor among them) and the React dashboard
+apps/       15 services (FastAPI, the advisor among them) and the React dashboard
 libs/       shared code: config, events, models, risk, strategies, security,
             observability, reliability, the LLM client, retrieval (platform-rag)
 evals/      the advisor's golden set, baselines and reports
@@ -80,7 +83,13 @@ beside the first.
    research override on the backtest page).
 5. **Approve it.** After `sh_validated` the button becomes **Approve for
    paper trading** and asks for a note. Sandbox and shadow are judged on
-   backtests too, with stricter gates, until a paper runner trades forward.
+   backtests too, with stricter gates.
+6. **Watch it trade.** From then on `strategy-runner-svc` runs the strategy
+   on paper: on every closed bar of its interval it runs the same evaluator
+   as the backtest, and an entry or exit goes through the risk gate to paper
+   execution. The strategy's panel lists the runner's latest decisions and
+   the risk verdicts; positions and fills appear on the portfolio pages.
+   Retire the strategy to stop it (an open position stays until closed).
 
 The dashboard has no login: anyone who can reach it can press Advance or
 Approve. Keep it on localhost; the gates still run on the server, and the

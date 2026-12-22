@@ -185,6 +185,13 @@
     "advance": "{{next}} aşamasına geçir",
     "approve": "Paper işlem için onayla",
     "done": "Şimdi {{stage}} aşamasında.",
-    "hint": "Bu stratejinin tamamlanmış bir backtest'ini seçin; promotion-svc işlemlerini kendisi okur ve sıradaki aşamanın kapılarını çalıştırır. Her aşama daha önce kullanılmamış bir koşu ister; her seferinde daha sonraki bir aralık kullanın. Deflated Sharpe kapısı koşuyu ailenin diğer koşularıyla karşılaştırır, bu yüzden en az bir tane daha gerekir. Sandbox ve shadow da, paper runner ileriye doğru işlem yapana kadar, daha sıkı kapılarla backtest üzerinden değerlendirilir."
+    "hint": "Bu stratejinin tamamlanmış bir backtest'ini seçin; promotion-svc işlemlerini kendisi okur ve sıradaki aşamanın kapılarını çalıştırır. Her aşama daha önce kullanılmamış bir koşu ister; her seferinde daha sonraki bir aralık kullanın. Deflated Sharpe kapısı koşuyu ailenin diğer koşularıyla karşılaştırır, bu yüzden en az bir tane daha gerekir. Sandbox ve shadow da daha sıkı kapılarla backtest üzerinden değerlendirilir; paper runner bir stratejiyi ancak onaylandıktan sonra işletir."
+  },
+  "runner": {
+    "title": "Paper runner",
+    "hold": "bekle",
+    "verdict": "risk {{verdict}}",
+    "none": "Henüz karar yok: runner stratejinin aralığındaki her kapanan bar için bir kez karar verir.",
+    "hint": "Runner bu stratejiyi backtest'lerindeki evaluator ile paper'da işletir. Her kapanan bar bir kez karara bağlanır; giriş ya da çıkış risk kapısından geçer ve yalnızca onaylananı paper execution'a ulaşır. Durdurmak için stratejiyi emekliye ayırın."
   }
 }

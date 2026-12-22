@@ -59,6 +59,10 @@ scrape_configs:
     static_configs:
       - targets: ["host.docker.internal:8012"]
 
+  - job_name: "strategy-runner-svc"
+    static_configs:
+      - targets: ["host.docker.internal:8022"]
+
   - job_name: "backtest-engine-svc"
     static_configs:
       - targets: ["host.docker.internal:8013"]

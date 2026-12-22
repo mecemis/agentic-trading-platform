@@ -90,8 +90,9 @@
 </g>
 <path class="edge sync" d="M162 299 L188 299" marker-end="url(#a-sync)"/>
 <g class="box "><rect x="110" y="360" width="300" height="58" rx="8"/>
-<text class="title" x="260.0" y="382">trade intent</text>
-<text class="sub" x="260.0" y="399">from a strategy evaluator or the watchdog</text>
+<text class="title" x="260.0" y="382">strategy-runner-svc<tspan class="port"> :8022</tspan></text>
+<text class="sub" x="260.0" y="399">approved strategies · the backtest&#x27;s evaluator</text>
+<text class="sub" x="260.0" y="413">one decision per closed bar, kept in Postgres</text>
 </g>
 <g class="box critical"><rect x="110" y="450" width="300" height="58" rx="8"/>
 <text class="title" x="260.0" y="472">risk-engine-svc<tspan class="port"> :8006</tspan></text>
@@ -114,8 +115,8 @@
 <text class="edge-label" x="268" y="527" text-anchor="start">intent.approved</text>
 <path class="edge event" d="M260 598 L260 628" marker-end="url(#a-event)"/>
 <text class="edge-label" x="268" y="617" text-anchor="start">orders · fills · positions</text>
-<path class="edge sync" d="M110 659 L78 659 L78 389 L108 389" marker-end="url(#a-sync)"/>
-<text class="edge-label" x="72" y="524" text-anchor="middle" transform="rotate(-90 72 524)">watchdog closes</text>
+<path class="edge sync" d="M110 659 L78 659 L78 479 L108 479" marker-end="url(#a-sync)"/>
+<text class="edge-label" x="72" y="569" text-anchor="middle" transform="rotate(-90 72 569)">watchdog closes</text>
 <path class="edge sync" d="M455 212 L455 479 L412 479" marker-end="url(#a-sync)"/>
 <g class="box "><rect x="520" y="270" width="280" height="58" rx="8"/>
 <text class="title" x="660.0" y="292">strategy-registry-svc<tspan class="port"> :8012</tspan></text>

@@ -11,6 +11,7 @@ vi.mock('@/api/client', () => ({
     getPromotion: vi.fn(),
     advanceStrategy: vi.fn(),
     approveStrategy: vi.fn(),
+    getRunnerDecisions: vi.fn(),
   },
 }));
 vi.mock('@/api/ops', () => ({ opsApi: { listBacktestResults: vi.fn() } }));
@@ -145,5 +146,14 @@ describe('PromotionPanel', () => {
     render(<PromotionPanel strategyId={SID} onClose={vi.fn()} />, { wrapper: wrapper() });
 
     expect(await screen.findByText(/registry still shows proposed/)).toBeInTheDocument();
+  });
+
+  test('an approved strategy shows what the paper runner decided', async () => {
+    vi.mocked(api.getPromotion).mockResolvedValue(state({ stage: 'approved', next_stage: null }));
+    vi.mocked(api.getRunnerDecisions).mockResolvedValue({ decisions: [] });
+    render(<PromotionPanel strategyId={SID} onClose={vi.fn()} />, { wrapper: wrapper() });
+
+    expect(await screen.findByText('Paper runner')).toBeInTheDocument();
+    await waitFor(() => expect(api.getRunnerDecisions).toHaveBeenCalledWith(SID));
   });
 });

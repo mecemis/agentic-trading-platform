@@ -53,6 +53,7 @@ SERVICES=(
   "llm-research-svc|llm_research_svc.main:app|8020|0"
   "narrative-svc|narrative_svc.api:build_app_from_env|8080|1"
   "advisor-agent|advisor_agent.cli:build_app_from_env|8021|1"
+  "strategy-runner-svc|strategy_runner_svc.main:app|8022|0"
 )
 
 stop_all() {
@@ -81,6 +82,11 @@ export SERVICE_URL_NOTIFICATION="http://localhost:$(port 8019)"
 export SERVICE_URL_PROMOTION="http://localhost:$(port 8011)"
 export SERVICE_URL_NARRATIVE="http://localhost:$(port 8080)"
 export SERVICE_URL_ADVISOR="http://localhost:$(port 8021)"
+export SERVICE_URL_STRATEGY_RUNNER="http://localhost:$(port 8022)"
+export STRATEGY_RUNNER_STRATEGY_REGISTRY_URL="http://localhost:$(port 8012)"
+export STRATEGY_RUNNER_MARKET_DATA_URL="http://localhost:$(port 8001)"
+export STRATEGY_RUNNER_PORTFOLIO_STATE_URL="http://localhost:$(port 8017)"
+export STRATEGY_RUNNER_RISK_ENGINE_URL="http://localhost:$(port 8006)"
 export RISK_ENGINE_PORTFOLIO_STATE_URL="http://localhost:$(port 8017)"
 export PORTFOLIO_WATCHDOG_RISK_ENGINE_URL="http://localhost:$(port 8006)"
 export BACKTEST_ENGINE_STRATEGY_REGISTRY_URL="http://localhost:$(port 8012)"

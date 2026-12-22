@@ -5,6 +5,7 @@ import type { BacktestRunSummary } from '@/types/ops';
 import { useBacktestRunSummaries } from '@/hooks/useOps';
 import { usePromoteStrategy, usePromotionState } from '@/hooks/useStrategies';
 import { fmtDate } from '@/lib/format';
+import { RunnerDecisions } from './RunnerDecisions';
 
 const DASH = '—';
 
@@ -105,6 +106,7 @@ export function PromotionPanel({ strategyId, onClose }: PromotionPanelProps) {
             </p>
           )}
           <EvidenceList state={state} />
+          {state.stage === 'approved' && <RunnerDecisions strategyId={strategyId} />}
 
           {state.next_stage && (
             <div className="backtest-form promotion__form">

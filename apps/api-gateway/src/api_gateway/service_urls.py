@@ -39,3 +39,4 @@ class ServiceURLs(BaseSettings):
     promotion: str = "http://localhost:8011"
     narrative: str = "http://localhost:8080"
     advisor: str = "http://localhost:8021"
+    strategy_runner: str = "http://localhost:8022"

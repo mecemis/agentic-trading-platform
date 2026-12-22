@@ -185,6 +185,13 @@
     "advance": "Advance to {{next}}",
     "approve": "Approve for paper trading",
     "done": "Now at {{stage}}.",
-    "hint": "Pick a completed backtest of this strategy; promotion-svc reads its trades itself and runs the next stage's gates. Each stage needs a run not used before, so use a later window each time. The deflated Sharpe gate compares the run with the other runs of the family, so it needs at least one more of them. Sandbox and shadow are judged on backtests too, with stricter gates, until a paper runner trades forward."
+    "hint": "Pick a completed backtest of this strategy; promotion-svc reads its trades itself and runs the next stage's gates. Each stage needs a run not used before, so use a later window each time. The deflated Sharpe gate compares the run with the other runs of the family, so it needs at least one more of them. Sandbox and shadow are judged on backtests too, with stricter gates; the paper runner trades a strategy only once it is approved."
+  },
+  "runner": {
+    "title": "Paper runner",
+    "hold": "hold",
+    "verdict": "risk {{verdict}}",
+    "none": "No decision yet: the runner decides once per closed bar of the strategy's interval.",
+    "hint": "The runner trades this strategy on paper with the same evaluator as its backtests. Each closed bar is decided once; an entry or exit goes through the risk gate, and only an approved one reaches paper execution. Retire the strategy to stop it."
   }
 }

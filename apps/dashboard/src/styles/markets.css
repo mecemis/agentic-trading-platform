@@ -1447,3 +1447,4 @@
 .promotion__head { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-2); }
 .promotion__evidence { margin: var(--space-2) 0; padding-left: var(--space-4); }
 .promotion__form { margin: var(--space-3) 0; }
+.promotion__runner { margin: var(--space-3) 0; padding-top: var(--space-2); border-top: 1px solid var(--border-subtle); }

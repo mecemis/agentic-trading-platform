@@ -29,6 +29,10 @@ These hold everywhere in the codebase and are enforced by types or tests:
   gates pass; approval is a separate step with a note. `promotion-svc` is the
   only writer of a strategy's stage: the registry accepts a stage from its
   service role alone.
+- **An approved strategy trades on paper with its backtest's code.**
+  `strategy-runner-svc` runs the same evaluator and features as the backtest
+  engine, decides each closed bar once, and sends every entry and exit through
+  the risk gate.
 
 ## System map
 
@@ -53,7 +57,9 @@ flowchart LR
     EV --> PR[promotion-svc]
     PR -- human approval --> REG
 
-    INTENT[trade intent] --> RISK[risk-engine-svc]
+    NATS -- market.candle.closed --> RUN[strategy-runner-svc]
+    REG -- approved strategies --> RUN
+    RUN -- POST /risk/evaluate --> RISK[risk-engine-svc]
     RISK -- approved --> NATS
     NATS -- signals.paper.intent.approved --> PAPER[paper-execution-svc]
     PAPER -- orders / positions / balances --> NATS
@@ -84,6 +90,7 @@ flowchart LR
 | notification-svc | 8019 | Operator notifications: Alertmanager webhook plus kill-switch, promotion and admin events from NATS; JSONL journal, Slack when configured |
 | llm-research-svc | 8020 | Chart and news analyses, squeeze and narrative reads, research signals; LangChain chat models (local Ollama by default; Anthropic, OpenAI-compatible APIs, Claude or Codex CLI when added) |
 | advisor-agent | 8021 | Question answering over the platform's own docs and read-only live state; the dashboard's Advisor page reaches it through the gateway (needs Ollama; if Ollama is down only the advisor fails) |
+| strategy-runner-svc | 8022 | Paper runner for approved strategies: on each closed bar, the backtest's evaluator and features, one decision per bar stored in Postgres, entries and exits through the risk gate |
 | narrative-svc | 8080 | Narrative and capital-flow snapshots from public market data |
 | dashboard | 3000 | React UI |
 
@@ -249,8 +256,9 @@ needs `approve:strategy` and a note, and records who approved. The registry's
 stage route needs `write:strategy.stage`, held only by promotion-svc's service
 role (`promotion`); operators and the gateway cannot set a stage directly.
 Sandbox and shadow are judged on backtest runs as well, with the stricter
-forward tier, until a paper runner produces forward evidence: those stages
-mean "passed again on another window", not "traded forward". The older
+forward tier: those stages mean "passed again on another window", not "traded
+forward". The paper runner (below) trades a strategy only once it is
+`approved`. The older
 `/candidates` API, which takes trades in the request, remains for scripted
 candidates. Gates come in three tiers
 (`evaluation_svc.metrics.GATE_TIERS`): research stages ask for Sharpe ≥ 0.5
@@ -277,14 +285,51 @@ Strategy families the engine can run: `momentum`, `mean_reversion`,
 `libs/platform-strategies`), plus `pairs_trading` and time-series momentum
 (`tsmom`) with dedicated simulators.
 
+### Paper runner
+
+`strategy-runner-svc` trades approved strategies on paper. It ticks on every
+`market.candle.closed` event and at least once a minute
+(`STRATEGY_RUNNER_POLL_SECONDS`), so a missed event delays a decision but does
+not lose a bar. Each tick reads the `approved`, active strategies from the
+registry; for each it reads up to 500 closed bars of its first symbol and
+interval from market-data (more for a tsmom lookback, at most 1500) and
+decides the newest one:
+
+1. A stop or target set when the position opened, hit by the bar's range,
+   closes it.
+2. Otherwise the family's evaluator runs on
+   `platform_strategies.features.compute_features`, the function the
+   backtest engine calls, so paper and backtest see the same inputs.
+3. A close signal closes a matching position; an entry opens one only when
+   the strategy is flat (one position per strategy, as in the backtest);
+   tsmom also exits when its signal flips.
+
+An entry is sized at the strategy's `max_allocation_pct` of paper equity at
+the bar's close. The intent goes to `POST /risk/evaluate`; only an approved
+verdict is published on `signals.paper.intent.approved.{symbol}`, which
+paper-execution fills. The decision is stored in
+`strategy_runner.decisions` keyed by (strategy, bar) before anything is
+sent, so a restart or an overlapping tick decides a bar at most once, and
+the intent id is derived from strategy, bar and direction, so a repeat is
+the same intent to paper-execution's idempotency check. A bar that closed
+more than one interval ago is not traded. Stops and targets the paper book
+does not keep live in `strategy_runner.barriers`; they are dropped when the
+position is gone (closed by the watchdog or by hand). The runner holds no
+credential: every route it calls is a read or the risk gate. It refuses what
+it cannot run as the backtest did (`pairs_trading`, a triple-barrier exit)
+rather than approximating it. Retiring or pausing a strategy stops new
+decisions; an open position stays until it is closed. The dashboard shows
+the latest decisions in the strategy's panel once it is approved
+(`GET /api/v1/strategies/{id}/runner`).
+
 ## Events
 
 Subjects are defined once in `platform_events.subjects`. The ones in use:
 
 | Subject | Producer | Consumers |
 |---|---|---|
-| `market.candle.closed.{symbol}.{interval}` | market-data | api-gateway (dashboard WebSocket) |
-| `signals.{env}.intent.approved/rejected.{symbol}` | risk-engine | paper-execution (approved), audit |
+| `market.candle.closed.{symbol}.{interval}` | market-data | api-gateway (dashboard WebSocket), strategy-runner (wakes its tick) |
+| `signals.{env}.intent.approved/rejected.{symbol}` | strategy-runner and the portfolio-state watchdog, after `POST /risk/evaluate` approves | paper-execution (approved), audit |
 | `orders.{env}.created/filled.{symbol}` | paper-execution (outbox) | risk-engine exposure tracker, audit (fills) |
 | `portfolio.{env}.position.updated.{symbol}` | paper-execution (outbox) | portfolio-state |
 | `portfolio.{env}.balance.updated` | paper-execution (outbox) | portfolio-state |

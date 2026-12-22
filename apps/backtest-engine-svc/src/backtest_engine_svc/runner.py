@@ -22,15 +22,7 @@ from paper_execution_svc.fill_simulator import FillSimulator, SimulatedFill
 from platform_strategies.evaluators import (
     EVALUATOR_REGISTRY,
 )
-from platform_strategies.indicators import (
-    compute_atr,
-    compute_bbands,
-    compute_ema,
-    compute_macd,
-    compute_rsi,
-    compute_sma,
-    compute_volume_sma,
-)
+from platform_strategies.features import compute_features
 
 from backtest_engine_svc.pairs_trading import (
     PairsTradingParams,
@@ -403,7 +395,7 @@ def run_backtest(
             open_positions = [p for p in open_positions if p.position_id != pos.position_id]
 
         # --- Compute features ---
-        features = _compute_features(closes, highs, lows, volumes, candle.close)
+        features = compute_features(closes, highs, lows, volumes)
 
         # --- Regime gate ---
         # When the bar's regime is not in the filter set, skip strategy
@@ -896,55 +888,6 @@ def run_parameter_sweep(
 # ---------------------------------------------------------------------------
 # Feature computation
 # ---------------------------------------------------------------------------
-
-
-def _compute_features(
-    closes: list[float],
-    highs: list[float],
-    lows: list[float],
-    volumes: list[float],
-    current_close: float,
-) -> dict[str, float]:
-    """Compute all technical features from accumulated OHLCV history."""
-    features: dict[str, float] = {"close": current_close}
-
-    sma_20 = compute_sma(closes, 20)
-    if sma_20 is not None:
-        features["sma_20"] = sma_20
-
-    sma_50 = compute_sma(closes, 50)
-    if sma_50 is not None:
-        features["sma_50"] = sma_50
-
-    ema_12 = compute_ema(closes, 12)
-    if ema_12 is not None:
-        features["ema_12"] = ema_12
-
-    rsi = compute_rsi(closes, 14)
-    if rsi is not None:
-        features["rsi_14"] = rsi
-
-    atr = compute_atr(highs, lows, closes, 14)
-    if atr is not None:
-        features["atr_14"] = atr
-
-    bbands = compute_bbands(closes, 20, 2.0)
-    if bbands is not None:
-        features["bb_upper"] = bbands["upper"]
-        features["bb_lower"] = bbands["lower"]
-        features["bb_pct_b"] = bbands["pct_b"]
-
-    macd = compute_macd(closes, 12, 26, 9)
-    if macd is not None:
-        features["macd"] = macd["macd"]
-        features["macd_signal"] = macd["signal"]
-        features["macd_histogram"] = macd["histogram"]
-
-    vol_sma = compute_volume_sma(volumes, 20)
-    if vol_sma is not None and vol_sma > 0 and volumes:
-        features["volume_ratio"] = volumes[-1] / vol_sma
-
-    return features
 
 
 # ---------------------------------------------------------------------------

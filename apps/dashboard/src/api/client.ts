@@ -111,6 +111,23 @@ export interface PromotionEvidence {
   readonly gates: readonly PromotionGate[];
 }
 
+/** One bar the paper runner decided for an approved strategy, with the risk gate's verdict. */
+export interface RunnerDecision {
+  readonly strategy_id: string;
+  readonly bar_open_time: string;
+  readonly action: "open" | "close" | "hold";
+  readonly direction: string | null;
+  readonly reason: string;
+  readonly intent_id: string | null;
+  /** approved / rejected / modified, or not_sent; null for a hold. */
+  readonly verdict: string | null;
+  readonly detail: string | null;
+}
+
+export interface RunnerDecisionsResponse {
+  readonly decisions: readonly RunnerDecision[];
+}
+
 /** A strategy's stage as promotion-svc records it, and what comes next. */
 export interface PromotionState {
   readonly strategy_id: string;
@@ -205,6 +222,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ job_id: jobId }),
     }),
+  getRunnerDecisions: (strategyId: string) =>
+    request<RunnerDecisionsResponse>(`/strategies/${encodeURIComponent(strategyId)}/runner`),
   approveStrategy: (strategyId: string, jobId: string, note: string) =>
     request<PromotionState>(`/strategies/${encodeURIComponent(strategyId)}/approve`, {
       method: "POST",

@@ -26,6 +26,17 @@ export function usePromotionState(strategyId: string) {
   return useQuery({ queryKey: ['strategy-promotion', strategyId], queryFn: () => api.getPromotion(strategyId) });
 }
 
+const RUNNER_REFRESH_MS = 60 * 1000;
+
+/** The paper runner's recent decisions for an approved strategy; it decides once per closed bar. */
+export function useRunnerDecisions(strategyId: string) {
+  return useQuery({
+    queryKey: ['strategy-runner', strategyId],
+    queryFn: () => api.getRunnerDecisions(strategyId),
+    refetchInterval: RUNNER_REFRESH_MS,
+  });
+}
+
 interface PromotionStep {
   readonly jobId: string;
   /** Set only for the approval step. */

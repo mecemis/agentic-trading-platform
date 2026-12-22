@@ -122,3 +122,11 @@ def test_an_unreachable_promotion_svc_is_502() -> None:
     strategies.init_strategy_routes(ServiceURLs(), httpx.AsyncClient(transport=httpx.MockTransport(handler)))
     response = _client().get("/api/v1/strategies/my-breakout-v1/promotion")
     assert response.status_code == 502
+
+
+def test_the_paper_runners_decisions_for_a_strategy_come_from_strategy_runner() -> None:
+    decisions = {"decisions": [{"strategy_id": "my-breakout-v1", "action": "hold"}]}
+    seen = _wire(body=decisions)
+    response = _client().get("/api/v1/strategies/my-breakout-v1/runner")
+    assert response.json() == decisions
+    assert str(seen[0].url) == "http://localhost:8022/api/v1/runner/decisions?strategy_id=my-breakout-v1&limit=20"

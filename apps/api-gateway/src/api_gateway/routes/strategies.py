@@ -184,6 +184,16 @@ async def promotion_state(strategy_id: str = StrategyId) -> dict[str, Any]:
     return await _forward("GET", _promotion_url(strategy_id), "promotion-svc")
 
 
+#: Decisions the dashboard shows per strategy.
+_RUNNER_DECISIONS = 20
+
+
+@router.get("/{strategy_id}/runner", summary="The paper runner's recent decisions for an approved strategy")
+async def runner_decisions(strategy_id: str = StrategyId) -> dict[str, Any]:
+    url = f"{_urls.strategy_runner}/api/v1/runner/decisions?strategy_id={strategy_id}&limit={_RUNNER_DECISIONS}"
+    return await _forward("GET", url, "strategy-runner-svc")
+
+
 @router.post("/{strategy_id}/advance", summary="Advance a strategy one stage on a backtest run, if the gates pass")
 async def advance_strategy(request: AdvanceStrategyRequest, strategy_id: str = StrategyId) -> dict[str, Any]:
     body = {"job_id": request.job_id, "operator": _operator}
