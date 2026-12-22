@@ -35,7 +35,8 @@
     "newStrategy": "New strategy",
     "closeForm": "Close",
     "created": "Created {{id}} at proposed.",
-    "backtestIt": "Backtest it"
+    "backtestIt": "Backtest it",
+    "rowHint": "Click a strategy to advance or approve it."
   },
   "evaluation": {
     "title": "Evaluation",
@@ -169,5 +170,21 @@
     "errInteger": "{{name}} must be a whole number",
     "errRange": "{{name}} must be between {{min}} and {{max}}",
     "errAllocation": "Max allocation must be above 0 and at most {{max}}%"
+  },
+  "promotion": {
+    "title": "Promotion: {{id}}",
+    "stageLine": "Stage {{stage}} · next {{next}}",
+    "stageFinal": "Stage {{stage}} · nothing further on paper",
+    "approvedBy": "Approved by {{by}} on {{date}}",
+    "outOfSync": "promotion-svc has this strategy further on, but the registry still shows {{registry}}; the next advance records the missing stage.",
+    "noEvidence": "No stage granted yet.",
+    "evidenceLine": "run {{run}} · {{passed}}/{{total}} gates · {{date}}",
+    "run": "Evidence run",
+    "noRuns": "No unused run of this strategy with its own parameters. Run a backtest on another window from the Backtest page, then come back.",
+    "note": "Approval note",
+    "advance": "Advance to {{next}}",
+    "approve": "Approve for paper trading",
+    "done": "Now at {{stage}}.",
+    "hint": "Pick a completed backtest of this strategy; promotion-svc reads its trades itself and runs the next stage's gates. Each stage needs a run not used before, so use a later window each time. The deflated Sharpe gate compares the run with the other runs of the family, so it needs at least one more of them. Sandbox and shadow are judged on backtests too, with stricter gates, until a paper runner trades forward."
   }
 }

@@ -495,7 +495,9 @@ docs/adr/                  003-embeddings-for-qa-retrieval.md, ...
       and the gateway authenticates no caller, so the route and the gateway's
       promote permission were removed. promotion-svc's advance and approve now
       move one stage at a time on evidence that passes the gates, and approval
-      needs an operator token there.
+      needs an operator token there. (M8b later let the dashboard advance and
+      approve through promotion-svc, which now reads the backtest evidence
+      itself and alone records the stage.)
     - M4a, guards (`advisor_agent.guards`, no model): guard_in declines a question
       that tries to override or reveal the instructions before any model sees it;
       guard_out replaces an answer that gives trade advice. Regex, EN and TR, tuned

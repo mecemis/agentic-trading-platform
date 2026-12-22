@@ -23,6 +23,9 @@ class Role(StrEnum):
     #: The api-gateway's own identity on downstream calls. It has no user
     #: login, so it holds exactly what the dashboard can ask it to proxy.
     GATEWAY = "gateway"
+    #: promotion-svc's identity on calls to the registry: it alone records a
+    #: strategy's stage, after the stage's gates pass on evidence it read itself.
+    PROMOTION = "promotion"
 
 
 class Permission(StrEnum):
@@ -39,6 +42,9 @@ class Permission(StrEnum):
     PROMOTE_STRATEGY = "write:strategy.promote"
     APPROVE_STRATEGY = "approve:strategy"
     RETIRE_STRATEGY = "write:strategy.retire"
+    #: Write a stage in the registry. The registry checks only the order, so
+    #: this belongs to promotion-svc, which writes it once the gates pass.
+    RECORD_STAGE = "write:strategy.stage"
 
     # Trading control (sensitive)
     #: Place an operator-initiated order. Sits with the other trading controls
@@ -111,10 +117,11 @@ _ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     ),
     # Reads behind the dashboard plus the operator controls it proxies (kill
     # switch, risk overrides, paper reset, backfill/backtest jobs, creating a
-    # strategy at proposed from a family template, retiring one). Nothing that
-    # changes users or config, or promotes or approves a strategy: the gateway
-    # authenticates no caller, and approval belongs to an operator token
-    # against promotion-svc, which enforces the stage order and the gates.
+    # strategy at proposed from a family template, retiring one, and advancing
+    # or approving one through promotion-svc). Nothing that changes users or
+    # config, or writes a stage straight into the registry: the gateway
+    # authenticates no caller, so a stage moves only through promotion-svc,
+    # which reads the evidence itself, enforces the order and runs the gates.
     # PROPOSE also allows a registry update, but the registry fixes what a
     # strategy trades once it leaves proposed.
     Role.GATEWAY: frozenset(
@@ -129,8 +136,11 @@ _ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.RUN_BACKTEST,
             Permission.RETIRE_STRATEGY,
             Permission.PROPOSE_STRATEGY,
+            Permission.PROMOTE_STRATEGY,
+            Permission.APPROVE_STRATEGY,
         }
     ),
+    Role.PROMOTION: frozenset({Permission.READ_STRATEGIES, Permission.RECORD_STAGE}),
 }
 
 #: Immutable public view of the role→permission mapping.

@@ -94,11 +94,59 @@ export interface NewStrategyInput {
   readonly max_allocation_pct: number;
 }
 
-/** A FastAPI ``detail``: a string, or ``{errors: [...]}`` from a checked request. */
+/** One gate's outcome on a stage's evidence. */
+export interface PromotionGate {
+  readonly gate: string;
+  readonly passed: boolean;
+  readonly reason: string | null;
+}
+
+/** The backtest run a stage was granted on, and its gates. */
+export interface PromotionEvidence {
+  readonly stage: string;
+  readonly job_id: string | null;
+  readonly created_at: string;
+  /** Runs of the family the deflated Sharpe ratio was computed against. */
+  readonly dsr_cohort: number | null;
+  readonly gates: readonly PromotionGate[];
+}
+
+/** A strategy's stage as promotion-svc records it, and what comes next. */
+export interface PromotionState {
+  readonly strategy_id: string;
+  readonly family: string;
+  readonly stage: string;
+  readonly registry_stage: string;
+  readonly in_sync: boolean;
+  /** null once nothing further is reachable on paper. */
+  readonly next_stage: string | null;
+  readonly needs_approval: boolean;
+  readonly candidate_id: string | null;
+  readonly approved_by: string | null;
+  readonly approved_at: string | null;
+  readonly evidence: readonly PromotionEvidence[];
+}
+
+/** The first non-empty list among ``keys`` in a ``detail`` object. */
+function detailList(detail: object, keys: readonly string[]): readonly string[] | null {
+  for (const key of keys) {
+    const value = (detail as Record<string, unknown>)[key];
+    if (Array.isArray(value) && value.length > 0) return value.map(String);
+  }
+  return null;
+}
+
+/**
+ * A FastAPI ``detail``: a string; ``{errors: [...]}`` from a checked request;
+ * or promotion-svc's ``{reason, problems}`` / ``{reason, blocking, failures}``.
+ */
 function detailText(detail: unknown): string {
-  if (detail && typeof detail === "object" && "errors" in detail) {
-    const errors = (detail as { errors: unknown }).errors;
-    if (Array.isArray(errors)) return errors.map(String).join("; ");
+  if (detail && typeof detail === "object") {
+    const list = detailList(detail, ["errors", "problems"]);
+    if (list) return list.join("; ");
+    const reason = (detail as { reason?: unknown }).reason;
+    const failures = detailList(detail, ["failures"]);
+    if (typeof reason === "string") return failures ? [reason, ...failures].join("; ") : reason;
   }
   return typeof detail === "string" ? detail : JSON.stringify(detail);
 }
@@ -150,6 +198,18 @@ export const api = {
   getStrategyTemplates: () => request<StrategyTemplatesResponse>("/strategies/templates"),
   createStrategy: (body: NewStrategyInput) =>
     request<{ readonly strategy_id: string }>("/strategies", { method: "POST", body: JSON.stringify(body) }),
+  getPromotion: (strategyId: string) =>
+    request<PromotionState>(`/strategies/${encodeURIComponent(strategyId)}/promotion`),
+  advanceStrategy: (strategyId: string, jobId: string) =>
+    request<PromotionState>(`/strategies/${encodeURIComponent(strategyId)}/advance`, {
+      method: "POST",
+      body: JSON.stringify({ job_id: jobId }),
+    }),
+  approveStrategy: (strategyId: string, jobId: string, note: string) =>
+    request<PromotionState>(`/strategies/${encodeURIComponent(strategyId)}/approve`, {
+      method: "POST",
+      body: JSON.stringify({ job_id: jobId, note }),
+    }),
 
   // Overview page — aggregated in the gateway; polled, not streamed
   getSystemHealth: () => request<SystemHealth>("/system/health"),

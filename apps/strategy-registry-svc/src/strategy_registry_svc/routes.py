@@ -149,7 +149,7 @@ def build_write_router(*, jwt_settings: JWTSettings, auth_required: bool = True)
     """The routes that change strategies, each behind its scope.
 
     * create, update — PROPOSE_STRATEGY (analyst and up)
-    * promote        — PROMOTE_STRATEGY (operator only; checks the transition, not the gates)
+    * promote        — RECORD_STAGE (promotion-svc only, once the gates pass; this checks only the order)
     * retire         — RETIRE_STRATEGY (operator, and the gateway for the dashboard)
 
     Reads stay on the module-level ``router`` without auth, as before: the
@@ -167,7 +167,7 @@ def build_write_router(*, jwt_settings: JWTSettings, auth_required: bool = True)
         return Depends(require_scopes(perm, settings=jwt_settings))
 
     propose_guard = _scope(Permission.PROPOSE_STRATEGY)
-    promote_guard = _scope(Permission.PROMOTE_STRATEGY)
+    promote_guard = _scope(Permission.RECORD_STAGE)
     retire_guard = _scope(Permission.RETIRE_STRATEGY)
 
     @router.post("/", response_model=StrategyResponse, status_code=201)

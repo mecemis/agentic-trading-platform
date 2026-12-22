@@ -72,7 +72,7 @@
 <path class="edge sync" d="M455 212 L1130 212"/>
 <path class="edge sync" d="M725 174 L725 212"/>
 <text class="edge-label" x="455" y="205" text-anchor="middle">kill switch · risk overrides</text>
-<text class="edge-label" x="767" y="205" text-anchor="start">create · retire</text>
+<text class="edge-label" x="767" y="205" text-anchor="start">create · advance · approve · retire</text>
 <text class="edge-label" x="1130" y="205" text-anchor="middle">Advisor page</text>
 <rect class="zone z-paper" x="30" y="230" width="450" height="482" rx="12"/>
 <text class="zone-title" x="46" y="254">1 · Paper trading: every intent passes the risk gate</text>
@@ -132,13 +132,13 @@
 </g>
 <g class="box "><rect x="520" y="540" width="280" height="58" rx="8"/>
 <text class="title" x="660.0" y="562">promotion-svc<tspan class="port"> :8011</tspan></text>
-<text class="sub" x="660.0" y="579">one stage at a time, on evidence</text>
-<text class="sub" x="660.0" y="593">that passes the gates</text>
+<text class="sub" x="660.0" y="579">reads the backtest run itself</text>
+<text class="sub" x="660.0" y="593">runs the gates · sole stage writer</text>
 </g>
 <g class="box human"><rect x="520" y="630" width="280" height="58" rx="8"/>
 <text class="title" x="660.0" y="652">Operator approves</text>
-<text class="sub" x="660.0" y="669">operator token, approved-tier gates</text>
-<text class="sub" x="660.0" y="683">then it runs on paper</text>
+<text class="sub" x="660.0" y="669">from the dashboard, after shadow</text>
+<text class="sub" x="660.0" y="683">approved-tier gates · paper only</text>
 </g>
 <path class="edge sync" d="M760 212 L760 268" marker-end="url(#a-sync)"/>
 <path class="edge sync" d="M660 328 L660 358" marker-end="url(#a-sync)"/>
@@ -146,7 +146,7 @@
 <path class="edge sync" d="M660 508 L660 538" marker-end="url(#a-sync)"/>
 <path class="edge sync" d="M660 598 L660 628" marker-end="url(#a-sync)"/>
 <path class="edge sync" d="M520 659 L505 659 L505 299 L518 299" marker-end="url(#a-sync)"/>
-<text class="edge-label" x="516" y="480" text-anchor="middle" transform="rotate(-90 516 480)">approved</text>
+<text class="edge-label" x="516" y="480" text-anchor="middle" transform="rotate(-90 516 480)">stage recorded</text>
 <line class="wall" x1="871" y1="236" x2="871" y2="706"/>
 <text class="wall-label" x="885" y="520" text-anchor="middle" transform="rotate(-90 885 520)">advisory boundary · no LLM output reaches the trading path</text>
 <g class="box built"><rect x="910" y="262" width="440" height="216" rx="8"/></g>

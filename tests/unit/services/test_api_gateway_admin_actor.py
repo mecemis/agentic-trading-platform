@@ -139,9 +139,10 @@ def test_every_admin_action_names_the_operator_and_its_target(
     assert targets == {target}
 
 
-def test_the_gateway_has_no_route_that_approves_or_promotes_a_strategy() -> None:
-    # Approval needs an operator token against promotion-svc, which checks the
-    # stage order and the gates; the gateway authenticates no caller.
+def test_the_admin_routes_do_not_set_a_strategys_stage() -> None:
+    # A stage moves only through promotion-svc (the strategies routes forward a
+    # run id to it); the gateway authenticates no caller, so no admin route
+    # writes a stage to the registry.
     paths = {getattr(route, "path", "") for route in admin.router.routes}
     assert not any("approve" in path or "promote" in path for path in paths)
 

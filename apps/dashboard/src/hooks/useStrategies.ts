@@ -20,3 +20,27 @@ export function useCreateStrategy() {
     },
   });
 }
+
+/** A strategy's promotion stage and evidence, from promotion-svc. */
+export function usePromotionState(strategyId: string) {
+  return useQuery({ queryKey: ['strategy-promotion', strategyId], queryFn: () => api.getPromotion(strategyId) });
+}
+
+interface PromotionStep {
+  readonly jobId: string;
+  /** Set only for the approval step. */
+  readonly note?: string;
+}
+
+/** Advance (or, with a note, approve) a strategy on a backtest run; promotion-svc runs the gates. */
+export function usePromoteStrategy(strategyId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ jobId, note }: PromotionStep) =>
+      note === undefined ? api.advanceStrategy(strategyId, jobId) : api.approveStrategy(strategyId, jobId, note),
+    onSuccess: (next) => {
+      queryClient.setQueryData(['strategy-promotion', strategyId], next);
+      void queryClient.invalidateQueries({ queryKey: ['dashboard-strategies'] });
+    },
+  });
+}

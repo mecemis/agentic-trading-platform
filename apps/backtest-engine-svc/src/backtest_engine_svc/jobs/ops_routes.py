@@ -77,6 +77,7 @@ def _job_to_dict(job: BacktestJob) -> dict[str, Any]:
                 "start": job.start_ts.isoformat(),
                 "end": job.end_ts.isoformat(),
                 "config_source": job.config_source,
+                "config_snapshot": job.config_snapshot,
                 "is_research_override": job.is_research_override,
                 "overrides": job.overrides,
                 "cost": {"slippage_bps": job.slippage_bps, "fee_rate_bps": job.fee_rate_bps},

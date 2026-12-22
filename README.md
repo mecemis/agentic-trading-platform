@@ -16,8 +16,9 @@ in English or Turkish, from the dashboard or a terminal.
 - **AI is advisory.** Nothing an LLM publishes is consumed by the execution path.
 - **State changes and their events are written in one transaction** (outbox).
 - **Time comes from an injected clock**, so backtests replay without lookahead.
-- **Promotion is gated by metrics, one stage at a time; `approved` needs an
-  operator.** The gates run on the server, over the evidence sent with each step.
+- **Promotion is gated by metrics, one stage at a time; `approved` is a
+  separate step with a note.** `promotion-svc` reads the backtest evidence
+  itself, runs the gates and is the only writer of a strategy's stage.
 
 The full list, the services, events and data model are in
 [docs/architecture](docs/architecture/README.md).
@@ -70,6 +71,20 @@ beside the first.
    check says backfill is off and offers no download.
 3. **Compare.** The results and the evaluation page show the metrics the
    promotion gates use.
+4. **Promote it.** Click the strategy on **Strategies**, pick one of its
+   completed runs and press **Advance**. `promotion-svc` reads that run's
+   trades itself and runs the next stage's gates; a refusal lists the gates
+   that failed. Each stage needs a run not used before, so backtest a later
+   window each time. The deflated Sharpe gate compares the run with the other
+   runs of the same family, so run at least one more (another window, or a
+   research override on the backtest page).
+5. **Approve it.** After `sh_validated` the button becomes **Approve for
+   paper trading** and asks for a note. Sandbox and shadow are judged on
+   backtests too, with stricter gates, until a paper runner trades forward.
+
+The dashboard has no login: anyone who can reach it can press Advance or
+Approve. Keep it on localhost; the gates still run on the server, and the
+platform only trades on paper.
 
 While a strategy is `proposed` its parameters can change; after that the
 registry keeps them fixed, so what passed the gates is what trades. To try

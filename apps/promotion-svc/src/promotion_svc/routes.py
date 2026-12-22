@@ -166,6 +166,7 @@ def _gated_transition(
     evidence: EvidencePayload,
     *,
     approved_by: str | None = None,
+    metadata: dict[str, Any] | None = None,
 ) -> StrategyCandidate:
     """The candidate moved to ``target``, if it is the next stage and the evidence passes its gates.
 
@@ -196,7 +197,11 @@ def _gated_transition(
     if decision.blocking_gates:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail={"reason": decision.reason, "blocking": decision.blocking_gates},
+            detail={
+                "reason": decision.reason,
+                "blocking": decision.blocking_gates,
+                "failures": [g.reason for g in decision.gate_results if not g.passed and g.reason],
+            },
         )
     now = get_clock().now().isoformat()
     artifact = CandidateArtifact(
@@ -205,6 +210,7 @@ def _gated_transition(
         stage=target,
         evaluation_report=report,
         gate_results=decision.gate_results,
+        metadata=dict(metadata or {}),
         created_at=now,
     )
     return advance_candidate(

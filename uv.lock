@@ -2766,6 +2766,7 @@ source = { editable = "libs/platform-security" }
 dependencies = [
     { name = "bcrypt" },
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "platform-config" },
     { name = "platform-observability" },
     { name = "pydantic" },
@@ -2777,6 +2778,7 @@ dependencies = [
 requires-dist = [
     { name = "bcrypt", specifier = ">=4.0" },
     { name = "fastapi", specifier = ">=0.110" },
+    { name = "httpx", specifier = ">=0.27" },
     { name = "platform-config", editable = "libs/platform-config" },
     { name = "platform-observability", editable = "libs/platform-observability" },
     { name = "pydantic", specifier = ">=2.6" },

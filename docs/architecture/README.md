@@ -24,10 +24,11 @@ These hold everywhere in the codebase and are enforced by types or tests:
 - **Injected clock.** Service code reads time through `platform_config.get_clock()`
   so backtests replay history without lookahead
   ([ADR-002](../adr/002-clock-abstraction.md)).
-- **Promotion is gated and human-approved.** A candidate in `promotion-svc`
-  moves one stage at a time and only on evidence (closed trades) whose gates
-  pass, computed on the server; `approved` also needs an operator token. The
-  gateway can neither promote nor approve.
+- **Promotion is gated and human-approved.** A strategy moves one stage at a
+  time, only on a backtest run that `promotion-svc` reads itself and whose
+  gates pass; approval is a separate step with a note. `promotion-svc` is the
+  only writer of a strategy's stage: the registry accepts a stage from its
+  service role alone.
 
 ## System map
 
@@ -74,7 +75,7 @@ flowchart LR
 | risk-engine-svc | 8006 | Synchronous pre-trade gate (position size, exposure, leverage, drawdown, bucket caps, kill switch) |
 | paper-execution-svc | 8008 | Simulated fills (slippage, fees, fill probability), paper positions and balances, perp funding settlement |
 | evaluation-svc | 8009 | Performance metrics and promotion gates (Sharpe, deflated Sharpe, drawdown, trade count, stability) |
-| promotion-svc | 8011 | Candidate lifecycle and the human approval step |
+| promotion-svc | 8011 | Strategy stages: reads the backtest evidence itself, runs the gates, records the stage in the registry; the human approval step |
 | strategy-registry-svc | 8012 | Strategy definitions, parameters and bounds, lifecycle stage, family exit defaults |
 | backtest-engine-svc | 8013 | Bar replay, walk-forward validation, parameter sweeps, queued backtest jobs |
 | audit-svc | 8014 | Append-only record of intents, verdicts, orders and governance events |
@@ -230,17 +231,28 @@ model-vs-model agreement, not calibration.
 `proposed → backtested → walk_forward → wf_validated → sandbox → sb_validated
 → shadow → sh_validated → approved`
 
-`promotion-svc` owns the gated path. `POST /candidates/{id}/advance` takes the
-next stage and the evidence for it (closed trades, initial capital, and the
-Sharpe ratios of the variants tried, which the deflated Sharpe ratio needs);
-it refuses a skipped stage (409) and evidence that fails a gate (422, naming
-the gates), and keeps the evidence as an artifact. `POST
-/candidates/{id}/approve` does the same for `sh_validated → approved` and needs
-`approve:strategy`, which only operators and admins hold. The evidence is what
-the caller sends: the gates catch an honest mistake, not a forged trade list,
-which is why approval stays with an operator. `strategy-registry-svc` records a
-strategy's stage; moving it needs an operator token and checks only that the
-transition is legal. Gates come in three tiers
+`promotion-svc` owns the gated path and is the only writer of a strategy's
+stage. The dashboard (through the gateway) names a strategy and a completed
+backtest run, nothing more: `POST /api/v1/promotion/strategies/{id}/advance`
+fetches the run's trades from backtest-engine and accepts it only if it is a
+completed run of that strategy with its current parameters (no overrides), on
+a symbol and interval it trades, and not already the evidence for an earlier
+stage. The deflated Sharpe ratio is computed against the other runs of the
+same family (up to 30, overrides included: they are the variants tried), so a
+lone run cannot pass it. If the next stage's gates pass, promotion-svc stores
+the run as an artifact and records the stage in the registry, walking the
+registry's running stage too (`backtested → walk_forward → wf_validated`); a
+failed registry write is caught up on the next call. A skipped stage is 409, a
+run that is not evidence or fails a gate is 422 with the reasons, and nothing
+is stored. `POST .../approve` does the same for `sh_validated → approved`,
+needs `approve:strategy` and a note, and records who approved. The registry's
+stage route needs `write:strategy.stage`, held only by promotion-svc's service
+role (`promotion`); operators and the gateway cannot set a stage directly.
+Sandbox and shadow are judged on backtest runs as well, with the stricter
+forward tier, until a paper runner produces forward evidence: those stages
+mean "passed again on another window", not "traded forward". The older
+`/candidates` API, which takes trades in the request, remains for scripted
+candidates. Gates come in three tiers
 (`evaluation_svc.metrics.GATE_TIERS`): research stages ask for Sharpe ≥ 0.5
 and PSR ≥ 0.60, forward-test stages for Sharpe ≥ 0.75 and PSR ≥ 0.80, and
 `approved` for Sharpe ≥ 1.0, PSR ≥ 0.95 and DSR ≥ 0.90, with drawdown,
@@ -297,8 +309,9 @@ The api-gateway has no user login. It signs every downstream call with a
 short-lived token it mints for itself (subject `api-gateway`, role `gateway`),
 and that role holds only what the dashboard can ask the gateway to proxy:
 reads, the kill switch, risk overrides, backfills and backtests, creating a
-strategy at `proposed` and retiring one in the registry. It cannot promote or
-approve a strategy. Operator
+strategy at `proposed`, retiring one in the registry, and asking promotion-svc
+to advance or approve one on a named backtest run. It cannot write a stage to
+the registry itself; promotion-svc reads the evidence and records it. Operator
 names reach the audit trail through the gateway's `audit.admin.*` events.
 Because the gateway does not authenticate its callers, anyone who can reach
 it can use those permissions: it binds to `127.0.0.1`; put it behind your own

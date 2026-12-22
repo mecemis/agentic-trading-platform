@@ -9,6 +9,7 @@ dependencies = [
     "pydantic-settings>=2.2",
     "pyjwt>=2.8",
     "bcrypt>=4.0",
+    "httpx>=0.27",
     "platform-config",
     "platform-observability",
 ]

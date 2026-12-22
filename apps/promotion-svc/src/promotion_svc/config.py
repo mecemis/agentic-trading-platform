@@ -20,8 +20,13 @@ class PromotionSettings(PlatformSettings):
     auth_required: bool = True
 
     # Persistence
-    # Durable candidate store. Default is False so local-dev and unit
-    # tests can run without Postgres; production deployments flip this
-    # to True (env: ``PROMOTION_USE_POSTGRES_STORE=true``). When True
-    # the service performs ``init_db`` + ``close_db`` in the lifespan.
-    use_postgres_store: bool = False
+    # Durable candidate store (strategies.promotion_candidates). promotion-svc
+    # alone records a strategy's stage, so this is on by default; set
+    # ``PROMOTION_USE_POSTGRES_STORE=false`` only for a throwaway run without
+    # Postgres. Tests pass their own store.
+    use_postgres_store: bool = True
+
+    # Where the evidence is read and the stage recorded.
+    strategy_registry_url: str = "http://localhost:8012"
+    backtest_engine_url: str = "http://localhost:8013"
+    downstream_timeout_seconds: float = 10.0

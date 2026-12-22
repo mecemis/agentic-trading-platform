@@ -15,22 +15,19 @@ network.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Generator
+from collections.abc import Callable
 from datetime import datetime, timedelta
-from uuid import uuid4
 
 import httpx
-from platform_security import JWTSettings, Role, create_access_token
-
-from platform_config import get_clock
+from platform_security import JWTSettings, Role
+from platform_security.service_token import DEFAULT_REFRESH_BEFORE, DEFAULT_TTL
+from platform_security.service_token import ServiceTokenAuth as _ServiceTokenAuth
 
 GATEWAY_SUBJECT = "api-gateway"
-DEFAULT_TTL = timedelta(minutes=5)
-DEFAULT_REFRESH_BEFORE = timedelta(seconds=60)
 
 
-class ServiceTokenAuth(httpx.Auth):
-    """Adds ``Authorization: Bearer <gateway token>`` unless one is already set."""
+class ServiceTokenAuth(_ServiceTokenAuth):
+    """The shared service token, under the gateway's subject and role."""
 
     def __init__(
         self,
@@ -40,32 +37,14 @@ class ServiceTokenAuth(httpx.Auth):
         refresh_before: timedelta = DEFAULT_REFRESH_BEFORE,
         now: Callable[[], datetime] | None = None,
     ) -> None:
-        if refresh_before >= ttl:
-            raise ValueError("refresh_before must be shorter than ttl")
-        self._settings = settings
-        self._ttl = ttl
-        self._refresh_before = refresh_before
-        self._now = now if now is not None else (lambda: get_clock().now())
-        self._token: str | None = None
-        self._expires_at: datetime | None = None
-
-    def _current_token(self) -> str:
-        now = self._now()
-        if self._token is None or self._expires_at is None or now >= self._expires_at - self._refresh_before:
-            self._token = create_access_token(
-                subject=GATEWAY_SUBJECT,
-                roles=[Role.GATEWAY.value],
-                settings=self._settings,
-                token_id=uuid4().hex,
-                ttl=self._ttl,
-            )
-            self._expires_at = now + self._ttl
-        return self._token
-
-    def auth_flow(self, request: httpx.Request) -> Generator[httpx.Request, httpx.Response, None]:
-        if "Authorization" not in request.headers:
-            request.headers["Authorization"] = f"Bearer {self._current_token()}"
-        yield request
+        super().__init__(
+            settings,
+            subject=GATEWAY_SUBJECT,
+            role=Role.GATEWAY,
+            ttl=ttl,
+            refresh_before=refresh_before,
+            now=now,
+        )
 
 
 def build_downstream_client(settings: JWTSettings | None = None) -> httpx.AsyncClient:

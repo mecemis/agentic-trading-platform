@@ -208,3 +208,12 @@ def test_results_limit_is_bounded() -> None:
     client = _client(_FakeService())
     assert client.get("/api/v1/ops/backtest/results", params={"limit": 0}).status_code == 422
     assert client.get("/api/v1/ops/backtest/results", params={"limit": 201}).status_code == 422
+
+
+def test_a_job_shows_the_parameters_it_ran_with() -> None:
+    """promotion-svc checks a run used the strategy's own parameters before it counts as evidence."""
+    svc = _FakeService()
+    svc.jobs["job-1"] = _job(status="completed")
+    client = _client(svc)
+    resp = client.get("/api/v1/ops/backtest/job-1")
+    assert resp.json()["config_snapshot"] == {"lookback_bars": 30}

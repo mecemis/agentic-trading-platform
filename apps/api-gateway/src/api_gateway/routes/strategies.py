@@ -7,9 +7,13 @@ strategy starts at ``proposed``: this route sets no stage, and the registry
 fixes a strategy's parameters once it moves on, so what the promotion gates
 judge is what trades.
 
+Advancing and approving go to promotion-svc: the dashboard names a backtest
+run and nothing else, and promotion-svc reads the run itself, runs the gates
+and records the stage in the registry. The gateway never writes a stage.
+
 Like the admin routes, the gateway authenticates no caller: the downstream call
 carries the gateway's service token, the actor is the configured operator, and
-every creation is published as ``audit.admin.strategy_created``.
+every change is published as ``audit.admin.strategy_<action>``.
 """
 
 from __future__ import annotations
@@ -18,7 +22,7 @@ import asyncio
 from typing import Any
 
 import httpx
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Path, status
 from platform_strategies.families import (
     FAMILY_TEMPLATES,
     STRATEGY_INTERVALS,
@@ -45,7 +49,8 @@ _operator: str = ApiGatewaySettings.model_fields["operator_name"].default
 _DOWNSTREAM_TIMEOUT = 10.0
 #: Largest share of capital a dashboard-created strategy may ask for.
 MAX_ALLOCATION_PCT = 25.0
-_AUDIT_ACTION = "strategy_created"
+_ID_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+StrategyId = Path(..., pattern=_ID_PATTERN)
 
 
 def init_strategy_routes(
@@ -113,45 +118,91 @@ def _registry_body(request: NewStrategyRequest) -> dict[str, Any]:
     }
 
 
-async def _post_to_registry(body: dict[str, Any]) -> dict[str, Any]:
+async def _forward(method: str, url: str, service: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
+    """The downstream answer, or its error status and detail passed through."""
     if _http_client is None:
         raise RuntimeError("HTTP client not initialized")
-    url = f"{_urls.strategy_registry}/api/v1/strategies/"
     try:
-        response = await _http_client.post(url, json=body, timeout=_DOWNSTREAM_TIMEOUT)
+        response = await _http_client.request(method, url, json=body, timeout=_DOWNSTREAM_TIMEOUT)
     except httpx.TimeoutException as exc:
-        raise HTTPException(status.HTTP_504_GATEWAY_TIMEOUT, detail="Strategy registry timed out") from exc
+        raise HTTPException(status.HTTP_504_GATEWAY_TIMEOUT, detail=f"{service} timed out") from exc
     except httpx.HTTPError as exc:
-        raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail="Cannot reach the strategy registry") from exc
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail=f"Cannot reach {service}") from exc
     try:
         payload: dict[str, Any] = response.json()
     except ValueError:
         payload = {"detail": response.text[:200]}
     if response.status_code >= 400:
-        logger.warning("strategy_create_refused", status_code=response.status_code, detail=payload.get("detail"))
+        logger.warning("strategy_call_refused", service=service, status_code=response.status_code)
         raise HTTPException(status_code=response.status_code, detail=payload.get("detail", payload))
     return payload
 
 
-def _publish_audit(strategy_id: str, body: dict[str, Any]) -> None:
+def _publish_audit(action: str, strategy_id: str, payload: dict[str, Any]) -> None:
     """Fire-and-forget; a failed publish never fails the request."""
     try:
         envelope = EventEnvelope.create(
-            event_type=f"audit.admin.{_AUDIT_ACTION}",
+            event_type=f"audit.admin.{action}",
             source="api-gateway",
             environment="paper",
-            payload={key: body[key] for key in ("strategy_id", "family", "parameters", "symbols", "intervals")},
+            payload=payload,
             metadata={"actor": _operator, "target": strategy_id},
         )
-        asyncio.create_task(get_nats().publish_event(f"audit.admin.{_AUDIT_ACTION}", envelope))
+        asyncio.create_task(get_nats().publish_event(f"audit.admin.{action}", envelope))
     except Exception as exc:
-        logger.warning("audit_publish_failed", action=_AUDIT_ACTION, error=str(exc))
+        logger.warning("audit_publish_failed", action=action, error=str(exc))
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, summary="Create a strategy at proposed, from a template")
 async def create_strategy(request: NewStrategyRequest) -> dict[str, Any]:
     body = _registry_body(request)
-    created = await _post_to_registry(body)
-    _publish_audit(request.strategy_id, body)
+    created = await _forward("POST", f"{_urls.strategy_registry}/api/v1/strategies/", "the strategy registry", body)
+    audited = {key: body[key] for key in ("strategy_id", "family", "parameters", "symbols", "intervals")}
+    _publish_audit("strategy_created", request.strategy_id, audited)
     logger.info("strategy_created", strategy_id=request.strategy_id, family=request.family)
     return created
+
+
+class AdvanceStrategyRequest(BaseModel):
+    """The backtest run to judge the next stage on. Evidence and stage are not the caller's to send."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    job_id: str = Field(pattern=_ID_PATTERN)
+
+
+class ApproveStrategyRequest(AdvanceStrategyRequest):
+    note: str = Field(min_length=1, max_length=500)
+
+
+def _promotion_url(strategy_id: str, action: str = "") -> str:
+    return f"{_urls.promotion}/api/v1/promotion/strategies/{strategy_id}{action}"
+
+
+@router.get("/{strategy_id}/promotion", summary="A strategy's stage, next stage and the evidence behind each")
+async def promotion_state(strategy_id: str = StrategyId) -> dict[str, Any]:
+    return await _forward("GET", _promotion_url(strategy_id), "promotion-svc")
+
+
+@router.post("/{strategy_id}/advance", summary="Advance a strategy one stage on a backtest run, if the gates pass")
+async def advance_strategy(request: AdvanceStrategyRequest, strategy_id: str = StrategyId) -> dict[str, Any]:
+    body = {"job_id": request.job_id, "operator": _operator}
+    state = await _forward("POST", _promotion_url(strategy_id, "/advance"), "promotion-svc", body)
+    _publish_audit(
+        "strategy_advanced",
+        strategy_id,
+        {"strategy_id": strategy_id, "job_id": request.job_id, "stage": state.get("stage")},
+    )
+    return state
+
+
+@router.post("/{strategy_id}/approve", summary="Approve a shadow-validated strategy for paper trading")
+async def approve_strategy(request: ApproveStrategyRequest, strategy_id: str = StrategyId) -> dict[str, Any]:
+    body = {"job_id": request.job_id, "note": request.note, "operator": _operator}
+    state = await _forward("POST", _promotion_url(strategy_id, "/approve"), "promotion-svc", body)
+    _publish_audit(
+        "strategy_approved",
+        strategy_id,
+        {"strategy_id": strategy_id, "job_id": request.job_id, "stage": state.get("stage"), "note": request.note},
+    )
+    return state

@@ -10,11 +10,15 @@ vi.mock('@/api/client', () => ({
     getDashboardStrategies: vi.fn(),
     getStrategyTemplates: vi.fn(),
     createStrategy: vi.fn(),
+    getPromotion: vi.fn(),
+    advanceStrategy: vi.fn(),
+    approveStrategy: vi.fn(),
   },
 }));
 vi.mock('@/api/ops', () => ({
   opsApi: {
     listBacktests: vi.fn(),
+    listBacktestResults: vi.fn(),
   },
 }));
 
@@ -185,5 +189,30 @@ describe('StrategiesPage', () => {
     const link = screen.getByRole('link', { name: 'Backtest it' });
     expect(link).toHaveAttribute('href', '/markets/backtest?strategy=my-momentum-v1&symbol=BTC-USDT&interval=1h');
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Create strategy' })).not.toBeInTheDocument());
+  });
+
+  test('clicking a strategy opens its promotion panel', async () => {
+    vi.mocked(api.getDashboardStrategies).mockResolvedValue(payload);
+    vi.mocked(opsApi.listBacktestResults).mockResolvedValue({ runs: [] });
+    vi.mocked(api.getPromotion).mockResolvedValue({
+      strategy_id: 'sma-cross',
+      family: 'momentum',
+      stage: 'proposed',
+      registry_stage: 'proposed',
+      in_sync: true,
+      next_stage: 'backtested',
+      needs_approval: false,
+      candidate_id: null,
+      approved_by: null,
+      approved_at: null,
+      evidence: [],
+    });
+
+    renderPage();
+    fireEvent.click(await screen.findByText('sma-cross name'));
+
+    const panel = await screen.findByRole('region', { name: 'Promotion: sma-cross' });
+    expect(await within(panel).findByText('Stage proposed · next backtested')).toBeInTheDocument();
+    expect(api.getPromotion).toHaveBeenCalledWith('sma-cross');
   });
 });

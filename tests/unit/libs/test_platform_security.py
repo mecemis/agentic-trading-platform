@@ -90,22 +90,32 @@ class TestRBAC:
             # creating a strategy at proposed from a family template; the
             # registry fixes its parameters once it leaves proposed
             Permission.PROPOSE_STRATEGY,
+            # advancing and approving through promotion-svc, which runs the
+            # gates on evidence it reads itself and alone records the stage
+            Permission.PROMOTE_STRATEGY,
+            Permission.APPROVE_STRATEGY,
         }
         granted = {p for p in Permission if has_permission((Role.GATEWAY.value,), p)}
         assert granted == proxied
 
-    def test_gateway_cannot_manage_users_config_or_promote_and_approve_strategies(self) -> None:
-        # The gateway does not authenticate its callers, so a stage change
-        # (ungated in the registry) or an approval must not be reachable through it.
+    def test_gateway_cannot_manage_users_config_or_record_a_stage(self) -> None:
+        # The gateway does not authenticate its callers, so the registry's
+        # ungated stage write must not be reachable through it.
         for p in (
             Permission.MANAGE_USERS,
             Permission.UPDATE_CONFIG,
-            Permission.PROMOTE_STRATEGY,
-            Permission.APPROVE_STRATEGY,
+            Permission.RECORD_STAGE,
             Permission.PLACE_MANUAL_ORDER,
             Permission.PUBLISH_INTENT,
         ):
             assert not has_permission((Role.GATEWAY.value,), p)
+
+    def test_only_promotion_svc_records_a_stage(self) -> None:
+        # The registry's stage is written after the gates pass, by promotion-svc.
+        granted = {p for p in Permission if has_permission((Role.PROMOTION.value,), p)}
+        assert granted == {Permission.READ_STRATEGIES, Permission.RECORD_STAGE}
+        for role in (Role.VIEWER, Role.ANALYST, Role.OPERATOR, Role.SERVICE, Role.GATEWAY):
+            assert not has_permission((role.value,), Permission.RECORD_STAGE), role
 
     def test_service_token_cannot_activate_kill_switch(self) -> None:
         assert not has_permission((Role.SERVICE.value,), Permission.ACTIVATE_KILL_SWITCH)

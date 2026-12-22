@@ -3,13 +3,16 @@
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 
+import httpx
 from fastapi import FastAPI
-from platform_security import JWTSettings
+from platform_security import JWTSettings, Role
+from platform_security.service_token import ServiceTokenAuth
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from platform_config.database import close_db, get_engine, init_db
 from platform_observability import get_logger
 from platform_observability.app_scaffold import apply_standard_hardening
+from promotion_svc.clients import Backtests, HttpBacktests, HttpRegistry, Registry
 from promotion_svc.config import PromotionSettings
 from promotion_svc.store import (
     CandidateStore,
@@ -19,9 +22,12 @@ from promotion_svc.store import (
 
 logger = get_logger(__name__)
 
+#: promotion-svc's subject on its calls to the registry and backtest-engine.
+PROMOTION_SUBJECT = "promotion-svc"
+
 
 def _build_lifespan(
-    *, settings: PromotionSettings, owns_db: bool
+    *, settings: PromotionSettings, owns_db: bool, http: httpx.AsyncClient | None = None
 ) -> Callable[[FastAPI], AbstractAsyncContextManager[None]]:
     """Build a lifespan context that owns the DB engine only when needed.
 
@@ -44,6 +50,8 @@ def _build_lifespan(
         try:
             yield
         finally:
+            if http is not None:
+                await http.aclose()
             if owns_db:
                 await close_db()
             logger.info("service_stopping", service="promotion-svc")
@@ -55,6 +63,8 @@ def create_app(
     settings: PromotionSettings | None = None,
     jwt_settings: JWTSettings | None = None,
     store: CandidateStore | None = None,
+    registry: Registry | None = None,
+    backtests: Backtests | None = None,
 ) -> FastAPI:
     """Create the FastAPI application with standard hardening.
 
@@ -68,11 +78,11 @@ def create_app(
       promotion_svc.main:app`` still boots without Postgres for quick
       local iteration.
 
-    The in-memory fallback is a hard operational footgun in production
-    — startup logs ``durable_store=False`` and the settings flag
-    ``use_postgres_store`` must be explicitly set to True. A future
-    change can make that the default once every environment is known
-    to have Postgres provisioned.
+    The Postgres store is the default: promotion-svc is the only writer
+    of a strategy's stage, so its candidates must survive a restart.
+
+    ``registry`` and ``backtests`` default to HTTP clients that sign each
+    request with promotion-svc's own service token (role ``promotion``).
     """
     cfg = settings or PromotionSettings()
     jwt = jwt_settings or JWTSettings()
@@ -100,10 +110,19 @@ def create_app(
             ),
         )
 
+    http: httpx.AsyncClient | None = None
+    if registry is None or backtests is None:
+        http = httpx.AsyncClient(
+            auth=ServiceTokenAuth(jwt, subject=PROMOTION_SUBJECT, role=Role.PROMOTION),
+            timeout=cfg.downstream_timeout_seconds,
+        )
+        registry = registry or HttpRegistry(http, cfg.strategy_registry_url)
+        backtests = backtests or HttpBacktests(http, cfg.backtest_engine_url)
+
     app = FastAPI(
         title="Promotion Service",
         version="0.1.0",
-        lifespan=_build_lifespan(settings=cfg, owns_db=owns_db),
+        lifespan=_build_lifespan(settings=cfg, owns_db=owns_db, http=http),
     )
 
     apply_standard_hardening(
@@ -115,10 +134,20 @@ def create_app(
     )
 
     from promotion_svc.routes import build_router
+    from promotion_svc.strategy_routes import build_strategy_router
 
     app.include_router(
         build_router(
             store=candidate_store,
+            jwt_settings=jwt,
+            auth_required=cfg.auth_required,
+        )
+    )
+    app.include_router(
+        build_strategy_router(
+            store=candidate_store,
+            registry=registry,
+            backtests=backtests,
             jwt_settings=jwt,
             auth_required=cfg.auth_required,
         )

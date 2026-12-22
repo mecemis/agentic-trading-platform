@@ -51,9 +51,15 @@ def test_an_analyst_may_propose_but_not_promote_or_retire(client: TestClient) ->
     assert _status(client, RETIRE, Role.ANALYST) == 403
 
 
-def test_an_operator_may_promote_and_retire(client: TestClient) -> None:
-    assert _status(client, PROMOTE, Role.OPERATOR) not in (401, 403)
+def test_an_operator_may_retire_but_not_record_a_stage(client: TestClient) -> None:
+    """A stage moves through promotion-svc's gates, not straight in the registry."""
+    assert _status(client, PROMOTE, Role.OPERATOR) == 403
     assert _status(client, RETIRE, Role.OPERATOR) not in (401, 403)
+
+
+def test_promotion_svc_records_the_stage(client: TestClient) -> None:
+    assert _status(client, PROMOTE, Role.PROMOTION) not in (401, 403)
+    assert _status(client, RETIRE, Role.PROMOTION) == 403
 
 
 def test_the_gateway_may_create_and_retire_for_the_dashboard_but_not_promote(client: TestClient) -> None:

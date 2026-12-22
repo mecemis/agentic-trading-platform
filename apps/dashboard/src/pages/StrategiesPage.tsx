@@ -16,6 +16,7 @@ import type { StrategyFilters, StrategyRow } from '@/lib/strategies';
 import { fmtDate, fmtUsd } from '@/lib/format';
 import { NewStrategyForm } from '@/components/strategies/NewStrategyForm';
 import type { CreatedStrategy } from '@/components/strategies/NewStrategyForm';
+import { PromotionPanel } from '@/components/strategies/PromotionPanel';
 
 // The platform is paper-only; PnL contributions come from the paper book.
 const ENVIRONMENT = 'paper';
@@ -105,6 +106,7 @@ export function StrategiesPage() {
   const [tab, setTab] = useState<'registry' | 'backtests'>('registry');
   const [formOpen, setFormOpen] = useState(false);
   const [created, setCreated] = useState<CreatedStrategy | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
 
   const query = useDashboardStrategies(ENVIRONMENT);
   const backtests = useBacktestJobs();
@@ -204,6 +206,8 @@ export function StrategiesPage() {
         </div>
       </div>
 
+      {selected && <PromotionPanel key={selected} strategyId={selected} onClose={() => setSelected(null)} />}
+
       <div className="tabs">
         <TabButton active={tab === 'registry'} onClick={() => setTab('registry')}>
           {t('registry.tabRegistry')}
@@ -233,11 +237,13 @@ export function StrategiesPage() {
               onChange={(key, value) => setFilters((prev) => ({ ...prev, [key]: value }))}
               onReset={() => setFilters(NO_FILTERS)}
             />
+            <p className="text-xs text-secondary">{t('registry.rowHint')}</p>
           </div>
           <DataTable
             columns={strategyColumns}
             data={visibleRows}
             keyExtractor={(r) => r.id}
+            onRowClick={(r) => setSelected(r.strategyId)}
             loading={isLoading}
             emptyMessage={registryEmpty}
             compact
