@@ -200,5 +200,19 @@
     "message": "Emekliye ayırmak kalıcıdır: strateji terfi yolundan çıkar; paper runner açık pozisyonu bir sonraki kapanan barda (risk kapısından geçirerek) kapatır ve sonrasında onun için karar vermez.",
     "confirm": "Stratejiyi emekliye ayır",
     "done": "Emekliye ayrıldı. Runner açık pozisyonu bir sonraki barda kapatır."
+  },
+  "pause": {
+    "button": "Duraklat",
+    "title": "{{id}} duraklatılsın",
+    "message": "Duraklatılınca sanal runner bu strateji için yeni pozisyon açmaz; açık pozisyon yönetilmeye devam eder: zarar durdurma, kâr alma ve kapanış sinyali onu yine kapatır.",
+    "confirm": "Stratejiyi duraklat",
+    "done": "Duraklatıldı. Devam ettirene kadar yeni pozisyon açmaz."
+  },
+  "resume": {
+    "button": "Devam ettir",
+    "title": "{{id}} devam etsin",
+    "message": "Devam ettirilince sanal runner bir sonraki kapanan mumdan itibaren bu strateji için yine karar verir, girişler dahil.",
+    "confirm": "Stratejiyi devam ettir",
+    "done": "Devam ediyor. Runner bir sonraki mumdan itibaren yine işlem yapar."
   }
 }

@@ -206,7 +206,14 @@ export function StrategiesPage() {
         </div>
       </div>
 
-      {selected && <PromotionPanel key={selected} strategyId={selected} onClose={() => setSelected(null)} />}
+      {selected && (
+        <PromotionPanel
+          key={selected}
+          strategyId={selected}
+          active={registry?.items.find((s) => s.strategy_id === selected)?.is_active ?? true}
+          onClose={() => setSelected(null)}
+        />
+      )}
 
       <div className="tabs">
         <TabButton active={tab === 'registry'} onClick={() => setTab('registry')}>

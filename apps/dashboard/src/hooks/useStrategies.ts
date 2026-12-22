@@ -67,3 +67,15 @@ export function useRetireStrategy(strategyId: string) {
     },
   });
 }
+
+/** Pause (``active``) or resume a strategy; paused, its exits keep running and it opens nothing. */
+export function useToggleStrategy(strategyId: string, active: boolean) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => (active ? api.pauseStrategy(strategyId) : api.resumeStrategy(strategyId)),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['strategy-promotion', strategyId] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard-strategies'] });
+    },
+  });
+}

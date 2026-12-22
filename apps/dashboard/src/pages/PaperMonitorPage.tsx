@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { MetricCard, StatusBadge, DataTable, SectionHeader } from '@/components/ui';
+import { ResetPaperAccount } from '@/components/portfolio/ResetPaperAccount';
 import type { Column } from '@/components/ui';
 import type { Position } from '@/types';
 import { isDownstreamError } from '@/types/overview';
@@ -158,7 +159,7 @@ export function PaperMonitorPage() {
 
   return (
     <div className="page-grid">
-      <SectionHeader title={t('paper.title')} subtitle={t('paper.subtitle')} />
+      <SectionHeader title={t('paper.title')} subtitle={t('paper.subtitle')} actions={<ResetPaperAccount />} />
 
       {query.isError && <Alert>{query.error.message}</Alert>}
       {positionsError !== null && <Alert>{t('paper.positionsUnavailable', { error: positionsError })}</Alert>}

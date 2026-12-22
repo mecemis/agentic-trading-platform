@@ -114,10 +114,23 @@ shows the stage as `retired` with nothing next. On the next closed bar the
 runner closes the strategy's open position, through the risk gate like any
 other intent, and decides nothing for it after that.
 
-A paused strategy (`is_active=false` in the registry) opens nothing, but the
-runner keeps running its exits: the stop and target set at entry and the
-evaluator's close signal. To stop all trading at once, use the kill switch on
-**Settings**: the risk gate then rejects every intent, exits included.
+**Pause** in the panel of an approved strategy (it sets `is_active=false` in
+the registry) stops its entries but keeps its exits: the runner still closes
+the position on the stop and target set at entry, and on the evaluator's close
+signal. **Resume** lets it enter again from the next closed bar. To stop all
+trading at once, use the kill switch on **Settings**: the risk gate then
+rejects every intent, exits included.
+
+### Start the paper account over
+
+**Paper monitor → Reset paper account**, then type `reset`. One audited call
+(`POST /api/v1/admin/reset-paper`) pauses every approved, active strategy (the
+dialog lists them, so you can resume them), clears paper positions and orders,
+puts the balance back at 100,000, resets the risk engine's book at that
+equity (peak, drawdown, daily loss, exposures) and clears the runner's tracked
+positions. The kill switch, maintenance mode and disabled symbols are kept: a
+reset never lifts a stop. If a step fails the dialog names it; the risk book
+is reset only when the portfolio reports its new equity.
 
 ## When something does not happen
 

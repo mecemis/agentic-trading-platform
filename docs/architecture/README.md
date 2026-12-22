@@ -334,6 +334,14 @@ the stage as `retired`. The dashboard shows
 the latest decisions in the strategy's panel once it is approved
 (`GET /api/v1/strategies/{id}/runner`).
 
+A paper reset (`POST /api/v1/admin/reset-paper`) is one gateway call run in
+order: pause every approved, active strategy; reset paper-execution and
+portfolio-state; reset the risk engine's book at the portfolio's new equity
+(`POST /api/v1/risk/state/reset`, which keeps the kill switch, maintenance mode
+and disabled symbols); clear the runner's barriers
+(`POST /api/v1/runner/barriers/clear`). The runner's write routes need an
+operator token (`OVERRIDE_RISK`), as paper-execution's reset does.
+
 ## Events
 
 Subjects are defined once in `platform_events.subjects`. The ones in use:

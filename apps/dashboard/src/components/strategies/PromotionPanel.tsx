@@ -5,6 +5,7 @@ import type { BacktestRunSummary } from '@/types/ops';
 import { useBacktestRunSummaries } from '@/hooks/useOps';
 import { usePromoteStrategy, usePromotionState } from '@/hooks/useStrategies';
 import { fmtDate } from '@/lib/format';
+import { PauseStrategy } from './PauseStrategy';
 import { RetireStrategy } from './RetireStrategy';
 import { RunnerDecisions } from './RunnerDecisions';
 
@@ -12,6 +13,8 @@ const DASH = '—';
 
 interface PromotionPanelProps {
   readonly strategyId: string;
+  /** The registry's ``is_active``: an approved strategy offers Pause or Resume from it. */
+  readonly active?: boolean;
   readonly onClose: () => void;
 }
 
@@ -52,7 +55,7 @@ function EvidenceList({ state }: { readonly state: PromotionState }) {
 }
 
 /** Advance or approve a strategy on a backtest run; promotion-svc reads the run and runs the gates. */
-export function PromotionPanel({ strategyId, onClose }: PromotionPanelProps) {
+export function PromotionPanel({ strategyId, active = true, onClose }: PromotionPanelProps) {
   const { t } = useTranslation('strategy');
   const query = usePromotionState(strategyId);
   const runsQuery = useBacktestRunSummaries();
@@ -144,6 +147,7 @@ export function PromotionPanel({ strategyId, onClose }: PromotionPanelProps) {
             </div>
           )}
           <p className="text-xs new-strategy__hint">{t('promotion.hint')}</p>
+          {state.stage === 'approved' && <PauseStrategy strategyId={strategyId} active={active} />}
           {state.stage !== 'retired' && <RetireStrategy strategyId={strategyId} />}
         </>
       )}

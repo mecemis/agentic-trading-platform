@@ -13,6 +13,8 @@ vi.mock('@/api/client', () => ({
     approveStrategy: vi.fn(),
     getRunnerDecisions: vi.fn(),
     retireStrategy: vi.fn(),
+    pauseStrategy: vi.fn(),
+    resumeStrategy: vi.fn(),
   },
 }));
 vi.mock('@/api/ops', () => ({ opsApi: { listBacktestResults: vi.fn() } }));
@@ -177,6 +179,19 @@ describe('PromotionPanel', () => {
 
     await waitFor(() => expect(api.retireStrategy).toHaveBeenCalledWith(SID));
     expect(await screen.findByRole('status')).toHaveTextContent('Retired');
+  });
+
+  test('an approved strategy can be paused, a proposed one cannot', async () => {
+    vi.mocked(api.getPromotion).mockResolvedValue(state({ stage: 'approved', registry_stage: 'approved', next_stage: null }));
+    vi.mocked(api.getRunnerDecisions).mockResolvedValue({ decisions: [] });
+    const { unmount } = render(<PromotionPanel strategyId={SID} active onClose={vi.fn()} />, { wrapper: wrapper() });
+    expect(await screen.findByRole('button', { name: 'Pause' })).toBeInTheDocument();
+    unmount();
+
+    vi.mocked(api.getPromotion).mockResolvedValue(state());
+    render(<PromotionPanel strategyId={SID} active onClose={vi.fn()} />, { wrapper: wrapper() });
+    expect(await screen.findByRole('button', { name: 'Retire' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
   });
 
   test('a retired strategy offers no retire button', async () => {

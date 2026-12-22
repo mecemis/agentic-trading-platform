@@ -368,5 +368,15 @@
     "armingNote": "Yalnızca limit. Bu venue'nun gerçek paraya ulaşıp ulaşamayacağı ortam değişkenlerinde (USE_TESTNET / ALLOW_MAINNET) belirlenir, buradan değiştirilemez.",
     "overrideBy": "Limitleri en son {{who}} değiştirdi — {{when}}",
     "revertToConfigured": "Yapılandırılmışa dön"
+  },
+  "resetPaper": {
+    "button": "Sanal hesabı sıfırla",
+    "title": "Sanal hesap sıfırlansın",
+    "message": "Sanal hesap 100.000 ile baştan başlar: onaylı stratejiler duraklatılır, tüm sanal pozisyonlar ve emirler silinir, risk motoru eski en yüksek bakiyeyi ve zararları unutur, runner takip ettiği pozisyonları unutur. Acil durdurma, bakım modu ve kapalı semboller olduğu gibi kalır. Geri alınamaz.",
+    "confirm": "Hesabı sıfırla",
+    "done": "Sıfırlandı. Sanal hesapta 100.000 var.",
+    "paused": "Duraklatılanlar: {{ids}}. Hazır olunca panellerinden devam ettir.",
+    "pausedNone": "İşlem yapan strateji yoktu.",
+    "failed": "Bazı adımlar başarısız oldu: {{steps}}."
   }
 }

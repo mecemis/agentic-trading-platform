@@ -200,5 +200,19 @@
     "message": "Retiring is permanent: the strategy leaves the promotion path, and the paper runner closes its open position on the next closed bar (through the risk gate) and decides nothing for it after that.",
     "confirm": "Retire strategy",
     "done": "Retired. The runner closes any open position on the next bar."
+  },
+  "pause": {
+    "button": "Pause",
+    "title": "Pause {{id}}",
+    "message": "Paused, the paper runner opens nothing for this strategy; an open position stays managed: its stop and target still close it, and so does its close signal.",
+    "confirm": "Pause strategy",
+    "done": "Paused. It opens nothing until you resume it."
+  },
+  "resume": {
+    "button": "Resume",
+    "title": "Resume {{id}}",
+    "message": "Resumed, the paper runner decides for this strategy again from the next closed bar, entries included.",
+    "confirm": "Resume strategy",
+    "done": "Resumed. The runner trades it again from the next bar."
   }
 }

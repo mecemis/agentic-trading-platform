@@ -224,6 +224,12 @@ export const api = {
     }),
   retireStrategy: (strategyId: string) =>
     request<AdminActionResponse>(`/admin/retire-strategy/${encodeURIComponent(strategyId)}`, { method: "POST" }),
+  resetPaper: () =>
+    request<AdminActionResponse>("/admin/reset-paper", { method: "POST", body: JSON.stringify({ environment: "paper" }) }),
+  pauseStrategy: (strategyId: string) =>
+    request<AdminActionResponse>(`/admin/pause-strategy/${encodeURIComponent(strategyId)}`, { method: "POST" }),
+  resumeStrategy: (strategyId: string) =>
+    request<AdminActionResponse>(`/admin/resume-strategy/${encodeURIComponent(strategyId)}`, { method: "POST" }),
   getRunnerDecisions: (strategyId: string) =>
     request<RunnerDecisionsResponse>(`/strategies/${encodeURIComponent(strategyId)}/runner`),
   approveStrategy: (strategyId: string, jobId: string, note: string) =>

@@ -368,5 +368,15 @@
     "armingNote": "Limits only. Whether this venue can reach real money is set in the environment (USE_TESTNET / ALLOW_MAINNET) and cannot be changed from here.",
     "overrideBy": "Limits last changed by {{who}} at {{when}}",
     "revertToConfigured": "Revert to configured"
+  },
+  "resetPaper": {
+    "button": "Reset paper account",
+    "title": "Reset the paper account",
+    "message": "Starts the paper account over at 100,000: approved strategies are paused, every paper position and order is cleared, the risk engine forgets the old peak and losses, and the runner forgets its tracked positions. The kill switch, maintenance mode and disabled symbols are kept. This cannot be undone.",
+    "confirm": "Reset account",
+    "done": "Reset. The paper account holds 100,000.",
+    "paused": "Paused: {{ids}}. Resume them from their panel when ready.",
+    "pausedNone": "No strategy was trading.",
+    "failed": "Some steps failed: {{steps}}."
   }
 }
