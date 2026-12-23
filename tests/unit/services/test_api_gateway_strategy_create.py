@@ -140,3 +140,68 @@ def test_a_duplicate_id_surfaces_as_conflict(bus: _RecordingBus) -> None:
     assert response.status_code == 409
     assert "already exists" in response.json()["detail"]
     assert bus.events == []
+
+
+RULES = {
+    "entry_long": {
+        "mode": "all",
+        "conditions": [{"left": {"indicator": "rsi", "period": 14}, "op": "<", "right": {"value": 25}}],
+    },
+    "stop": {"kind": "pct", "value": 0.03},
+}
+
+
+def _rules_body(**overrides: Any) -> dict[str, Any]:
+    rules = {
+        "strategy_id": "rsi-dip-v1",
+        "name": "RSI dip",
+        "family": "rules",
+        "parameters": RULES,
+        "description": "buy BTC when RSI(14) drops under 25, stop 3%",
+    }
+    return _body(**{**rules, **overrides})
+
+
+def test_a_rules_strategy_is_validated_by_its_own_checker(bus: _RecordingBus) -> None:
+    seen = _wire()
+    bad = {**RULES, "stop": {"kind": "pct", "value": 0.9}}
+
+    refused = _client().post("/api/v1/strategies", json=_rules_body(parameters=bad))
+    created = _client().post("/api/v1/strategies", json=_rules_body(drafted_by="claude-cli/sonnet"))
+
+    assert refused.status_code == 422
+    assert any(e.startswith("stop: ") for e in refused.json()["detail"]["errors"])
+    assert created.status_code == 201
+    [request] = seen
+    sent = json.loads(request.content)
+    assert sent["family"] == "rules"
+    assert sent["parameters"] == RULES
+    assert sent["created_by"] == "llm-draft:claude-cli/sonnet"
+    assert sent["description"] == "buy BTC when RSI(14) drops under 25, stop 3%"
+    assert sent["regime_compatibility"]  # an empty list would match no regime
+
+
+def test_a_rules_strategy_needs_the_description_it_was_drafted_from(bus: _RecordingBus) -> None:
+    seen = _wire()
+
+    response = _client().post("/api/v1/strategies", json={**_rules_body(), "description": None})
+
+    assert response.status_code == 422
+    assert seen == []
+
+
+def test_drafted_by_is_kept_to_a_backend_and_model_name(bus: _RecordingBus) -> None:
+    _wire()
+
+    response = _client().post("/api/v1/strategies", json=_rules_body(drafted_by="Robert'); DROP"))
+
+    assert response.status_code == 422
+
+
+def test_only_a_rules_strategy_can_be_marked_as_drafted(bus: _RecordingBus) -> None:
+    seen = _wire()
+
+    response = _client().post("/api/v1/strategies", json=_body(drafted_by="claude-cli/sonnet"))
+
+    assert response.status_code == 422
+    assert seen == []

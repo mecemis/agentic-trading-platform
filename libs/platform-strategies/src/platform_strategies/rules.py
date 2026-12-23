@@ -16,7 +16,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from platform_strategies import indicators as ind
-from platform_strategies.evaluators import StrategySignal
+from platform_strategies.signals import StrategySignal
 
 HISTORY_KEY = "_bars"
 POSITION_KEY = "_position"
@@ -191,6 +191,23 @@ def max_lookback(rules: RuleSet) -> int:
 
 
 # ---------------------------------------------------------------- evaluation
+
+
+def rules_inputs(params: dict[str, Any], series: dict[str, list[float]], position: str | None) -> dict[str, Any]:
+    """What a caller adds to ``strategy_params`` for a ``rules`` strategy.
+
+    ``series`` holds ``open/high/low/close/volume`` oldest first, decision bar
+    last; only the bars an evaluation reads are passed on. The backtest and
+    the runner both call this, so they hand the evaluator the same window.
+    """
+    keep = max_lookback(RuleSet.model_validate(_rule_fields(params))) + 1
+    return {HISTORY_KEY: {k: v[-keep:] for k, v in series.items()}, POSITION_KEY: position}
+
+
+def bars_needed(params: dict[str, Any]) -> int:
+    """Bars a caller must load for one decision: the lookback, the previous bar and one spare."""
+    return min(max_lookback(RuleSet.model_validate(_rule_fields(params))) + 2, LOOKBACK_CAP)
+
 
 Bars = dict[str, list[float]]
 

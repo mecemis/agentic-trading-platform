@@ -23,6 +23,8 @@ from platform_strategies.evaluators import (
     EVALUATOR_REGISTRY,
 )
 from platform_strategies.features import compute_features
+from platform_strategies.rules import bars_needed as rules_bars_needed
+from platform_strategies.rules import rules_inputs
 
 from backtest_engine_svc.pairs_trading import (
     PairsTradingParams,
@@ -49,6 +51,7 @@ PAIRS_TRADING_FAMILY = "pairs_trading"
 # also bypasses the EVALUATOR_REGISTRY and runs through a dedicated
 # simulator. See ``backtest_engine_svc.tsmom``.
 TSMOM_FAMILY = "tsmom"
+RULES_FAMILY = "rules"
 
 
 # ---------------------------------------------------------------------------
@@ -265,6 +268,7 @@ def run_backtest(
     tb_config = _build_triple_barrier_config(config.strategy_params)
 
     run_id = str(uuid.uuid4())
+    opens: list[float] = []
     closes: list[float] = []
     highs: list[float] = []
     lows: list[float] = []
@@ -284,6 +288,7 @@ def run_backtest(
     pending_close: Any | None = None  # close_long / close_short signal
 
     for bar_idx, candle in enumerate(candles):
+        opens.append(candle.open)
         closes.append(candle.close)
         highs.append(candle.high)
         lows.append(candle.low)
@@ -410,6 +415,11 @@ def run_backtest(
             continue
 
         # --- Evaluate strategy ---
+        extra: dict[str, Any] = {}
+        if config.strategy_family == RULES_FAMILY:
+            series = {"open": opens, "high": highs, "low": lows, "close": closes, "volume": volumes}
+            held = open_positions[0].direction if open_positions else None
+            extra = rules_inputs(config.strategy_params, series, held)
         signal = evaluator.evaluate(
             features=features,
             strategy_params={
@@ -417,6 +427,7 @@ def run_backtest(
                 "strategy_id": f"bt_{config.strategy_family}",
                 "strategy_version": "1.0.0",
                 "symbol": config.symbol,
+                **extra,
             },
         )
 
@@ -574,6 +585,8 @@ def _compute_warmup_bars_for_family(config: BacktestConfig) -> int:
         return int(params.get("lookback_bars", 60)) * 2
     if family == TSMOM_FAMILY:
         return int(params.get("lookback_bars", 30))
+    if family == RULES_FAMILY:
+        return rules_bars_needed(params)
     # Generic-evaluator families (breakout/momentum/etc.) — conservative 200-bar default.
     return 200
 

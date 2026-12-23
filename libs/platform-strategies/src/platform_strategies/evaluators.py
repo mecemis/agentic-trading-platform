@@ -7,24 +7,13 @@ decision includes a human-readable rationale.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, Protocol
 
+from platform_strategies.rules import RulesEvaluator
+from platform_strategies.signals import StrategySignal
 
-@dataclass(frozen=True)
-class StrategySignal:
-    """Output of strategy evaluation."""
-
-    strategy_id: str
-    strategy_version: str
-    symbol: str
-    direction: str  # "long", "short", "close_long", "close_short"
-    confidence: float
-    entry_price: Decimal | None
-    stop_loss: Decimal | None
-    take_profit: Decimal | None
-    rationale: str
+__all__ = ["EVALUATOR_REGISTRY", "StrategyEvaluator", "StrategySignal"]
 
 
 class StrategyEvaluator(Protocol):
@@ -415,13 +404,5 @@ EVALUATOR_REGISTRY: dict[str, type] = {
     "breakout": BreakoutEvaluator,
     "trend_following": MomentumEvaluator,
     "tsmom": TsmomEvaluator,
+    "rules": RulesEvaluator,
 }
-
-
-def _register_rules() -> None:
-    from platform_strategies.rules import RulesEvaluator
-
-    EVALUATOR_REGISTRY["rules"] = RulesEvaluator
-
-
-_register_rules()

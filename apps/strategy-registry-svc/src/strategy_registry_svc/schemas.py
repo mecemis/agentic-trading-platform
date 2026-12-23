@@ -18,6 +18,7 @@ VALID_FAMILIES = frozenset(
         "trend_following",
         "tsmom",
         "pairs_trading",
+        "rules",
     }
 )
 

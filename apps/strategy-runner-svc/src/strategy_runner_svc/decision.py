@@ -21,9 +21,11 @@ from typing import Any, Literal
 
 from platform_strategies.evaluators import EVALUATOR_REGISTRY
 from platform_strategies.features import compute_features
+from platform_strategies.rules import rules_inputs
 
 Action = Literal["open", "close", "hold"]
 
+RULES_FAMILY = "rules"
 #: Families whose position ends when the signal turns to the other side.
 _FLIP_FAMILIES = frozenset({"tsmom"})
 #: Exit methods the runner reproduces; others are refused, not approximated.
@@ -88,6 +90,16 @@ def _barrier_exit(bar: Bar, holding: Holding) -> Decision | None:
     return None
 
 
+def _series(bars: list[Bar]) -> dict[str, list[float]]:
+    return {
+        "open": [b.open for b in bars],
+        "high": [b.high for b in bars],
+        "low": [b.low for b in bars],
+        "close": [b.close for b in bars],
+        "volume": [b.volume for b in bars],
+    }
+
+
 def check_supported(family: str, params: dict[str, Any]) -> None:
     """Raise if the runner cannot run this strategy as its backtest does."""
     if family not in EVALUATOR_REGISTRY:
@@ -122,9 +134,12 @@ def decide(
 
     closes = [b.close for b in bars]
     features = compute_features(closes, [b.high for b in bars], [b.low for b in bars], [b.volume for b in bars])
+    extra: dict[str, Any] = {"_close_history": closes}
+    if family == RULES_FAMILY:
+        extra = rules_inputs(params, _series(bars), holding.side if holding is not None else None)
     signal = EVALUATOR_REGISTRY[family]().evaluate(
         features=features,
-        strategy_params={**params, "strategy_id": strategy_id, "symbol": symbol, "_close_history": closes},
+        strategy_params={**params, "strategy_id": strategy_id, "symbol": symbol, **extra},
     )
     if signal is None:
         return _hold("no signal")

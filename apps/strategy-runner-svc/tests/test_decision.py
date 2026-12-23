@@ -108,3 +108,57 @@ def test_a_family_without_a_per_bar_evaluator_is_unsupported() -> None:
 def test_a_triple_barrier_exit_is_unsupported_rather_than_approximated() -> None:
     with pytest.raises(UnsupportedStrategyError):
         _decide("momentum", {"exit_method": "triple_barrier"}, _bars(RISING))
+
+
+_RULES = {
+    "entry_long": {"mode": "all", "conditions": [{"left": {"indicator": "close"}, "op": ">", "right": {"value": 0}}]},
+    "exit_long": {"mode": "any", "conditions": [{"left": {"indicator": "close"}, "op": "<", "right": {"value": 50}}]},
+    "stop": {"kind": "pct", "value": 0.05},
+}
+
+
+def _flat_bars(closes: list[float]) -> list[Bar]:
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    return [
+        Bar(open_time=start + timedelta(hours=i), open=c, high=c, low=c, close=c, volume=1.0)
+        for i, c in enumerate(closes)
+    ]
+
+
+def test_a_rules_strategy_exits_on_its_exit_rule_while_holding() -> None:
+    holding = Holding(side="long", quantity=1.0, stop_loss=None, take_profit=None)
+
+    decision = decide(
+        family="rules",
+        params=_RULES,
+        bars=_flat_bars([100.0, 40.0]),
+        holding=holding,
+        strategy_id="r",
+        symbol="BTC-USDT",
+    )
+
+    assert (decision.action, decision.direction) == ("close", "close_long")
+
+
+def test_a_rules_strategy_enters_with_its_own_stop() -> None:
+    decision = decide(
+        family="rules", params=_RULES, bars=_flat_bars([100.0, 100.0]), holding=None, strategy_id="r", symbol="BTC-USDT"
+    )
+
+    assert (decision.action, decision.direction) == ("open", "long")
+    assert decision.stop_loss == pytest.approx(95.0)
+    assert decision.take_profit is None
+
+
+def test_the_runner_loads_enough_bars_for_a_long_rule() -> None:
+    from strategy_runner_svc.tick import _bars_needed
+
+    long_rule = {
+        **_RULES,
+        "entry_long": {
+            "mode": "all",
+            "conditions": [{"left": {"indicator": "close"}, "op": ">", "right": {"indicator": "sma", "period": 500}}],
+        },
+    }
+
+    assert _bars_needed(long_rule, "rules") == 502  # SMA(500) + the previous bar + one spare

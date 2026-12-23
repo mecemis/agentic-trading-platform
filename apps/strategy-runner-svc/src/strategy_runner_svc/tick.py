@@ -18,6 +18,7 @@ from decimal import ROUND_DOWN, Decimal
 from typing import Any, Final, Literal
 
 from platform_strategies.features import FEATURE_WINDOW_BARS
+from platform_strategies.rules import bars_needed as rules_bars_needed
 
 from platform_events.envelope import EventEnvelope
 from platform_events.payloads.signals import SignalIntentApprovedPayload
@@ -26,6 +27,7 @@ from platform_models.enums import PromotionStage
 from platform_observability import get_logger
 from platform_risk.contracts import RiskRequest, RiskResponse
 from strategy_runner_svc.decision import (
+    RULES_FAMILY,
     Bar,
     Decision,
     Holding,
@@ -121,7 +123,9 @@ def _mode(strategy: dict[str, Any], held: set[str]) -> tuple[Mode | None, str]:
     return mode, mode
 
 
-def _bars_needed(params: dict[str, Any]) -> int:
+def _bars_needed(params: dict[str, Any], family: str = "") -> int:
+    if family == RULES_FAMILY:
+        return min(MAX_BARS, max(FEATURE_WINDOW_BARS, rules_bars_needed(params)))
     lookback = int(params.get("lookback_bars", 0) or 0)
     return min(MAX_BARS, max(FEATURE_WINDOW_BARS, lookback + 1))
 
@@ -207,7 +211,11 @@ async def run_strategy(deps: RunnerDeps, strategy: dict[str, Any], summary: Tick
     strategy_id, params = strategy["strategy_id"], dict(strategy.get("parameters") or {})
     symbol, interval = strategy["symbols"][0], strategy["intervals"][0]
     step, now = INTERVALS[interval], deps.now()
-    bars = [b for b in await deps.closed_bars(symbol, interval, _bars_needed(params)) if b.open_time + step <= now]
+    bars = [
+        b
+        for b in await deps.closed_bars(symbol, interval, _bars_needed(params, strategy.get("family", "")))
+        if b.open_time + step <= now
+    ]
     if not bars or now - (bars[-1].open_time + step) > step:
         summary.skipped[strategy_id] = "no fresh closed bar"
         return

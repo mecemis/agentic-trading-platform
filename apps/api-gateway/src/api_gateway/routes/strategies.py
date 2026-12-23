@@ -79,6 +79,8 @@ class NewStrategyRequest(BaseModel):
     symbol: str = Field(pattern=r"^[A-Z0-9]{2,15}-[A-Z0-9]{2,10}$", description="e.g. BTC-USDT")
     interval: str
     max_allocation_pct: float = Field(default=10.0, gt=0, le=MAX_ALLOCATION_PCT)
+    #: ``<backend>/<model>`` when the rules came from a model's draft; recorded, never shown as human-written.
+    drafted_by: str | None = Field(default=None, pattern=r"^[a-z0-9._:/-]{1,120}$")
 
 
 @router.get("/templates", summary="Strategy families a user may create, with their parameters")
@@ -99,6 +101,10 @@ def _registry_body(request: NewStrategyRequest) -> dict[str, Any]:
     if template is None:
         raise _refuse([f"family: no template for {request.family!r}"])
     errors = validate_parameters(request.family, request.parameters)
+    if template.described and not (request.description or "").strip():
+        errors.append("description: required; it is the text the rules were drafted from")
+    if request.drafted_by and not template.described:
+        errors.append(f"drafted_by: only a described family is drafted, not {request.family!r}")
     if request.interval not in STRATEGY_INTERVALS:
         errors.append(f"interval: must be one of {', '.join(STRATEGY_INTERVALS)}")
     if errors:
@@ -114,7 +120,7 @@ def _registry_body(request: NewStrategyRequest) -> dict[str, Any]:
         "intervals": [request.interval],
         "regime_compatibility": list(template.regimes),
         "max_allocation_pct": request.max_allocation_pct,
-        "created_by": _operator,
+        "created_by": f"llm-draft:{request.drafted_by}" if request.drafted_by else _operator,
     }
 
 

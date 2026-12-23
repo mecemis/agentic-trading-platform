@@ -144,7 +144,8 @@ _TEMPLATES: tuple[FamilyTemplate, ...] = (
         label="Described rules",
         description="Rules drafted from a description: indicator comparisons, a stop and an optional target.",
         parameters=(),
-        regimes=(),
+        # Every regime: a described rule set says nothing about regimes, and an empty list matches none.
+        regimes=("trending_up", "trending_down", "ranging", "breakout", "neutral"),
         described=True,
     ),
 )
