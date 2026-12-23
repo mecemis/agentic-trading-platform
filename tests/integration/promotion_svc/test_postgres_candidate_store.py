@@ -404,10 +404,13 @@ async def test_save_replaces_artifacts_wholesale(
     after_first = advance_candidate(original, decision, first_art)
     await store.save(after_first)
 
-    # Second advance → 2 artifacts
+    # Second step, the approval → 2 artifacts
     decision2 = evaluate_promotion(after_first, report)
-    second_art = _artifact(PromotionStage.WF_VALIDATED, report)
-    after_second = advance_candidate(after_first, decision2, second_art)
+    assert decision2.requires_human_approval
+    second_art = _artifact(PromotionStage.APPROVED, report)
+    after_second = advance_candidate(
+        after_first, decision2, second_art, approved_by="operator@example.com", approved_at="2026-05-01T00:00:00Z"
+    )
     await store.save(after_second)
 
     got = await store.get(original.candidate_id)
@@ -415,7 +418,7 @@ async def test_save_replaces_artifacts_wholesale(
     assert len(got.artifacts) == 2
     assert got.artifacts[0].artifact_id == first_art.artifact_id
     assert got.artifacts[1].artifact_id == second_art.artifact_id
-    assert got.current_stage == PromotionStage.WF_VALIDATED
+    assert got.current_stage == PromotionStage.APPROVED
 
 
 async def test_reject_persists_rejection_fields(
