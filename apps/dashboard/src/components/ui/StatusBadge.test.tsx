@@ -33,6 +33,18 @@ describe('StatusBadge text', () => {
     expect(screen.getByText('custom')).toBeInTheDocument();
   });
 
+  it('reads a machine word given as the term in the UI language', async () => {
+    await i18n.changeLanguage('tr');
+    render(<StatusBadge status="success" term="low" />);
+    expect(screen.getByText('düşük')).toBeInTheDocument();
+  });
+
+  it('shows an unknown term as it came', async () => {
+    await i18n.changeLanguage('tr');
+    render(<StatusBadge status="success" term="half_open" />);
+    expect(screen.getByText('half_open')).toBeInTheDocument();
+  });
+
   it('reads the status in English under the English locale', () => {
     render(<StatusBadge status="degraded" />);
     expect(screen.getByText('degraded')).toBeInTheDocument();

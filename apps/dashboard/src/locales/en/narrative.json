@@ -11,7 +11,7 @@
   },
   "opp": {
     "title": "Opportunities",
-    "subtitle": "{{n}} scored tokens · by risk tier",
+    "subtitle": "{{n}} scored tokens · top {{listed}} listed · by risk tier",
     "bulkBtn": "✦ AI · most logical now",
     "bulkTitle": "AI: analyze the current set",
     "cellTitle": "AI due-diligence",

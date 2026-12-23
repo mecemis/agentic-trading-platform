@@ -11,6 +11,7 @@ import {
   useStrategyCatalog,
 } from '@/hooks/useOps';
 import type { BacktestJob, BacktestResultData, CatalogStrategy } from '@/types/ops';
+import { reasonText } from '@/lib/strategies';
 
 const INTERVALS = ['1m', '5m', '15m', '1h', '4h', '1d'];
 const STATUS_ORDER = ['LIVE', 'VALIDATED', 'PAPER', 'SHADOW', 'EXPERIMENTAL', 'RETIRED', 'KILLED', 'PAUSED'];
@@ -302,6 +303,13 @@ function groupByStatus(strategies: readonly CatalogStrategy[]): Record<string, C
   return out;
 }
 
+/** Why a strategy is out of service, in the UI language (the catalog's own text is English). */
+function deadWhy(t: TFunction<'strategy'>, strategy: CatalogStrategy): string {
+  if (strategy.status_label === 'KILLED') return t('backtest.whyKilled');
+  if (strategy.deactivation_reason == null) return t('backtest.whyRetiredBare');
+  return t('backtest.whyRetired', { reason: reasonText(t, strategy.deactivation_reason) });
+}
+
 function StrategyRow({
   strategy,
   checked,
@@ -324,7 +332,7 @@ function StrategyRow({
       <span className="backtest-picker__id">{strategy.strategy_id}</span>
       <span className="backtest-picker__family">{strategy.family}</span>
       {!strategy.backtestable && <span className="text-muted">{t('backtest.notBacktestable')}</span>}
-      {dead && strategy.why != null && <span className="text-muted backtest-picker__why">{strategy.why}</span>}
+      {dead && <span className="text-muted backtest-picker__why">{deadWhy(t, strategy)}</span>}
     </label>
   );
 }

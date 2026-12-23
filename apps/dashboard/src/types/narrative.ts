@@ -39,6 +39,9 @@ export interface TokenRow {
 
 export interface Opportunities {
   readonly generated_at: string;
+  /** Every scored token; the lists below stop at the top N. Absent in older snapshots. */
+  readonly n_scored?: number;
+  readonly tier_counts?: Readonly<Record<string, number>>;
   readonly tokens: ReadonlyArray<TokenRow>;
   readonly by_risk_tier: Record<string, ReadonlyArray<TokenRow>>;
 }

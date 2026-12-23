@@ -1,15 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { newsApi } from '@/api/news';
 import type { NewsAnalysisSummary, NewsFeedbackVerdict } from '@/types/news';
+import { NewsDisabledError, newsRetry } from '@/api/newsErrors';
 
 const LIST_REFETCH_MS = 60_000; // articles arrive every poll cycle (minutes), 1 min is plenty
 const ANALYSIS_POLL_MS = 3_000;
 
 export function useNewsArticles(params: { symbol: string; includeBroad: boolean; enabled?: boolean }) {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: ['news-articles', params.symbol, params.includeBroad],
     queryFn: () => newsApi.getArticles({ symbol: params.symbol, includeBroad: params.includeBroad }),
-    refetchInterval: LIST_REFETCH_MS,
+    refetchInterval: (query) => (query.state.error instanceof NewsDisabledError ? false : LIST_REFETCH_MS),
+    retry: newsRetry(queryClient.getDefaultOptions().queries?.retry as Parameters<typeof newsRetry>[0]),
     enabled: params.enabled ?? true,
   });
 }

@@ -36,7 +36,7 @@ export function VerdictBadge({ verdict }: { readonly verdict: TokenVerdict }) {
 }
 
 export function StageBadge({ stage }: { readonly stage: NarrativeStage }) {
-  return <StatusBadge status={STAGE_STATUS[stage] ?? 'unknown'} label={stage} size="sm" />;
+  return <StatusBadge status={STAGE_STATUS[stage] ?? 'unknown'} term={stage} size="sm" />;
 }
 
 export function PostureBadge({ posture }: { readonly posture: FlowPosture }) {

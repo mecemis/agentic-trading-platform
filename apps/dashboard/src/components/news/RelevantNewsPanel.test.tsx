@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { RelevantNewsPanel } from './RelevantNewsPanel';
+import { NewsDisabledError } from '@/api/newsErrors';
 import type { NewsArticleDetail, NewsArticleListItem } from '@/types/news';
 
 vi.mock('@/api/news', () => ({
@@ -110,6 +111,13 @@ describe('RelevantNewsPanel', () => {
     mockGetArticles.mockRejectedValue(new Error('news API error: 502'));
     renderPanel();
     await waitFor(() => expect(screen.getByText('News unavailable')).toBeTruthy());
+  });
+
+  test('with news collection off, says so and how to turn it on', async () => {
+    mockGetArticles.mockRejectedValue(new NewsDisabledError());
+    renderPanel();
+    expect(await screen.findByText('News is off')).toBeInTheDocument();
+    expect(screen.getByText(/LLM_RESEARCH_NEWS_ENABLED=true/)).toBeInTheDocument();
   });
 
   test('toggling include-broad refetches with the flag off', async () => {

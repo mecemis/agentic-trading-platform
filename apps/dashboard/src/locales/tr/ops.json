@@ -51,7 +51,10 @@
       "max_per_symbol_leverage_default": "Sembol Başına Kaldıraç Sınırı",
       "max_portfolio_aggregate_leverage": "Portföy Kaldıraç Sınırı",
       "stale_data_threshold_s": "Bayat Veri Eşiği"
-    }
+    },
+    "off": "kapalı",
+    "on": "açık",
+    "engaged": "devrede"
   },
   "health": {
     "title": "Servis Sağlığı",
@@ -94,7 +97,37 @@
     "colMessage": "Mesaj",
     "colStatus": "Durum",
     "empty": "Henüz bildirim yok",
-    "feedHint": "notification-svc günlüklerinden son {{n}} kayıt."
+    "feedHint": "notification-svc günlüklerinden son {{n}} kayıt.",
+    "action": {
+      "strategy_created": "Strateji oluşturuldu",
+      "strategy_retired": "Strateji emekliye ayrıldı",
+      "strategy_paused": "Strateji duraklatıldı",
+      "strategy_resumed": "Strateji sürdürüldü",
+      "strategy_gates_skipped": "Kapılar atlandı",
+      "promotion_gates_changed": "Terfi kapıları değişti",
+      "promotion_gates_reset": "Terfi kapıları sıfırlandı",
+      "paper_reset": "Sanal hesap sıfırlandı",
+      "position_closed_manually": "Pozisyon elle kapatıldı",
+      "llm_source_saved": "AI kaynağı kaydedildi",
+      "llm_source_deleted": "AI kaynağı silindi",
+      "risk_multiplier_set": "Risk çarpanı ayarlandı",
+      "research_control_set": "Araştırma ayarı değişti",
+      "symbol_disabled": "Sembol devre dışı bırakıldı",
+      "symbol_enabled": "Sembol açıldı",
+      "kill_switch_activated": "Kill switch devreye girdi",
+      "kill_switch_deactivated": "Kill switch kapatıldı",
+      "platform_status": "Platform durumu okundu"
+    },
+    "event": {
+      "promoted": "Strateji aşaması değişti",
+      "killEngaged": "Kill switch devreye girdi",
+      "killReleased": "Kill switch kapatıldı"
+    },
+    "msg": {
+      "admin": "{{actor}} · {{target}}",
+      "promoted": "{{id}} v{{version}}: {{from}} → {{to}} · {{actor}}",
+      "kill": "{{environment}} · {{actor}}: {{reason}}"
+    }
   },
   "emergency": {
     "title": "Acil Durum Kontrolleri",

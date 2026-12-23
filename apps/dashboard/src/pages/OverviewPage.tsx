@@ -6,7 +6,8 @@ import type { Column } from '@/components/ui';
 import type { Position } from '@/types';
 import { isDownstreamError } from '@/types/overview';
 import { useDashboardOverview, useSystemHealth } from '@/hooks/useDashboardOverview';
-import { drawdownPct, equitySeries, serviceRows, toPositions } from '@/lib/overview';
+import { drawdownPct, equitySeries, serviceRows } from '@/lib/overview';
+import { openPaperPositions } from '@/lib/paper';
 import type { ServiceRow } from '@/lib/overview';
 
 // The platform is paper-only; the overview always reads the paper book.
@@ -76,7 +77,7 @@ export function OverviewPage() {
 
   const balance = overview && !isDownstreamError(overview.portfolio) ? overview.portfolio : null;
   const positions = useMemo(
-    () => (overview && !isDownstreamError(overview.positions) ? toPositions(overview.positions) : []),
+    () => (overview && !isDownstreamError(overview.positions) ? openPaperPositions(overview.positions) : []),
     [overview],
   );
   const positionsKnown = overview !== undefined && !isDownstreamError(overview.positions);
@@ -139,7 +140,7 @@ export function OverviewPage() {
           <span className="text-sm font-semibold text-secondary">{t('common:overview.equityCurve')}</span>
         </div>
         {equityData.length > 1 ? (
-          <MiniChart data={equityData} width={900} height={120} color="var(--color-primary)" />
+          <MiniChart data={equityData} height={120} color="var(--color-primary)" />
         ) : (
           <p className="text-xs text-secondary">{t('common:overview.noEquityHistory')}</p>
         )}

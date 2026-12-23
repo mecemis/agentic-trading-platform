@@ -25,6 +25,8 @@ interface DataTableProps<T> {
   readonly stickyHeader?: boolean;
   readonly className?: string;
   readonly maxHeight?: string;
+  /** Show this many rows, then a button for the next as many; sorting still covers every row. */
+  readonly pageSize?: number;
 }
 
 interface SortState {
@@ -67,10 +69,12 @@ export function DataTable<T>({
   stickyHeader = false,
   className,
   maxHeight,
+  pageSize,
 }: DataTableProps<T>) {
   const { t } = useTranslation();
   const emptyText = emptyMessage ?? t('table.noData');
   const [sort, setSort] = useState<SortState | null>(null);
+  const [shown, setShown] = useState(pageSize ?? Infinity);
 
   const handleSort = useCallback(
     (key: string) => {
@@ -105,6 +109,10 @@ export function DataTable<T>({
     });
     return sorted;
   }, [data, sort]);
+
+  const visibleData = sortedData.slice(0, shown);
+  const hidden = sortedData.length - visibleData.length;
+  const nextPage = Math.min(hidden, pageSize ?? hidden);
 
   const wrapperStyle: React.CSSProperties | undefined =
     maxHeight != null ? { maxHeight, overflow: 'auto' } : undefined;
@@ -161,7 +169,7 @@ export function DataTable<T>({
               </td>
             </tr>
           ) : (
-            sortedData.map((row) => (
+            visibleData.map((row) => (
               <tr
                 key={keyExtractor(row)}
                 className={clsx(
@@ -188,6 +196,11 @@ export function DataTable<T>({
           )}
         </tbody>
       </table>
+      {!loading && hidden > 0 && (
+        <button type="button" className="data-table__more" onClick={() => setShown((n) => n + nextPage)}>
+          {t('table.showMore', { n: nextPage, shown: visibleData.length, total: sortedData.length })}
+        </button>
+      )}
     </div>
   );
 }

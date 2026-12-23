@@ -5,6 +5,7 @@ import { EmptyState, LoadingSpinner, StatusBadge } from '@/components/ui';
 import { useNewsArticles } from '@/hooks/useNews';
 import { formatArticleAge, RELEVANCE_BADGE, relevanceLabel } from '@/lib/newsFormat';
 import type { NewsArticleListItem } from '@/types/news';
+import { NewsDisabledError } from '@/api/newsErrors';
 
 interface Props {
   readonly symbol: string;
@@ -92,7 +93,11 @@ export function RelevantNewsPanel({
         <div className="news-panel__body">
           {articlesQuery.isLoading && <LoadingSpinner size="sm" />}
 
-          {articlesQuery.isError && (
+          {articlesQuery.error instanceof NewsDisabledError && (
+            <EmptyState title={t('panel.offTitle')} message={t('panel.offMsg')} />
+          )}
+
+          {articlesQuery.isError && !(articlesQuery.error instanceof NewsDisabledError) && (
             <EmptyState
               title={t('panel.unavailableTitle')}
               message={articlesQuery.error instanceof Error ? articlesQuery.error.message : t('panel.unknownError')}

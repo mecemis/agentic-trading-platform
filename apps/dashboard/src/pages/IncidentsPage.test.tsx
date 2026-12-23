@@ -29,7 +29,7 @@ const items: NotificationItem[] = [
     received_at: recent,
     source: 'event',
     severity: 'warning',
-    title: 'risk.kill_switch.released',
+    title: 'gov.kill_switch.released',
     text: 'Kill switch released (paper) by operator-1: drill over',
     status: null,
   },
@@ -64,7 +64,9 @@ describe('IncidentsPage (alerts & notifications)', () => {
     expect(cells.getByText('DLQ rate high (feature-engine-svc)')).toBeInTheDocument();
     expect(cells.getByText('Alertmanager')).toBeInTheDocument();
     expect(cells.getByText('firing')).toBeInTheDocument();
-    expect(screen.getByText('Kill switch released (paper) by operator-1: drill over')).toBeInTheDocument();
+    // A platform event reads as what happened, then who and why.
+    expect(screen.getByText('Kill switch released')).toBeInTheDocument();
+    expect(screen.getByText('paper · operator-1: drill over')).toBeInTheDocument();
   });
 
   test('KPIs count the last 24 hours', async () => {

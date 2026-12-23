@@ -12,6 +12,7 @@ import { useDashboardNotifications } from '@/hooks/useDashboardOverview';
 import { filterNotifications, notificationStats } from '@/lib/notifications';
 import type { NotificationFilters } from '@/lib/notifications';
 import { fmtDateTime, fmtRelative } from '@/lib/format';
+import { describeNotification } from '@/lib/notificationText';
 
 const DASH = '—';
 const NO_FILTERS: NotificationFilters = { severity: '', source: '' };
@@ -44,8 +45,12 @@ function buildColumns(t: Tr): ReadonlyArray<Column<NotificationItem>> {
     },
     { key: 'severity', header: t('incidents.colSeverity'), render: (row) => <StatusBadge status={row.severity} /> },
     { key: 'source', header: t('incidents.colSource'), render: (row) => sourceLabel(t, row.source) },
-    { key: 'title', header: t('incidents.colTitle'), render: (row) => <span className="font-mono text-xs">{row.title}</span> },
-    { key: 'text', header: t('incidents.colMessage') },
+    {
+      key: 'title',
+      header: t('incidents.colTitle'),
+      render: (row) => <span title={row.title}>{describeNotification(t, row).title}</span>,
+    },
+    { key: 'text', header: t('incidents.colMessage'), render: (row) => describeNotification(t, row).text },
     {
       key: 'status',
       header: t('incidents.colStatus'),

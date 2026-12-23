@@ -13,7 +13,7 @@ export function PlatformStatusCard() {
       <div className="settings-card__header">
         <span className="text-sm font-semibold text-secondary">{t('platform.title')}</span>
         {data !== undefined && (
-          <StatusBadge status={data.status === 'healthy' ? 'healthy' : 'degraded'} label={data.status} />
+          <StatusBadge status={data.status === 'healthy' ? 'healthy' : 'degraded'} term={data.status} />
         )}
       </div>
 
@@ -31,7 +31,7 @@ export function PlatformStatusCard() {
               <span className="font-mono text-xs">{name}</span>
               <StatusBadge
                 status={svc.status === 'healthy' || svc.status === 'ok' ? 'healthy' : 'critical'}
-                label={svc.status}
+                term={svc.status}
               />
             </li>
           ))}

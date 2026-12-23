@@ -78,7 +78,7 @@ export function usePriceStats({
         marketApi.getCandles({ symbol, exchange, interval: '1d', limit: PRICE_STATS_DAYS }),
         marketApi.getCandles({ symbol, exchange, interval: '1h', limit: PRICE_STATS_HOURS }),
       ]);
-      const base = computePriceStats(dailyRes.candles);
+      const base = computePriceStats(dailyRes.candles, hourlyRes.candles);
       if (base === null) return null;
       return {
         ...base,

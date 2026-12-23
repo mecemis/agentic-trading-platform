@@ -11,6 +11,9 @@ import { FlowAnalysisModal } from '@/components/narrative/analysis/modals';
 import { useAnalysisControls } from '@/components/narrative/analysis/useAnalysisControls';
 import { IngestStatusNote } from '@/components/narrative/IngestStatusNote';
 
+/** Hundreds of narratives come back; the table shows them in pages of this many. */
+const NARRATIVE_PAGE_SIZE = 50;
+
 const ETF_VARIANT: Record<string, 'success' | 'danger' | 'default'> = {
   inflow: 'success',
   outflow: 'danger',
@@ -89,7 +92,7 @@ export function CapitalFlowsPage() {
         key: 'direction',
         header: t('flows.colFlow'),
         sortable: true,
-        render: (r) => <StatusBadge status={FLOW_STATUS[r.direction] ?? 'unknown'} label={r.direction} size="sm" />,
+        render: (r) => <StatusBadge status={FLOW_STATUS[r.direction] ?? 'unknown'} term={r.direction} size="sm" />,
       },
       {
         key: 'rotation_score',
@@ -203,6 +206,7 @@ export function CapitalFlowsPage() {
       <DataTable
         columns={columns}
         data={data.narratives}
+        pageSize={NARRATIVE_PAGE_SIZE}
         keyExtractor={(r) => r.id}
         stickyHeader
         maxHeight="calc(100vh - 300px)"

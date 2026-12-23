@@ -3,7 +3,6 @@
     "title": "Strateji Kayıt Defteri ve Lab",
     "subtitle": "Strateji yaşam döngüsü, terfi hattı ve backtest değerlendirmesi",
     "totalStrategies": "Toplam Strateji",
-    "live": "Live",
     "combinedPnl": "Toplam K/Z",
     "promotionPipeline": "Terfi Hattı",
     "tabRegistry": "Kayıt Defteri",
@@ -134,7 +133,10 @@
     "colPnl": "K/Z",
     "colReason": "Gerekçe",
     "resultUnavailableTitle": "Sonuç alınamıyor",
-    "resultUnavailableMsg": "Backtest sonucu yüklenemedi."
+    "resultUnavailableMsg": "Backtest sonucu yüklenemedi.",
+    "whyKilled": "Durduruldu: doğrulamadan geçemedi",
+    "whyRetired": "Emekliye ayrıldı: {{reason}}",
+    "whyRetiredBare": "Emekliye ayrıldı"
   },
   "datacheck": {
     "checking": "Veri kapsamı kontrol ediliyor…",
@@ -262,5 +264,9 @@
     "confirm": "Paper'a al",
     "note": "Not (isteğe bağlı)",
     "done": "Kapılar atlanarak paper'da işlem yapıyor."
+  },
+  "reason": {
+    "manual": "elle",
+    "mainnet_validation_failed": "doğrulamadan geçemedi"
   }
 }

@@ -145,7 +145,7 @@ function HistoryCard(props: {
         {props.title}
       </span>
       {props.data.length > 1 ? (
-        <MiniChart data={props.data} width={420} height={100} color={props.color} />
+        <MiniChart data={props.data} height={100} color={props.color} />
       ) : (
         <p className="text-xs text-secondary">{props.emptyText}</p>
       )}

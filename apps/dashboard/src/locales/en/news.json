@@ -14,7 +14,9 @@
     "noNewsMsg": "No stored articles mapped to {{asset}}.",
     "sources": "×{{n}} sources",
     "ai": "AI",
-    "aiStatus": "AI {{status}}"
+    "aiStatus": "AI {{status}}",
+    "offTitle": "News is off",
+    "offMsg": "News collection is switched off here: set LLM_RESEARCH_NEWS_ENABLED=true in .env and restart the services."
   },
   "detail": {
     "failedToLoad": "Failed to load article",

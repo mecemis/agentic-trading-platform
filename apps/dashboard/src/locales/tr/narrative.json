@@ -11,7 +11,7 @@
   },
   "opp": {
     "title": "Fırsatlar",
-    "subtitle": "{{n}} puanlanmış token · risk katmanına göre",
+    "subtitle": "{{n}} puanlanmış token · ilk {{listed}} listeleniyor · risk katmanına göre",
     "bulkBtn": "✦ AI · şu an en mantıklısı",
     "bulkTitle": "AI: mevcut seti analiz et",
     "cellTitle": "AI durum tespiti",

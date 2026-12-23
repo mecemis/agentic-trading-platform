@@ -21,6 +21,24 @@ describe('computePriceStats', () => {
     expect(computePriceStats([])).toBeNull();
   });
 
+  test('the hourly series, when newer, gives the price and the 24h range', () => {
+    // Daily candles stop at yesterday (today's is still open); the hours go on.
+    const days = daily([100, 110]);
+    const todayStart = 2 * 86_400;
+    const hours = [candle(todayStart - 3600, 108), candle(todayStart, 104), candle(todayStart + 3600, 101)];
+
+    const stats = computePriceStats(days, hours);
+
+    expect(stats?.lastPrice).toBe(101);
+    expect(stats?.high).toBe(109);
+    expect(stats?.low).toBe(100);
+  });
+
+  test('an hourly series that is not newer leaves the daily price alone', () => {
+    const stats = computePriceStats(daily([100, 110]), [candle(86_400, 999)]);
+    expect(stats?.lastPrice).toBe(110);
+  });
+
   test('reports last price and latest daily high/low', () => {
     const stats = computePriceStats(daily([100, 110]));
     expect(stats?.lastPrice).toBe(110);

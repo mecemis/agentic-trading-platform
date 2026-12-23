@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 interface StatusBadgeProps {
   readonly status: string;
   readonly label?: string;
+  /** A machine word to show (a tier, a lifecycle stage…), read in the UI language; shown as it came when unknown. */
+  readonly term?: string;
   readonly size?: 'sm' | 'md';
   readonly pulse?: boolean;
 }
@@ -34,13 +36,15 @@ function resolveColor(status: string): string {
 export function StatusBadge({
   status,
   label,
+  term,
   size = 'sm',
   pulse = false,
 }: StatusBadgeProps) {
   const { t } = useTranslation('common');
   const color = resolveColor(status);
   // Known statuses read in the UI language; anything else shows as it came.
-  const displayText = label ?? t(`status.${status.toLowerCase()}`, { defaultValue: status });
+  const word = term ?? status;
+  const displayText = label ?? t(`status.${word.toLowerCase()}`, { defaultValue: word });
 
   return (
     <span
@@ -52,7 +56,7 @@ export function StatusBadge({
       )}
     >
       <span className="status-badge__dot" />
-      {displayText}
+      <span className="status-badge__text">{displayText}</span>
     </span>
   );
 }

@@ -10,7 +10,8 @@ interface MiniChartProps {
   readonly data: ReadonlyArray<MiniChartDataPoint>;
   readonly color?: string;
   readonly height?: number;
-  readonly width?: number;
+  /** Pixels, or a CSS length; defaults to the full width of its container. */
+  readonly width?: number | string;
   readonly showTooltip?: boolean;
   readonly className?: string;
 }
@@ -35,7 +36,7 @@ export function MiniChart({
   data,
   color = 'var(--color-green)',
   height = 40,
-  width = 120,
+  width = '100%',
   showTooltip = false,
   className,
 }: MiniChartProps) {

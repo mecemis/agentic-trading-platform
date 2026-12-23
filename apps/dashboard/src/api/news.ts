@@ -10,6 +10,8 @@ import type {
   NewsFeedbackVerdict,
 } from '@/types/news';
 
+import { NEWS_DISABLED_DETAIL, NewsDisabledError } from '@/api/newsErrors';
+
 const BASE_URL = '/api/v1/news';
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
@@ -27,6 +29,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     } catch {
       // non-JSON error body — keep the status line
     }
+    if (res.status === 503 && detail === NEWS_DISABLED_DETAIL) throw new NewsDisabledError();
     throw new Error(`news API error: ${detail}`);
   }
   return res.json() as Promise<T>;

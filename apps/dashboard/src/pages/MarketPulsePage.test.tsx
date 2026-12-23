@@ -1,8 +1,9 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { MarketPulsePage } from './MarketPulsePage';
 import type { MarketOverview } from '@/types/marketOverview';
 import { MemoryRouter } from 'react-router-dom';
+import i18n from '@/i18n';
 
 let data: MarketOverview | undefined;
 let isError = false;
@@ -33,6 +34,10 @@ const OVERVIEW: MarketOverview = {
 };
 
 describe('MarketPulsePage', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
   test('renders the sentiment gauges', () => {
     data = OVERVIEW;
     isError = false;
@@ -52,6 +57,16 @@ describe('MarketPulsePage', () => {
     expect(screen.getAllByText('SOL').length).toBeGreaterThanOrEqual(1); // funding + movers
     expect(screen.getByText('+5.20%')).toBeInTheDocument();
     expect(screen.getByText('-3.10%')).toBeInTheDocument();
+  });
+
+  test('the index class and the funding tilt read in the UI language', async () => {
+    await i18n.changeLanguage('tr');
+    data = { ...OVERVIEW, fear_greed: { ...OVERVIEW.fear_greed!, value: 10, classification: 'Extreme Fear' } };
+    isError = false;
+    render(<MarketPulsePage />, { wrapper: MemoryRouter });
+
+    expect(screen.getByText('aşırı korku')).toBeInTheDocument();
+    expect(screen.getByText('açgözlü')).toBeInTheDocument();
   });
 
   test('degrades when the Fear & Greed index is unavailable', () => {

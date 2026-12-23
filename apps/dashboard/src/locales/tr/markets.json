@@ -216,7 +216,21 @@
     "movers24": "24s Hareketler",
     "gainers": "Yükselenler",
     "losers": "Düşenler",
-    "none": "yok"
+    "none": "yok",
+    "fngClass": {
+      "extreme fear": "aşırı korku",
+      "fear": "korku",
+      "neutral": "nötr",
+      "greed": "açgözlülük",
+      "extreme greed": "aşırı açgözlülük"
+    },
+    "fundingTilt": {
+      "very_greedy": "çok açgözlü",
+      "greedy": "açgözlü",
+      "neutral": "nötr",
+      "cautious": "temkinli",
+      "fearful": "korkulu"
+    }
   },
   "aiModal": {
     "analysisTitle": "AI analizi — {{symbol}} ({{interval}})",

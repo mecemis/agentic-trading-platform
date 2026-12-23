@@ -138,6 +138,22 @@ describe('AdminPage controls', () => {
     await waitFor(() => expect(api.activateKillSwitch).toHaveBeenCalledWith('feed outage', 'paper'));
   });
 
+  test('the kill switch and maintenance say off or on, not healthy', async () => {
+    renderPage();
+
+    const status = (await screen.findByText('Kill Switch:')).closest('.admin-status') as HTMLElement;
+    expect(within(status).queryByText('healthy')).not.toBeInTheDocument();
+    expect(within(status).getAllByText('off')).toHaveLength(2);
+  });
+
+  test('an engaged kill switch says so', async () => {
+    vi.mocked(api.getDashboardRisk).mockResolvedValue(risk({ state: state({ kill_switch_active: true }) }));
+    renderPage();
+
+    const status = (await screen.findByText('Kill Switch:')).closest('.admin-status') as HTMLElement;
+    expect(within(status).getByText('engaged')).toBeInTheDocument();
+  });
+
   test('an active kill switch shows its reason and can be deactivated', async () => {
     vi.mocked(api.getDashboardRisk).mockResolvedValue(
       risk({ state: state({ kill_switch_active: true, kill_switch_reason: 'feed outage' }) }),

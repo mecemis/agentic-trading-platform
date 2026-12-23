@@ -9,7 +9,7 @@ import type { DownstreamError } from '@/types/overview';
 import { useDashboardRisk } from '@/hooks/useDashboardOverview';
 import { decisionStats, evaluationRows, limitRows } from '@/lib/risk';
 import type { EvaluationRow, LimitRow } from '@/lib/risk';
-import { fmtPct, fmtTime, fmtUsd } from '@/lib/format';
+import { fmtDateShort, fmtPct, fmtUsd } from '@/lib/format';
 
 // The platform is paper-only; the risk page reads the paper book.
 const ENVIRONMENT = 'paper';
@@ -92,7 +92,7 @@ function buildEvaluationColumns(t: Tr): ReadonlyArray<Column<EvaluationRow>> {
       key: 'evaluatedAt',
       header: t('risk.colTime'),
       sortable: true,
-      render: (row) => <span className="font-mono text-xs">{fmtTime(row.evaluatedAt)}</span>,
+      render: (row) => <span className="font-mono text-xs">{fmtDateShort(row.evaluatedAt)}</span>,
     },
     { key: 'symbol', header: t('risk.colSymbol'), sortable: true },
     { key: 'direction', header: t('risk.colDirection') },

@@ -85,7 +85,8 @@
     "modelDefault": "varsayılan model"
   },
   "table": {
-    "noData": "Veri yok"
+    "noData": "Veri yok",
+    "showMore": "{{n}} tane daha göster ({{shown}} / {{total}})"
   },
   "filters": {
     "searchPlaceholder": "Ara..."
@@ -159,6 +160,32 @@
     "backtest": "backtest",
     "sandbox": "sandbox",
     "shadow": "shadow",
-    "live": "live"
+    "live": "live",
+    "ok": "sağlıklı",
+    "low": "düşük",
+    "medium": "orta",
+    "high": "yüksek",
+    "emerging": "yükselen",
+    "accelerating": "ivmelenen",
+    "mania": "mani",
+    "exhaustion": "tükenme",
+    "rotation": "rotasyon",
+    "dormant": "durgun",
+    "mature": "olgun",
+    "fading": "sönen",
+    "inflow": "giriş",
+    "outflow": "çıkış",
+    "neutral": "nötr",
+    "risk_on": "risk iştahı",
+    "balanced": "dengeli",
+    "risk_off": "riskten kaçış",
+    "experimental": "deneysel",
+    "extreme fear": "aşırı korku",
+    "fear": "korku",
+    "greed": "açgözlülük",
+    "extreme greed": "aşırı açgözlülük",
+    "validated": "doğrulandı",
+    "killed": "durduruldu",
+    "failed validation": "doğrulamadan geçemedi"
   }
 }

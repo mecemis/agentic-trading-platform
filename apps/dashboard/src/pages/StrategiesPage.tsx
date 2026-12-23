@@ -11,7 +11,7 @@ import type { StrategyStage } from '@/types/strategies';
 import type { BacktestJob } from '@/types/ops';
 import { useDashboardStrategies } from '@/hooks/useDashboardOverview';
 import { useBacktestJobs } from '@/hooks/useOps';
-import { combinedPnl, familyOptions, filterStrategies, stageCounts, strategyRows } from '@/lib/strategies';
+import { combinedPnl, familyOptions, filterStrategies, stageCounts, strategyRows, reasonText } from '@/lib/strategies';
 import type { StrategyFilters, StrategyRow } from '@/lib/strategies';
 import { fmtDate, fmtUsd } from '@/lib/format';
 import { DescribeStrategy } from '@/components/strategies/DescribeStrategy';
@@ -96,7 +96,7 @@ function buildStrategyColumns(t: Tr): ReadonlyArray<Column<StrategyRow>> {
       render: (row) => {
         if (row.isActive) return <span className="text-green">{t('registry.yes')}</span>;
         const label = row.deactivationReason
-          ? t('registry.noWithReason', { reason: row.deactivationReason })
+          ? t('registry.noWithReason', { reason: reasonText(t, row.deactivationReason) })
           : t('registry.no');
         return <span className="text-red">{label}</span>;
       },
@@ -249,12 +249,6 @@ export function StrategiesPage() {
         <MetricCard
           label={t('registry.totalStrategies')}
           value={registry ? registry.total : DASH}
-          loading={isLoading}
-        />
-        <MetricCard
-          label={t('registry.live')}
-          value={registry ? counts.live : DASH}
-          variant={registry ? 'success' : 'default'}
           loading={isLoading}
         />
         <MetricCard

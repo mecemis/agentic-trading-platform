@@ -9,6 +9,7 @@ import { fmtPct, fmtUsd, pnlClass, TIER_COLOR, TIER_STATUS, unlockColor } from '
 import { OpportunityAnalysisModal } from '@/components/narrative/OpportunityAnalysisModal';
 import { useAnalysisControls } from '@/components/narrative/analysis/useAnalysisControls';
 import { IngestStatusNote } from '@/components/narrative/IngestStatusNote';
+import { opportunityCounts } from '@/lib/opportunityCounts';
 
 type ModalState =
   { readonly mode: 'market' } | { readonly mode: 'token'; readonly tokenId: string; readonly symbol: string | null };
@@ -69,7 +70,7 @@ export function OpportunitiesPage() {
         key: 'risk_tier',
         header: t('opp.colRisk'),
         sortable: true,
-        render: (r) => <StatusBadge status={TIER_STATUS[r.risk_tier] ?? 'unknown'} label={r.risk_tier} size="sm" />,
+        render: (r) => <StatusBadge status={TIER_STATUS[r.risk_tier] ?? 'unknown'} term={r.risk_tier} size="sm" />,
       },
       {
         key: 'market_cap',
@@ -245,9 +246,7 @@ export function OpportunitiesPage() {
     );
   }
 
-  const low = (data.by_risk_tier.low ?? []).length;
-  const medium = (data.by_risk_tier.medium ?? []).length;
-  const high = (data.by_risk_tier.high ?? []).length;
+  const counts = opportunityCounts(data);
 
   const aiColumn: Column<TokenRow> = {
     key: 'ai',
@@ -270,7 +269,7 @@ export function OpportunitiesPage() {
     <div className="page-grid">
       <SectionHeader
         title={t('opp.title')}
-        subtitle={t('opp.subtitle', { n: data.tokens.length })}
+        subtitle={t('opp.subtitle', { n: counts.scored, listed: counts.listed })}
         actions={
           <div className="nrv-an__actions">
             <button
@@ -287,10 +286,10 @@ export function OpportunitiesPage() {
       />
       <IngestStatusNote />
       <div className="kpi-row">
-        <MetricCard label={t('opp.scoredTokens')} value={data.tokens.length} />
-        <MetricCard label={t('opp.lowRisk')} value={low} variant="success" />
-        <MetricCard label={t('opp.mediumRisk')} value={medium} variant="warning" />
-        <MetricCard label={t('opp.highRisk')} value={high} variant="danger" />
+        <MetricCard label={t('opp.scoredTokens')} value={counts.scored} />
+        <MetricCard label={t('opp.lowRisk')} value={counts.low} variant="success" />
+        <MetricCard label={t('opp.mediumRisk')} value={counts.medium} variant="warning" />
+        <MetricCard label={t('opp.highRisk')} value={counts.high} variant="danger" />
       </div>
       <DataTable
         columns={allColumns}

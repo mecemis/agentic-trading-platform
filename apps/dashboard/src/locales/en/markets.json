@@ -216,7 +216,21 @@
     "movers24": "24h Movers",
     "gainers": "Gainers",
     "losers": "Losers",
-    "none": "none"
+    "none": "none",
+    "fngClass": {
+      "extreme fear": "Extreme Fear",
+      "fear": "Fear",
+      "neutral": "Neutral",
+      "greed": "Greed",
+      "extreme greed": "Extreme Greed"
+    },
+    "fundingTilt": {
+      "very_greedy": "very greedy",
+      "greedy": "greedy",
+      "neutral": "neutral",
+      "cautious": "cautious",
+      "fearful": "fearful"
+    }
   },
   "aiModal": {
     "analysisTitle": "AI analysis — {{symbol}} ({{interval}})",

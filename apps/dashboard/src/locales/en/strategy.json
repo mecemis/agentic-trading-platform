@@ -3,7 +3,6 @@
     "title": "Strategy Registry & Lab",
     "subtitle": "Strategy lifecycle, promotion pipeline, and backtest evaluation",
     "totalStrategies": "Total Strategies",
-    "live": "Live",
     "combinedPnl": "Combined P&L",
     "promotionPipeline": "Promotion Pipeline",
     "tabRegistry": "Registry",
@@ -134,7 +133,10 @@
     "colPnl": "PnL",
     "colReason": "Reason",
     "resultUnavailableTitle": "Result unavailable",
-    "resultUnavailableMsg": "The backtest result could not be loaded."
+    "resultUnavailableMsg": "The backtest result could not be loaded.",
+    "whyKilled": "Killed: failed validation",
+    "whyRetired": "Retired: {{reason}}",
+    "whyRetiredBare": "Retired"
   },
   "datacheck": {
     "checking": "Checking data coverage…",
@@ -262,5 +264,9 @@
     "confirm": "Start on paper",
     "note": "Note (optional)",
     "done": "Trading on paper without the gates."
+  },
+  "reason": {
+    "manual": "manual",
+    "mainnet_validation_failed": "failed validation"
   }
 }

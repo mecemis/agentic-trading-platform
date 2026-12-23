@@ -40,6 +40,9 @@ def build_opportunities(
         by_tier[snap.risk_tier.value].append(token_to_dict(snap))
     return {
         "generated_at": generated_at.isoformat(),
+        # The lists below stop at top_n; these count every scored token.
+        "n_scored": len(ranked),
+        "tier_counts": {tier: len(items) for tier, items in by_tier.items()},
         "tokens": [token_to_dict(s) for s in ranked[:top_n]],
         "by_risk_tier": {tier: items[:top_n] for tier, items in by_tier.items()},
     }

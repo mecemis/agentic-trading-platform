@@ -85,7 +85,8 @@
     "modelDefault": "default model"
   },
   "table": {
-    "noData": "No data available"
+    "noData": "No data available",
+    "showMore": "Show {{n}} more ({{shown}} of {{total}})"
   },
   "filters": {
     "searchPlaceholder": "Search..."
@@ -159,6 +160,32 @@
     "backtest": "backtest",
     "sandbox": "sandbox",
     "shadow": "shadow",
-    "live": "live"
+    "live": "live",
+    "ok": "healthy",
+    "low": "low",
+    "medium": "medium",
+    "high": "high",
+    "emerging": "emerging",
+    "accelerating": "accelerating",
+    "mania": "mania",
+    "exhaustion": "exhaustion",
+    "rotation": "rotation",
+    "dormant": "dormant",
+    "mature": "mature",
+    "fading": "fading",
+    "inflow": "inflow",
+    "outflow": "outflow",
+    "neutral": "neutral",
+    "risk_on": "risk on",
+    "balanced": "balanced",
+    "risk_off": "risk off",
+    "experimental": "experimental",
+    "extreme fear": "extreme fear",
+    "fear": "fear",
+    "greed": "greed",
+    "extreme greed": "extreme greed",
+    "validated": "validated",
+    "killed": "killed",
+    "failed validation": "failed validation"
   }
 }

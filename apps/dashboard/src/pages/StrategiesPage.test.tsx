@@ -121,6 +121,16 @@ describe('StrategiesPage', () => {
     expect(api.getDashboardStrategies).toHaveBeenCalledWith('paper');
   });
 
+  test('the paper-only registry has no live-trading count', async () => {
+    vi.mocked(api.getDashboardStrategies).mockResolvedValue(payload);
+
+    renderPage();
+
+    await screen.findByText('sma-cross name');
+    const labels = [...document.querySelectorAll('.metric-card__label')].map((n) => n.textContent);
+    expect(labels).not.toContain('Live');
+  });
+
   test('a strategy a model drafted is marked with that model, with the text it came from', async () => {
     const drafted = strategy('rsi-dip-v1', {
       family: 'rules',

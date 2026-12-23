@@ -14,7 +14,9 @@
     "noNewsMsg": "{{asset}} ile eşleşen kayıtlı haber yok.",
     "sources": "×{{n}} kaynak",
     "ai": "AI",
-    "aiStatus": "AI {{status}}"
+    "aiStatus": "AI {{status}}",
+    "offTitle": "Haberler kapalı",
+    "offMsg": "Haber toplama bu ortamda kapalı: .env'de LLM_RESEARCH_NEWS_ENABLED=true yapıp servisleri yeniden başlatın."
   },
   "detail": {
     "failedToLoad": "Haber yüklenemedi",

@@ -11,8 +11,8 @@ export interface PriceChange {
 
 export interface PriceStats {
   readonly lastPrice: number;
-  readonly high: number; // most recent daily candle high (~today)
-  readonly low: number; // most recent daily candle low
+  readonly high: number; // the last 24h (or the latest daily candle)
+  readonly low: number;
   readonly changes: readonly PriceChange[];
 }
 
@@ -31,16 +31,32 @@ const DAILY_PERIODS: readonly (readonly [string, number])[] = [
   ['1Y', 365],
 ];
 
-/** Daily-derived stats: last price, latest high/low, and 7D/30D/1Y change. */
-export function computePriceStats(dailyCandles: readonly CandleDto[]): PriceStats | null {
+/** The newest hourly candle, when it is past the last daily candle's period. */
+function liveHour(latestDaily: CandleDto, hourlyCandles: readonly CandleDto[]): CandleDto | null {
+  const newest = hourlyCandles.reduce<CandleDto | null>((acc, c) => (acc === null || c.t > acc.t ? c : acc), null);
+  return newest !== null && newest.t >= latestDaily.t + DAY_SECONDS ? newest : null;
+}
+
+/**
+ * Last price, its range, and 7D/30D/1Y change. Daily candles end at the last
+ * closed day, so while today's candle is open the price and the range come from
+ * the hourly series (the last 24h) when it is newer.
+ */
+export function computePriceStats(
+  dailyCandles: readonly CandleDto[],
+  hourlyCandles: readonly CandleDto[] = [],
+): PriceStats | null {
   if (dailyCandles.length === 0) return null;
 
   const asc = [...dailyCandles].sort((a, b) => a.t - b.t);
   const latest = asc[asc.length - 1];
-  const lastPrice = latest.c;
+  const live = liveHour(latest, hourlyCandles);
+  const lastPrice = live?.c ?? latest.c;
+  const refTime = live?.t ?? latest.t;
+  const lastDay = live === null ? [latest] : hourlyCandles.filter((c) => c.t > refTime - DAY_SECONDS);
 
   const changes: PriceChange[] = DAILY_PERIODS.map(([label, daysAgo]) => {
-    const cutoff = latest.t - daysAgo * 86_400;
+    const cutoff = refTime - daysAgo * DAY_SECONDS;
     // The newest candle at or before the cutoff. Null when the series does not
     // reach back that far — a share listed three months ago has no one-year
     // change, and showing its whole history under a "1Y" label would be a
@@ -56,7 +72,12 @@ export function computePriceStats(dailyCandles: readonly CandleDto[]): PriceStat
     return { label, pct: ((lastPrice - base) / base) * 100 };
   });
 
-  return { lastPrice, high: latest.h, low: latest.l, changes };
+  return {
+    lastPrice,
+    high: Math.max(...lastDay.map((c) => c.h)),
+    low: Math.min(...lastDay.map((c) => c.l)),
+    changes,
+  };
 }
 
 /**

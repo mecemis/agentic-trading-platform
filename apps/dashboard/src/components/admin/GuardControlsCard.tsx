@@ -73,7 +73,10 @@ export function GuardControlsCard({ environment, state, error }: GuardControlsCa
           <div className="admin-status flex gap-4">
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted">{t('admin.killSwitchLabel')}</span>
-              <StatusBadge status={state.kill_switch_active ? 'critical' : 'healthy'} />
+              <StatusBadge
+                status={state.kill_switch_active ? 'critical' : 'healthy'}
+                label={state.kill_switch_active ? t('admin.engaged') : t('admin.off')}
+              />
               {state.kill_switch_active && state.kill_switch_reason && (
                 <span className="text-xs text-secondary">
                   {t('admin.killSwitchReason', { reason: state.kill_switch_reason })}
@@ -82,7 +85,10 @@ export function GuardControlsCard({ environment, state, error }: GuardControlsCa
             </div>
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted">{t('admin.maintenanceLabel')}</span>
-              <StatusBadge status={state.maintenance_mode ? 'degraded' : 'healthy'} />
+              <StatusBadge
+                status={state.maintenance_mode ? 'degraded' : 'healthy'}
+                label={state.maintenance_mode ? t('admin.on') : t('admin.off')}
+              />
             </div>
           </div>
 

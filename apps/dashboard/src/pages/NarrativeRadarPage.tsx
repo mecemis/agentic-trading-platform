@@ -11,6 +11,9 @@ import { useAnalysisControls } from '@/components/narrative/analysis/useAnalysis
 import { fmtDateTime } from '@/lib/format';
 import { IngestStatusNote } from '@/components/narrative/IngestStatusNote';
 
+/** Hundreds of narratives come back; the table shows them in pages of this many. */
+const NARRATIVE_PAGE_SIZE = 50;
+
 type RadarModalState =
   | { readonly mode: 'radar' }
   | { readonly mode: 'narrative'; readonly narrativeId: string; readonly name: string | null };
@@ -70,9 +73,7 @@ export function NarrativeRadarPage() {
         key: 'lifecycle',
         header: t('radar.colStage'),
         sortable: true,
-        render: (r) => (
-          <StatusBadge status={LIFECYCLE_STATUS[r.lifecycle] ?? 'unknown'} label={r.lifecycle} size="sm" />
-        ),
+        render: (r) => <StatusBadge status={LIFECYCLE_STATUS[r.lifecycle] ?? 'unknown'} term={r.lifecycle} size="sm" />,
       },
       {
         key: 'strength',
@@ -188,6 +189,7 @@ export function NarrativeRadarPage() {
       <DataTable
         columns={allColumns}
         data={data.narratives}
+        pageSize={NARRATIVE_PAGE_SIZE}
         keyExtractor={(r) => r.id}
         stickyHeader
         maxHeight="calc(100vh - 340px)"

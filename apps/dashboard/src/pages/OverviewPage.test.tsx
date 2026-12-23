@@ -92,6 +92,22 @@ describe('OverviewPage', () => {
     expect(api.getDashboardOverview).toHaveBeenCalledWith('paper');
   });
 
+  test('a closed position (flat, no size) is neither listed nor counted as open', async () => {
+    const open = (overview.positions as Exclude<DashboardOverview['positions'], { error: string }>)[0];
+    vi.mocked(api.getDashboardOverview).mockResolvedValue({
+      ...overview,
+      positions: [open, { ...open, id: 'p2', symbol: 'BTC-USDT', side: 'flat', quantity: 0, unrealized_pnl: 0 }],
+    });
+    vi.mocked(api.getSystemHealth).mockResolvedValue(health);
+
+    renderPage();
+
+    expect(await screen.findByText('SOL-USDT')).toBeInTheDocument();
+    expect(screen.queryByText('BTC-USDT')).not.toBeInTheDocument();
+    const card = screen.getByText('Active Positions').closest('.metric-card');
+    expect(card).toHaveTextContent('1');
+  });
+
   test('a failed portfolio slot shows a dash instead of zeroes', async () => {
     vi.mocked(api.getDashboardOverview).mockResolvedValue({
       ...overview,

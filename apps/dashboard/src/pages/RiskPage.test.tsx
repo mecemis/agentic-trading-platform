@@ -91,6 +91,14 @@ describe('RiskPage', () => {
     expect(api.getDashboardRisk).toHaveBeenCalledWith('paper');
   });
 
+  test('each decision shows its day, not only its time', async () => {
+    vi.mocked(api.getDashboardRisk).mockResolvedValue(risk);
+    renderPage();
+
+    const row = (await screen.findByText('ETH-USDT')).closest('tr') as HTMLElement;
+    expect(row.querySelector('td')?.textContent).toMatch(/Dec/);
+  });
+
   test('utilisation rows show what the gate enforces', async () => {
     vi.mocked(api.getDashboardRisk).mockResolvedValue(risk);
 

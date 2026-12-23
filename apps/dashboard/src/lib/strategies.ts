@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 // Pure mapping from the gateway's strategies payload to what the Strategies
 // page renders.
 import { STRATEGY_STAGES } from '@/types/strategies';
@@ -81,4 +82,9 @@ export function filterStrategies(rows: readonly StrategyRow[], filters: Strategy
     (r) =>
       (filters.family === '' || r.family === filters.family) && (filters.stage === '' || r.stage === filters.stage),
   );
+}
+
+/** A deactivation reason ("manual", …) in the UI language; an unknown one shows as it came. */
+export function reasonText(t: TFunction<'strategy'>, reason: string): string {
+  return t(`reason.${reason}`, { defaultValue: reason.replace(/_/g, ' ') });
 }

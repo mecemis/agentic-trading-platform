@@ -103,7 +103,8 @@ function FearGreedCard({ fng }: { fng: FearGreed | null }) {
           {fng.value}
         </span>
         <span className="pulse-fng__class" style={{ color }}>
-          {fng.classification}
+          {fng.classification &&
+            t(`pulse.fngClass.${fng.classification.toLowerCase()}`, { defaultValue: fng.classification })}
         </span>
       </div>
       <Sparkline points={fng.history} color={color} />
@@ -126,7 +127,7 @@ function FundingCard({ funding }: { funding: FundingGauge }) {
         {signed(funding.mean_annualized_pct)}%<span className="pulse-card__unit"> {t('pulse.meanPerYear')}</span>
       </div>
       <span className="pulse-chip" style={{ color: tone, borderColor: tone }}>
-        {funding.sentiment.replace('_', ' ')}
+        {t(`pulse.fundingTilt.${funding.sentiment}`, { defaultValue: funding.sentiment.replace('_', ' ') })}
       </span>
       <ul className="pulse-bars">
         {funding.symbols.slice(0, 8).map((s) => (

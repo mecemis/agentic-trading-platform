@@ -115,7 +115,16 @@
   font-weight: var(--weight-medium);
   border-radius: var(--radius-full);
   white-space: nowrap;
-  text-transform: capitalize;
+}
+
+/* Only the first letter goes up, and through `uppercase`, which follows the
+   page language (Turkish i → İ); `capitalize` does not, and gave "Ivmelenen". */
+.status-badge__text {
+  display: inline-block;
+}
+
+.status-badge__text::first-letter {
+  text-transform: uppercase;
 }
 
 .status-badge--sm {
@@ -165,7 +174,8 @@
   width: 100%;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
-  overflow: hidden;
+  /* A table wider than its card scrolls sideways instead of cutting its last columns. */
+  overflow-x: auto;
 }
 
 .data-table__table {
@@ -639,4 +649,23 @@
   width: 36px;
   height: 36px;
   border-width: 3px;
+}
+
+/* "Show more" under a paged table. */
+.data-table__more {
+  display: block;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  border-top: 1px solid var(--border-default);
+  background: var(--bg-surface-alt);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.data-table__more:hover,
+.data-table__more:focus-visible {
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }

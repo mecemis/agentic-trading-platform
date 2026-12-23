@@ -197,3 +197,20 @@
 .llm-sources__input--wide {
   width: min(24rem, 100%);
 }
+
+/* One step of the promotion gates: a framed group with its own heading. */
+.settings-card__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-alt);
+}
+
+.settings-card__group > legend {
+  padding: 0 var(--space-1);
+  color: var(--text-primary);
+}

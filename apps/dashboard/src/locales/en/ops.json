@@ -51,7 +51,10 @@
       "max_per_symbol_leverage_default": "Per-Symbol Leverage Cap",
       "max_portfolio_aggregate_leverage": "Portfolio Leverage Cap",
       "stale_data_threshold_s": "Stale Data Threshold"
-    }
+    },
+    "off": "off",
+    "on": "on",
+    "engaged": "engaged"
   },
   "health": {
     "title": "Service Health",
@@ -94,7 +97,37 @@
     "colMessage": "Message",
     "colStatus": "Status",
     "empty": "No notifications yet",
-    "feedHint": "The latest {{n}} entries from notification-svc's journals."
+    "feedHint": "The latest {{n}} entries from notification-svc's journals.",
+    "action": {
+      "strategy_created": "Strategy created",
+      "strategy_retired": "Strategy retired",
+      "strategy_paused": "Strategy paused",
+      "strategy_resumed": "Strategy resumed",
+      "strategy_gates_skipped": "Gates skipped",
+      "promotion_gates_changed": "Promotion gates changed",
+      "promotion_gates_reset": "Promotion gates reset",
+      "paper_reset": "Virtual account reset",
+      "position_closed_manually": "Position closed by hand",
+      "llm_source_saved": "AI source saved",
+      "llm_source_deleted": "AI source deleted",
+      "risk_multiplier_set": "Risk multiplier set",
+      "research_control_set": "Research setting changed",
+      "symbol_disabled": "Symbol disabled",
+      "symbol_enabled": "Symbol enabled",
+      "kill_switch_activated": "Kill switch engaged",
+      "kill_switch_deactivated": "Kill switch released",
+      "platform_status": "Platform status read"
+    },
+    "event": {
+      "promoted": "Strategy stage changed",
+      "killEngaged": "Kill switch engaged",
+      "killReleased": "Kill switch released"
+    },
+    "msg": {
+      "admin": "{{actor}} · {{target}}",
+      "promoted": "{{id}} v{{version}}: {{from}} → {{to}} · {{actor}}",
+      "kill": "{{environment}} · {{actor}}: {{reason}}"
+    }
   },
   "emergency": {
     "title": "Emergency Controls",

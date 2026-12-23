@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { BacktestPage } from './BacktestPage';
+import i18n from '@/i18n';
 import type { CatalogStrategy } from '@/types/ops';
 
 vi.mock('@/api/ops', () => ({
@@ -176,6 +177,10 @@ beforeEach(() => {
 });
 
 describe('BacktestPage', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
   test('lists strategies including killed, which stays selectable', async () => {
     render(<BacktestPage />, { wrapper });
     await waitFor(() => expect(screen.getByText('example-breakout-v1')).toBeInTheDocument());
@@ -183,6 +188,28 @@ describe('BacktestPage', () => {
     // killed strategy row is present and its checkbox is enabled
     const killedRow = screen.getByText('example-breakout-v1').closest('label') as HTMLElement;
     expect(within(killedRow).getByRole('checkbox')).toBeEnabled();
+  });
+
+  test('a retired strategy says why in the UI language', async () => {
+    await i18n.changeLanguage('tr');
+    mockCatalog.mockResolvedValue({
+      strategies: [
+        strat({
+          strategy_id: 'loop-check-v1',
+          status_label: 'RETIRED',
+          current_stage: 'retired',
+          is_active: false,
+          deactivation_reason: 'manual',
+          why: 'Retired: manual',
+        }),
+        strat({ strategy_id: 'x-1', status_label: 'EXPERIMENTAL' }),
+      ],
+    });
+    render(<BacktestPage />, { wrapper });
+
+    expect(await screen.findByText('Emekliye ayrıldı: elle')).toBeInTheDocument();
+    expect(screen.queryByText('Retired: manual')).not.toBeInTheDocument();
+    expect(screen.getByText('deneysel')).toBeInTheDocument();
   });
 
   test('non-backtestable strategy checkbox is disabled', async () => {
