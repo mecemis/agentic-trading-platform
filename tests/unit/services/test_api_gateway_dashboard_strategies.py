@@ -20,20 +20,27 @@ pytestmark = pytest.mark.unit
 STRATEGIES_PATH = "/api/v1/dashboard/strategies"
 REGISTRY_URL = "http://registry.test"
 PORTFOLIO_URL = "http://portfolio.test"
+PROMOTION_URL = "http://promotion.test"
 
 REGISTRY = {"items": [{"strategy_id": "sma-cross", "current_stage": "sandbox"}], "total": 1, "page": 1, "limit": 200}
 ANALYTICS = {"strategy_exposures": [{"strategy_id": "sma-cross", "pnl_contribution": "12.5"}]}
 
+SKIPPED = {"strategy_ids": ["sma-cross"]}
+
 RESPONSES = {
     "/api/v1/strategies/": REGISTRY,
     "/api/v1/portfolio/analytics": ANALYTICS,
+    "/api/v1/promotion/strategies/skipped": SKIPPED,
 }
 
 
 def _client(handler: object) -> TestClient:
     app = create_app()
     http_client = httpx.AsyncClient(transport=httpx.MockTransport(handler))  # type: ignore[arg-type]
-    init_query_routes(ServiceURLs(strategy_registry=REGISTRY_URL, portfolio_state=PORTFOLIO_URL), http_client)
+    init_query_routes(
+        ServiceURLs(strategy_registry=REGISTRY_URL, portfolio_state=PORTFOLIO_URL, promotion=PROMOTION_URL),
+        http_client,
+    )
     return TestClient(app)
 
 
@@ -98,3 +105,24 @@ def test_an_unknown_environment_is_rejected_before_any_downstream_call() -> None
     # Assert
     assert resp.status_code == 422
     assert calls == []
+
+
+def test_strategies_name_the_ones_started_without_the_gates() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=RESPONSES[request.url.path])
+
+    body = _client(handler).get(STRATEGIES_PATH).json()
+
+    assert body["gates_skipped"] == SKIPPED
+
+
+def test_an_unreachable_promotion_svc_becomes_an_error_slot() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "promotion.test":
+            return httpx.Response(503, json={"detail": "down"})
+        return httpx.Response(200, json=RESPONSES[request.url.path])
+
+    body = _client(handler).get(STRATEGIES_PATH).json()
+
+    assert body["strategies"] == REGISTRY
+    assert "error" in body["gates_skipped"]

@@ -266,9 +266,11 @@ async def dashboard_strategies(
     """Aggregate registry and portfolio reads; a failing part becomes an error slot."""
     env = {"environment": environment.value}
 
-    strategies, analytics = await asyncio.gather(
+    strategies, analytics, gates_skipped = await asyncio.gather(
         _safe_get(f"{_urls.strategy_registry}/api/v1/strategies/?{urlencode({'limit': _STRATEGY_REGISTRY_LIMIT})}"),
         _safe_get(f"{_urls.portfolio_state}/api/v1/portfolio/analytics?{urlencode(env)}"),
+        # Which strategies were started on paper without the gates: the page marks them.
+        _safe_get(f"{_urls.promotion}/api/v1/promotion/strategies/skipped"),
     )
 
     return {
@@ -276,6 +278,7 @@ async def dashboard_strategies(
         "environment": environment.value,
         "strategies": strategies,
         "analytics": analytics,
+        "gates_skipped": gates_skipped,
     }
 
 

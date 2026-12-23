@@ -272,3 +272,55 @@ async def approve_strategy(request: ApproveStrategyRequest, strategy_id: str = S
         {"strategy_id": strategy_id, "job_id": request.job_id, "stage": state.get("stage"), "note": request.note},
     )
     return state
+
+
+class SkipGatesBody(BaseModel):
+    """Why the operator starts this strategy on paper without the gates, if they say."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    note: str | None = Field(default=None, max_length=500)
+
+
+@router.post("/{strategy_id}/skip-gates", summary="Start a strategy on paper without the promotion gates")
+async def skip_gates(request: SkipGatesBody, strategy_id: str = StrategyId) -> dict[str, Any]:
+    body = {"operator": _operator, "note": request.note}
+    state = await _forward("POST", _promotion_url(strategy_id, "/skip-gates"), "promotion-svc", body)
+    _publish_audit(
+        "strategy_gates_skipped",
+        strategy_id,
+        {"strategy_id": strategy_id, "stage": state.get("stage"), "note": request.note},
+    )
+    return state
+
+
+# ---------------------------------------------------------------------------
+# Promotion gates: the thresholds of the two steps, edited from Settings
+# ---------------------------------------------------------------------------
+
+gates_router = APIRouter(prefix="/api/v1/admin/promotion-gates", tags=["strategies"])
+
+GateStep = Literal["backtested", "approved"]
+
+
+def _gates_url(stage: str = "") -> str:
+    return f"{_urls.promotion}/api/v1/promotion/gates" + (f"/{stage}" if stage else "")
+
+
+@gates_router.get("", summary="Each step's gate thresholds: saved values, defaults and bounds")
+async def promotion_gates() -> dict[str, Any]:
+    return await _forward("GET", _gates_url(), "promotion-svc")
+
+
+@gates_router.put("/{stage}", summary="Save a step's gate thresholds (promotion-svc checks the bounds)")
+async def save_promotion_gates(stage: GateStep, values: dict[str, Any]) -> dict[str, Any]:
+    view = await _forward("PUT", _gates_url(stage), "promotion-svc", values)
+    _publish_audit("promotion_gates_changed", f"promotion-gates:{stage}", {"stage": stage, "values": values})
+    return view
+
+
+@gates_router.delete("/{stage}", summary="Return a step's gate thresholds to the defaults")
+async def reset_promotion_gates(stage: GateStep) -> dict[str, Any]:
+    view = await _forward("DELETE", _gates_url(stage), "promotion-svc")
+    _publish_audit("promotion_gates_reset", f"promotion-gates:{stage}", {"stage": stage})
+    return view

@@ -32,6 +32,7 @@ from api_gateway.routes.query import init_query_routes
 from api_gateway.routes.query import router as query_router
 from api_gateway.routes.squeeze_analysis import init_squeeze_analysis_routes
 from api_gateway.routes.squeeze_analysis import router as squeeze_analysis_router
+from api_gateway.routes.strategies import gates_router as promotion_gates_router
 from api_gateway.routes.strategies import init_strategy_routes
 from api_gateway.routes.strategies import router as strategies_router
 from api_gateway.routes.watchlist import init_watchlist_routes
@@ -187,6 +188,7 @@ def create_app() -> FastAPI:
     # Include routers
     app.include_router(admin_router)
     app.include_router(strategies_router)
+    app.include_router(promotion_gates_router)
     app.include_router(query_router)
     app.include_router(ops_router)
     app.include_router(news_router)
