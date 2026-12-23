@@ -22,7 +22,6 @@ import httpx
 from narrative_svc.adapters import (
     CoinGeckoAdapter,
     CoinGeckoCategoryMembersAdapter,
-    CoinGeckoDevActivityAdapter,
     CoinGeckoGlobalAdapter,
     CoinGeckoMarketsAdapter,
     CoinMarketCapMarketsAdapter,
@@ -52,10 +51,10 @@ _HEADERS = {"User-Agent": "narrative-svc/0.1 (research monitoring)"}
 # How many top narratives to drill into for member tokens each cycle (one
 # CoinGecko category call each — kept small to respect free-tier rate limits).
 _MEMBERSHIP_TOP_K = 10
-# How many top tokens to fetch dev-activity for (one CoinGecko coin call each —
-# bounded for the free rate limit). Targeted at the top *scored opportunities* (not
+# How many top tokens the per-token drills (SoSoValue, DeFiLlama unlocks) cover —
+# bounded for their rate limits. Targeted at the top *scored opportunities* (not
 # raw market cap, which is dominated by stablecoins/BTC/ETH that aren't opportunities).
-_DEV_TOP_K = 30
+_DRILL_TOP_K = 30
 
 
 async def _top_scored_tokens(store: FeatureStore, now: datetime, k: int) -> list[tuple[str, str | None]]:
@@ -173,7 +172,7 @@ async def _run_cycle(store: FeatureStore, snapshot_store: SnapshotStore | None =
         # Provisional radar to pick the top narratives to drill into for members.
         provisional = build_narrative_radar(await NarrativeTracker(store).snapshot(now), generated_at=now)
         top_ids = [n["id"] for n in provisional["narratives"][:_MEMBERSHIP_TOP_K]]
-        # One pacer for both CoinGecko drills: its spacing has to cover all of their calls.
+        # Paces the CoinGecko drill so the free tier's rate limit does not refuse it.
         cg_pacer = CoinGeckoPacer()
         try:
             new_rows = await store.append(await CoinGeckoCategoryMembersAdapter(cg, top_ids, pacer=cg_pacer).fetch(now))
@@ -181,14 +180,10 @@ async def _run_cycle(store: FeatureStore, snapshot_store: SnapshotStore | None =
         except Exception as exc:  # noqa: BLE001 - fail-soft monitoring cycle
             logger.error("adapter_failed", adapter="coingecko_members", error=str(exc))
 
-        # Quality / conviction drills for the top scored opportunities.
-        top_tokens = await _top_scored_tokens(store, now, _DEV_TOP_K)
-        dev_tokens = [token_id for token_id, _ in top_tokens]
-        try:
-            new_rows = await store.append(await CoinGeckoDevActivityAdapter(cg, dev_tokens, pacer=cg_pacer).fetch(now))
-            logger.info("ingested", adapter="coingecko_dev", new_rows=new_rows, tokens=len(dev_tokens))
-        except Exception as exc:  # noqa: BLE001 - fail-soft monitoring cycle
-            logger.error("adapter_failed", adapter="coingecko_dev", error=str(exc))
+        # Quality / conviction drills for the top scored opportunities. (CoinGecko's
+        # developer stats used to be drilled here too; the free tier stopped sending
+        # them, so that drill is gone.)
+        top_tokens = await _top_scored_tokens(store, now, _DRILL_TOP_K)
 
         # SoSoValue per-token enrichment (shared currency map): VC fundraising +
         # insider allocation. 3.5s/call keeps each ~30-token drill under the 20/min limit.

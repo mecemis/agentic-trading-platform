@@ -315,6 +315,14 @@ def test_token_facts_is_human_readable() -> None:
     assert "Insider allocation: 22" in facts
 
 
+def test_token_facts_leave_out_developer_stats_from_an_old_snapshot() -> None:
+    # CoinGecko stopped sending developer stats and the drill is gone; a stale
+    # value left in an older snapshot must not reach the model as current.
+    facts = token_facts(TOKEN)
+    assert "Dev:" not in facts
+    assert "commits" not in facts
+
+
 def test_market_prompt_handles_missing_flows() -> None:
     assert "Macro regime: unavailable" in build_market_prompt([TOKEN], None)
 

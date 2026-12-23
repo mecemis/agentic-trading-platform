@@ -38,9 +38,6 @@ _OPTIONAL = (
     "price_change_30d",
     "vc_backed",
     "cex_listed",
-    "dev_commits_4w",
-    "dev_stars",
-    "dev_contributors",
     "vc_total_raised",
     "vc_round_count",
     "vc_latest_round_ms",
@@ -150,10 +147,6 @@ class TokenScorer:
                 "listing_breadth": listing.breadth or None,
                 "listing_change": round(listing.breadth_change, 4),
                 "new_listing": 1.0 if listing.is_new_listing else 0.0,
-                # Dev-activity quality filter (CoinGecko GitHub stats; top-N tokens only).
-                "dev_commits_4w": opt["dev_commits_4w"].value if opt["dev_commits_4w"] else None,
-                "dev_stars": opt["dev_stars"].value if opt["dev_stars"] else None,
-                "dev_contributors": opt["dev_contributors"].value if opt["dev_contributors"] else None,
                 # VC fundraising profile (SoSoValue; top-N tokens only).
                 "vc_total_raised": opt["vc_total_raised"].value if opt["vc_total_raised"] else None,
                 "vc_round_count": opt["vc_round_count"].value if opt["vc_round_count"] else None,

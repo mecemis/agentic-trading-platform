@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 
 import httpx
 import pytest
-from narrative_svc.adapters import CoinGeckoCategoryMembersAdapter, CoinGeckoDevActivityAdapter
+from narrative_svc.adapters import CoinGeckoCategoryMembersAdapter
 from narrative_svc.adapters.coingecko_pacing import CoinGeckoPacer
 
 _NOW = datetime(2026, 6, 17, tzinfo=UTC)
@@ -94,9 +94,9 @@ async def test_it_gives_up_after_the_retry_budget_and_returns_the_429() -> None:
 
 
 @pytest.mark.unit
-async def test_both_adapters_share_one_pacer_and_get_every_category_through_a_rate_limit() -> None:
+async def test_every_category_gets_through_a_rate_limit() -> None:
     # The free tier refuses every other call: with a pacer that waits the
-    # refusal out, every category and every token still comes back.
+    # refusal out, every category still comes back.
     fake = _FakeTime()
     calls = {"n": 0}
 
@@ -104,15 +104,10 @@ async def test_both_adapters_share_one_pacer_and_get_every_category_through_a_ra
         calls["n"] += 1
         if calls["n"] % 2 == 1:
             return httpx.Response(429)
-        if "/coins/markets" in req.url.path:
-            cat = req.url.params.get("category")
-            return httpx.Response(200, json=[{"id": f"{cat}-coin", "market_cap": 1e9}])
-        return httpx.Response(200, json={"developer_data": {"commit_count_4_weeks": 12}})
+        cat = req.url.params.get("category")
+        return httpx.Response(200, json=[{"id": f"{cat}-coin", "market_cap": 1e9}])
 
-    client = _client(handler)
-    pacer = _pacer(fake, min_interval_s=6.0)
-    members = await CoinGeckoCategoryMembersAdapter(client, ["ai", "depin", "rwa"], pacer=pacer).fetch(_NOW)
-    dev = await CoinGeckoDevActivityAdapter(client, ["uniswap", "aave"], pacer=pacer).fetch(_NOW)
+    adapter = CoinGeckoCategoryMembersAdapter(_client(handler), ["ai", "depin", "rwa"], pacer=_pacer(fake))
+    members = await adapter.fetch(_NOW)
 
     assert {o.entity_id for o in members if o.entity_type == "narrative_members"} == {"ai", "depin", "rwa"}
-    assert {o.entity_id for o in dev} == {"uniswap", "aave"}

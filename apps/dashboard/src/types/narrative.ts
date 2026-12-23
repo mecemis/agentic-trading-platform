@@ -29,7 +29,7 @@ export interface TokenRow {
   readonly score: number;
   readonly risk_tier: string;
   // Display-only feature bag (see scoring/scorer.py). Notable keys: momentum_7d/30d,
-  // fdv_mcap_ratio, liquidity_ratio, unlock_risk, insider_allocation_pct, dev_*,
+  // fdv_mcap_ratio, liquidity_ratio, unlock_risk, insider_allocation_pct,
   // vc_*, and the Dune smart-money pair `smart_money_net_inflow` (signed 7d net DEX
   // USD from large non-exchange wallets) + `smart_money_wallets` (count accumulating).
   readonly features: Record<string, number | null>;

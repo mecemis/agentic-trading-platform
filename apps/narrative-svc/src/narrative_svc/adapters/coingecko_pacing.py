@@ -1,11 +1,11 @@
 """Pacing for CoinGecko's free tier, shared by every adapter that drills into it.
 
 The public API allows a handful of calls a minute and answers the rest with a
-429 that clears only when its window does. The drills (category members, then
-developer activity) fire dozens of calls back to back, so without pacing most
-of them were refused and skipped. One pacer, shared by both drills, spaces the
-calls out and waits a refusal out (``Retry-After`` when CoinGecko sends one, a
-full window otherwise) before trying again.
+429 that clears only when its window does. The category-members drill fires its
+calls back to back, so without pacing most of them were refused and skipped.
+The pacer spaces the calls out and waits a refusal out (``Retry-After`` when
+CoinGecko sends one, a full window otherwise) before trying again. Share one
+instance across every CoinGecko drill in a cycle, so the spacing covers them all.
 """
 
 from __future__ import annotations

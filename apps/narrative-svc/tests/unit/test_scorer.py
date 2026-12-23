@@ -128,28 +128,6 @@ async def test_score_carries_listing_signal() -> None:
 
 
 @pytest.mark.unit
-async def test_score_carries_dev_activity() -> None:
-    store = InMemoryFeatureStore()
-    m = {"symbol": "AAA", "name": "Alpha"}
-    await store.append(
-        [
-            _obs("alpha", "market_cap", 2e9, 1, m),
-            _obs("alpha", "volume_24h", 4e8, 1, m),
-            _obs("alpha", "dev_commits_4w", 37.0, 1, m),
-            _obs("alpha", "dev_stars", 5003.0, 1, m),
-            _obs("alpha", "dev_contributors", 42.0, 1, m),
-        ]
-    )
-
-    snap = await TokenScorer(store).score_one("alpha", datetime(2026, 2, 1, tzinfo=UTC))
-
-    assert snap is not None
-    assert snap.features["dev_commits_4w"] == 37.0
-    assert snap.features["dev_stars"] == 5003.0
-    assert snap.features["dev_contributors"] == 42.0
-
-
-@pytest.mark.unit
 async def test_score_carries_vc_fundraising() -> None:
     store = InMemoryFeatureStore()
     m = {"symbol": "AAA", "name": "Alpha"}

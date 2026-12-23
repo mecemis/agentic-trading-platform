@@ -181,9 +181,6 @@ def token_facts(token: dict[str, Any]) -> str:
             f"Smart-money 7d net DEX flow: {_fmt_num(smart)} USD "
             f"({_fmt_num(feats.get('smart_money_wallets'))} wallets accumulating)"
         )
-    dev_commits = feats.get("dev_commits_4w")
-    if dev_commits is not None or feats.get("dev_stars") is not None:
-        lines.append(f"Dev: {_fmt_num(dev_commits)} commits/4w | {_fmt_num(feats.get('dev_stars'))} stars")
     backers = token.get("vc_backers") or []
     if backers:
         raised = feats.get("vc_total_raised")

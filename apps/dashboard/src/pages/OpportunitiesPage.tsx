@@ -208,23 +208,6 @@ export function OpportunitiesPage() {
           );
         },
       },
-      {
-        key: 'dev',
-        header: t('opp.colDev'),
-        align: 'right',
-        render: (r) => {
-          const commits = r.features.dev_commits_4w;
-          if (commits != null && commits > 0) {
-            return <span className="nrv-num text-green">{commits.toFixed(0)}c</span>;
-          }
-          const stars = r.features.dev_stars;
-          if (stars != null) {
-            const s = stars >= 1000 ? `${(stars / 1000).toFixed(1)}k` : stars.toFixed(0);
-            return <span className="nrv-num text-muted">{s}★</span>;
-          }
-          return <span className="nrv-num text-muted">—</span>;
-        },
-      },
     ],
     [t],
   );

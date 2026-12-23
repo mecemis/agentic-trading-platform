@@ -2,7 +2,6 @@
 
 from narrative_svc.adapters.base import SourceAdapter
 from narrative_svc.adapters.coingecko import CoinGeckoAdapter
-from narrative_svc.adapters.coingecko_dev import CoinGeckoDevActivityAdapter
 from narrative_svc.adapters.coingecko_global import CoinGeckoGlobalAdapter
 from narrative_svc.adapters.coingecko_markets import CoinGeckoMarketsAdapter
 from narrative_svc.adapters.coingecko_members import CoinGeckoCategoryMembersAdapter
@@ -18,7 +17,6 @@ from narrative_svc.adapters.stablecoins import StablecoinSupplyAdapter
 __all__ = [
     "CoinGeckoAdapter",
     "CoinGeckoCategoryMembersAdapter",
-    "CoinGeckoDevActivityAdapter",
     "CoinGeckoGlobalAdapter",
     "CoinGeckoMarketsAdapter",
     "CoinMarketCapMarketsAdapter",
