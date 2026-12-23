@@ -18,6 +18,7 @@ dependencies = [
     "platform-reliability",
     "platform-models",
     "platform-llm",
+    "platform-strategies",
     "langchain-core>=1.0",
     "langchain-anthropic>=1.0",
     "langchain-ollama>=1.0",
@@ -32,3 +33,4 @@ platform-observability = { workspace = true }
 platform-reliability = { workspace = true }
 platform-models = { workspace = true }
 platform-llm = { workspace = true }
+platform-strategies = { workspace = true }

@@ -47,6 +47,9 @@ from llm_research_svc.sources import PostgresSourceStore, SourceInUseError, Sour
 from llm_research_svc.squeeze_analysis.api import init_squeeze_analysis_api
 from llm_research_svc.squeeze_analysis.api import router as squeeze_analysis_router
 from llm_research_svc.squeeze_analysis.wiring import build_squeeze_analysis
+from llm_research_svc.strategy_draft import init_strategy_draft_api
+from llm_research_svc.strategy_draft import router as strategy_draft_router
+from llm_research_svc.strategy_draft.wiring import build_strategy_draft
 from llm_research_svc.wiring import (
     build_classifier,
     build_control,
@@ -226,6 +229,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         init_market_analysis_api(
             build_market_analysis(settings, session_factory=session_factory, registry=registry, control=control)
         )
+        # Strategies → draft a rules strategy from a description (no persistence).
+        init_strategy_draft_api(build_strategy_draft(registry=registry, control=control))
         init_squeeze_analysis_api(
             build_squeeze_analysis(settings, session_factory=session_factory, registry=registry, control=control)
         )
@@ -418,6 +423,7 @@ def create_app(settings: LLMResearchSettings | None = None) -> FastAPI:
     app.include_router(news_router)
     app.include_router(narrative_analysis_router)
     app.include_router(market_analysis_router)
+    app.include_router(strategy_draft_router)
     app.include_router(squeeze_analysis_router)
 
     return app

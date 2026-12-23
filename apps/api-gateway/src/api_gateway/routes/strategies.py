@@ -19,7 +19,7 @@ every change is published as ``audit.admin.strategy_<action>``.
 from __future__ import annotations
 
 import asyncio
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 from fastapi import APIRouter, HTTPException, Path, status
@@ -47,6 +47,8 @@ _http_client: httpx.AsyncClient | None = None
 _operator: str = ApiGatewaySettings.model_fields["operator_name"].default
 
 _DOWNSTREAM_TIMEOUT = 10.0
+#: A model drafting a strategy can take a while (CLI backends especially).
+_DRAFT_TIMEOUT = 120.0
 #: Largest share of capital a dashboard-created strategy may ask for.
 MAX_ALLOCATION_PCT = 25.0
 _ID_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
@@ -74,13 +76,13 @@ class NewStrategyRequest(BaseModel):
     strategy_id: str = Field(pattern=r"^[a-z][a-z0-9-]{2,63}$", description="e.g. my-momentum-v1")
     name: str = Field(min_length=1, max_length=120)
     family: str = Field(min_length=1, max_length=64)
-    description: str | None = Field(default=None, max_length=500)
+    description: str | None = Field(default=None, max_length=2000)  # a draft keeps the text it came from
     parameters: dict[str, Any]
     symbol: str = Field(pattern=r"^[A-Z0-9]{2,15}-[A-Z0-9]{2,10}$", description="e.g. BTC-USDT")
     interval: str
     max_allocation_pct: float = Field(default=10.0, gt=0, le=MAX_ALLOCATION_PCT)
     #: ``<backend>/<model>`` when the rules came from a model's draft; recorded, never shown as human-written.
-    drafted_by: str | None = Field(default=None, pattern=r"^[a-z0-9._:/-]{1,120}$")
+    drafted_by: str | None = Field(default=None, pattern=r"^[a-z0-9._:/-]{1,100}$")
 
 
 @router.get("/templates", summary="Strategy families a user may create, with their parameters")
@@ -124,12 +126,14 @@ def _registry_body(request: NewStrategyRequest) -> dict[str, Any]:
     }
 
 
-async def _forward(method: str, url: str, service: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
+async def _forward(
+    method: str, url: str, service: str, body: dict[str, Any] | None = None, timeout: float = _DOWNSTREAM_TIMEOUT
+) -> dict[str, Any]:
     """The downstream answer, or its error status and detail passed through."""
     if _http_client is None:
         raise RuntimeError("HTTP client not initialized")
     try:
-        response = await _http_client.request(method, url, json=body, timeout=_DOWNSTREAM_TIMEOUT)
+        response = await _http_client.request(method, url, json=body, timeout=timeout)
     except httpx.TimeoutException as exc:
         raise HTTPException(status.HTTP_504_GATEWAY_TIMEOUT, detail=f"{service} timed out") from exc
     except httpx.HTTPError as exc:
@@ -157,6 +161,24 @@ def _publish_audit(action: str, strategy_id: str, payload: dict[str, Any]) -> No
         asyncio.create_task(get_nats().publish_event(f"audit.admin.{action}", envelope))
     except Exception as exc:
         logger.warning("audit_publish_failed", action=action, error=str(exc))
+
+
+class DraftStrategyRequest(BaseModel):
+    """A description to draft from; llm-research-svc validates the rest."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    text: str = Field(min_length=10, max_length=2000)
+    language: Literal["en", "tr"] = "en"
+    symbol: str | None = Field(default=None, pattern=r"^[A-Z0-9]{2,15}-[A-Z0-9]{2,10}$")
+    interval: str | None = Field(default=None, max_length=8)
+    backend: str | None = Field(default=None, max_length=24)
+
+
+@router.post("/draft", summary="Draft a rules strategy from a description; creates nothing")
+async def draft_strategy(request: DraftStrategyRequest) -> dict[str, Any]:
+    url = f"{_urls.llm_research}/strategy-draft"
+    return await _forward("POST", url, "llm-research-svc", request.model_dump(exclude_none=True), _DRAFT_TIMEOUT)
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, summary="Create a strategy at proposed, from a template")

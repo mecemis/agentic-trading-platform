@@ -205,3 +205,23 @@ def test_only_a_rules_strategy_can_be_marked_as_drafted(bus: _RecordingBus) -> N
 
     assert response.status_code == 422
     assert seen == []
+
+
+def test_the_whole_description_a_draft_came_from_is_kept(bus: _RecordingBus) -> None:
+    seen = _wire()
+    text = "buy BTC when RSI(14) drops under 25 " * 50  # 1800 characters, within the draft limit
+
+    response = _client().post("/api/v1/strategies", json=_rules_body(description=text))
+
+    assert response.status_code == 201
+    assert json.loads(seen[0].content)["description"] == text
+
+
+def test_the_draft_marker_fits_the_registrys_created_by(bus: _RecordingBus) -> None:
+    _wire()
+
+    too_long = _client().post("/api/v1/strategies", json=_rules_body(drafted_by="a" * 101))
+    longest = _client().post("/api/v1/strategies", json=_rules_body(drafted_by="a" * 100))
+
+    assert too_long.status_code == 422
+    assert longest.status_code == 201  # "llm-draft:" + 100 fits the registry's 128 characters
