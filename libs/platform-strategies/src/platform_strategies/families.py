@@ -61,6 +61,8 @@ class FamilyTemplate:
     parameters: tuple[ParameterSpec, ...]
     regimes: tuple[str, ...]
     default_interval: str = "1h"
+    #: Built from a description (the rules family), not from a slider form.
+    described: bool = False
 
     def defaults(self) -> dict[str, float]:
         return {p.name: p.default for p in self.parameters}
@@ -73,6 +75,7 @@ class FamilyTemplate:
             "parameters": [p.as_dict() for p in self.parameters],
             "regimes": list(self.regimes),
             "default_interval": self.default_interval,
+            "described": self.described,
         }
 
 
@@ -136,6 +139,14 @@ _TEMPLATES: tuple[FamilyTemplate, ...] = (
         ),
         regimes=("trending_up", "trending_down", "breakout"),
     ),
+    FamilyTemplate(
+        family="rules",
+        label="Described rules",
+        description="Rules drafted from a description: indicator comparisons, a stop and an optional target.",
+        parameters=(),
+        regimes=(),
+        described=True,
+    ),
 )
 
 #: Templates by family name.
@@ -152,6 +163,10 @@ def validate_parameters(family: str, parameters: dict[str, Any]) -> list[str]:
     template = get_template(family)
     if template is None:
         return [f"family: no template for {family!r}"]
+    if template.described:
+        from platform_strategies.rules import validate_rules
+
+        return validate_rules(parameters)
     known = {p.name for p in template.parameters}
     errors = [f"{name}: not a parameter of {family}" for name in sorted(parameters.keys() - known)]
     for spec in template.parameters:

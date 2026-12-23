@@ -40,6 +40,8 @@ def test_defaults_sit_inside_their_bounds() -> None:
 
 def test_template_defaults_pass_validation() -> None:
     for family, template in FAMILY_TEMPLATES.items():
+        if template.described:
+            continue  # a described family has no defaults; its rules come from a draft
         assert validate_parameters(family, template.defaults()) == []
 
 

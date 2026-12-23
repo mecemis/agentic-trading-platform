@@ -57,6 +57,14 @@ FAMILY_DEFAULTS: list[dict[str, Any]] = [
         "time_stop_bars": 12,
         "notes": "Mean reversion: take profit at the mean; no trailing stop",
     },
+    {
+        "family": "rules",
+        "exit_method": "fixed_sl_tp",
+        "trail_atr_mult": None,
+        "leverage_class_mod": 0.5,
+        "time_stop_bars": 24,
+        "notes": "Described rules: the rule set's own stop and target, set at entry; half leverage",
+    },
 ]
 
 GLOBAL_DEFAULT: dict[str, Any] = {

@@ -416,3 +416,12 @@ EVALUATOR_REGISTRY: dict[str, type] = {
     "trend_following": MomentumEvaluator,
     "tsmom": TsmomEvaluator,
 }
+
+
+def _register_rules() -> None:
+    from platform_strategies.rules import RulesEvaluator
+
+    EVALUATOR_REGISTRY["rules"] = RulesEvaluator
+
+
+_register_rules()
