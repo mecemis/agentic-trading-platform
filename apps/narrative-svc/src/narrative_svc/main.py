@@ -247,6 +247,11 @@ async def _run_cycle(store: FeatureStore, snapshot_store: SnapshotStore | None =
     }
 
 
+async def run_cycle(store: FeatureStore, snapshot_store: SnapshotStore) -> None:
+    """One persistent cycle on stores the caller owns (the read API's scheduler)."""
+    await _run_cycle(store, snapshot_store)
+
+
 async def run_live() -> dict[str, Any]:
     """In-memory smoke cycle (no persistence)."""
     return await _run_cycle(InMemoryFeatureStore())

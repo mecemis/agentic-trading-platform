@@ -267,3 +267,12 @@ export interface PortfolioAnalysisResponse extends AnalysisMeta {
   readonly template: string;
   readonly analysis: PortfolioAnalysisResult;
 }
+
+/** narrative-svc's collection cycle: whether it runs, how often, and when it last did. */
+export interface IngestStatus {
+  readonly enabled: boolean;
+  readonly interval_hours: number | null;
+  readonly running: boolean;
+  readonly last_collected_at: string | null;
+  readonly last_error: string | null;
+}

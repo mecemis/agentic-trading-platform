@@ -8,6 +8,7 @@ import { TIER_COLOR } from '@/lib/narrativeFormat';
 import { PortfolioAnalysisModal } from '@/components/narrative/analysis/modals';
 import { useAnalysisControls } from '@/components/narrative/analysis/useAnalysisControls';
 import { fmtDateTime } from '@/lib/format';
+import { IngestStatusNote } from '@/components/narrative/IngestStatusNote';
 
 const ORDER = ['conservative', 'balanced', 'aggressive'];
 
@@ -50,7 +51,10 @@ function PortfolioCard({
             <span className="nrv-pos__sym">{pos.symbol ?? pos.token_id}</span>
             <div className="nrv-pos__bar">
               <div className="nrv-bar">
-                <div className="nrv-bar__fill" style={{ width: `${(pos.weight / maxWeight) * 100}%`, background: color }} />
+                <div
+                  className="nrv-bar__fill"
+                  style={{ width: `${(pos.weight / maxWeight) * 100}%`, background: color }}
+                />
               </div>
             </div>
             <span className="nrv-pos__wt">{(pos.weight * 100).toFixed(1)}%</span>
@@ -106,6 +110,7 @@ export function PortfoliosPage() {
           </div>
         }
       />
+      <IngestStatusNote />
       <div className="nrv-portfolios">
         {ORDER.map((name) => {
           const p = data.portfolios[name];

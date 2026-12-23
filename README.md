@@ -55,6 +55,12 @@ The advisor needs `ollama pull qwen2.5:14b bge-m3`; the first start embeds the
 corpus (a few minutes, cached in `.cache/rag/`). For live-status answers, put a
 token from `uv run advisor mint-token` in `.env` as `ADVISOR_SERVICE_TOKEN`.
 
+The Narrative Intel pages (radar, capital flows, opportunities, portfolios)
+show what `narrative-svc` collects from public market data (CoinGecko,
+DeFiLlama). It collects at start when nothing recent is stored, then once a
+day (`NARRATIVE_INGEST_INTERVAL_HOURS`); the first run takes a few minutes, and
+each page says whether data has been collected yet and when.
+
 `PORT_OFFSET=10000 make run-all` shifts every port, so a second stack can run
 beside the first.
 

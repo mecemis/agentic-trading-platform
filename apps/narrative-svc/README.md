@@ -63,7 +63,8 @@ uv run pytest apps/narrative-svc/tests/integration -q
 DATABASE_URL=postgresql+asyncpg://platform:platform@localhost:5432/platform \
   PYTHONPATH=apps/narrative-svc/src \
   uv run uvicorn --factory narrative_svc.api:build_app_from_env --port 8080
-# -> GET /narratives  /narratives/{id}  /narratives/{id}/tokens  /opportunities  /tokens/{id}  /portfolios  /health
+# -> GET /narratives  /narratives/{id}  /narratives/{id}/tokens  /opportunities  /tokens/{id}  /portfolios
+#        /capital-flows  /ingest/status  /health
 ```
 
 ### Persistent ingest (history compounds across runs)
@@ -77,8 +78,14 @@ NARRATIVE_PERSIST=1 DATABASE_URL=postgresql+asyncpg://platform:platform@localhos
   PYTHONPATH=apps/narrative-svc/src uv run python -m narrative_svc.main
 ```
 
-Schedule that command daily (cron / launchd) so momentum, acceleration and
-lifecycle sharpen from real history rather than the day-one 24h-change fallback.
+The read API runs this cycle itself (`narrative_svc.scheduler`): at start when
+the last collection is older than `NARRATIVE_INGEST_INTERVAL_HOURS` (default 24)
+or there is none, then once per interval; a failed cycle is retried within the
+hour. `NARRATIVE_INGEST_ENABLED=false` turns it off. `GET /ingest/status` says
+whether it runs and when it last collected; the dashboard's narrative pages
+show that line, and explain an empty page with it. Daily runs let momentum,
+acceleration and lifecycle sharpen from real history rather than the day-one
+24h-change fallback. The command above still runs one cycle by hand.
 
 ## Status
 

@@ -9,6 +9,7 @@ import { fmtPct, fmtUsd, FLOW_STATUS, pnlClass } from '@/lib/narrativeFormat';
 import { fmtDateTime } from '@/lib/format';
 import { FlowAnalysisModal } from '@/components/narrative/analysis/modals';
 import { useAnalysisControls } from '@/components/narrative/analysis/useAnalysisControls';
+import { IngestStatusNote } from '@/components/narrative/IngestStatusNote';
 
 const ETF_VARIANT: Record<string, 'success' | 'danger' | 'default'> = {
   inflow: 'success',
@@ -109,7 +110,9 @@ export function CapitalFlowsPage() {
         header: t('flows.colShareDelta'),
         align: 'right',
         sortable: true,
-        render: (r) => <span className={`${pnlClass(r.mcap_share_change)} nrv-num`}>{fmtPct(r.mcap_share_change)}</span>,
+        render: (r) => (
+          <span className={`${pnlClass(r.mcap_share_change)} nrv-num`}>{fmtPct(r.mcap_share_change)}</span>
+        ),
       },
       {
         key: 'mcap_flow_usd',
@@ -171,6 +174,7 @@ export function CapitalFlowsPage() {
           </div>
         }
       />
+      <IngestStatusNote />
       <div className="kpi-row">
         <MetricCard
           label={t('flows.macroRegime')}

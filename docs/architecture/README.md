@@ -94,7 +94,7 @@ flowchart LR
 | llm-research-svc | 8020 | Chart and news analyses, squeeze and narrative reads, research signals, strategy rule drafts; LangChain chat models (local Ollama by default; Anthropic, OpenAI-compatible APIs, Claude or Codex CLI when added) |
 | advisor-agent | 8021 | Question answering over the platform's own docs and read-only live state; the dashboard's Advisor page reaches it through the gateway (needs Ollama; if Ollama is down only the advisor fails) |
 | strategy-runner-svc | 8022 | Paper runner for approved strategies: on each closed bar, the backtest's evaluator and features, one decision per bar stored in Postgres, entries and exits through the risk gate |
-| narrative-svc | 8080 | Narrative and capital-flow snapshots from public market data |
+| narrative-svc | 8080 | Narrative and capital-flow snapshots from public market data; collects them itself once a day (and at start when stale), `GET /ingest/status` |
 | dashboard | 3000 | React UI |
 
 `scripts/run_services.sh` starts every service; `PORT_OFFSET` shifts all

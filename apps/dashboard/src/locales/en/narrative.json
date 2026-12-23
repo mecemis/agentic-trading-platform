@@ -115,5 +115,14 @@
     "strengths": "Strengths",
     "concerns": "Concerns",
     "bestFit": "Best fit (now)"
+  },
+  "ingest": {
+    "empty": "No data collected yet. The collector runs when the service starts, then every {{hours}} hours.",
+    "running": "Collecting for the first time; this takes a few minutes. The page refreshes itself.",
+    "failed": "No data collected yet: the last attempt failed ({{error}}). The collector tries again within the hour.",
+    "off": "No data collected yet, and the collector is off: set NARRATIVE_INGEST_ENABLED=true in .env and restart the services.",
+    "last": "Last collected {{time}} · every {{hours}} hours",
+    "lastOff": "Last collected {{time}} · collector off",
+    "lastFailed": " · the last attempt failed ({{error}})"
   }
 }

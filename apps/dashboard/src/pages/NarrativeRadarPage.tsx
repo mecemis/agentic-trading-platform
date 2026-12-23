@@ -5,17 +5,11 @@ import { narrativeApi } from '@/api/narrative';
 import type { NarrativeRow } from '@/types/narrative';
 import { DataTable, EmptyState, LoadingSpinner, MetricCard, SectionHeader, StatusBadge } from '@/components/ui';
 import type { Column } from '@/components/ui';
-import {
-  fmtPct,
-  fmtUsd,
-  LIFECYCLE_COLOR,
-  LIFECYCLE_ORDER,
-  LIFECYCLE_STATUS,
-  pnlClass,
-} from '@/lib/narrativeFormat';
+import { fmtPct, fmtUsd, LIFECYCLE_COLOR, LIFECYCLE_ORDER, LIFECYCLE_STATUS, pnlClass } from '@/lib/narrativeFormat';
 import { RadarAnalysisModal } from '@/components/narrative/analysis/modals';
 import { useAnalysisControls } from '@/components/narrative/analysis/useAnalysisControls';
 import { fmtDateTime } from '@/lib/format';
+import { IngestStatusNote } from '@/components/narrative/IngestStatusNote';
 
 type RadarModalState =
   | { readonly mode: 'radar' }
@@ -76,7 +70,9 @@ export function NarrativeRadarPage() {
         key: 'lifecycle',
         header: t('radar.colStage'),
         sortable: true,
-        render: (r) => <StatusBadge status={LIFECYCLE_STATUS[r.lifecycle] ?? 'unknown'} label={r.lifecycle} size="sm" />,
+        render: (r) => (
+          <StatusBadge status={LIFECYCLE_STATUS[r.lifecycle] ?? 'unknown'} label={r.lifecycle} size="sm" />
+        ),
       },
       {
         key: 'strength',
@@ -180,6 +176,7 @@ export function NarrativeRadarPage() {
           </div>
         }
       />
+      <IngestStatusNote />
       <div className="kpi-row">
         <MetricCard label={t('radar.narratives')} value={data.narratives.length} />
         <MetricCard label={t('radar.accelerating')} value={stageCounts.accelerating ?? 0} variant="success" />

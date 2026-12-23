@@ -8,8 +8,10 @@ import type { Column } from '@/components/ui';
 import { fmtPct, fmtUsd, pnlClass, TIER_COLOR, TIER_STATUS, unlockColor } from '@/lib/narrativeFormat';
 import { OpportunityAnalysisModal } from '@/components/narrative/OpportunityAnalysisModal';
 import { useAnalysisControls } from '@/components/narrative/analysis/useAnalysisControls';
+import { IngestStatusNote } from '@/components/narrative/IngestStatusNote';
 
-type ModalState = { readonly mode: 'market' } | { readonly mode: 'token'; readonly tokenId: string; readonly symbol: string | null };
+type ModalState =
+  { readonly mode: 'market' } | { readonly mode: 'token'; readonly tokenId: string; readonly symbol: string | null };
 
 export function OpportunitiesPage() {
   const { t } = useTranslation('narrative');
@@ -98,7 +100,11 @@ export function OpportunitiesPage() {
           if (insider != null) tip.push(t('opp.tipInsider', { pct: insider.toFixed(0) }));
           if (days != null) tip.push(t('opp.tipNextUnlock', { days }));
           return (
-            <span className="nrv-num" style={{ color: unlockColor(v) }} title={tip.length ? tip.join(' · ') : undefined}>
+            <span
+              className="nrv-num"
+              style={{ color: unlockColor(v) }}
+              title={tip.length ? tip.join(' · ') : undefined}
+            >
               {v == null ? '—' : (v * 100).toFixed(0)}
               {insider != null && insider > 0 && (
                 <span className="text-muted" style={{ fontSize: '0.82em' }}>
@@ -155,7 +161,10 @@ export function OpportunitiesPage() {
             const more = backers.length > 1 ? ` +${backers.length - 1}` : '';
             const amt = raised != null && raised > 0 ? ` · ${fmtUsd(raised)}` : '';
             return (
-              <span className="nrv-num text-muted" title={`${backers.join(', ')}${r.vc_latest_round ? ` — ${r.vc_latest_round}` : ''}`}>
+              <span
+                className="nrv-num text-muted"
+                title={`${backers.join(', ')}${r.vc_latest_round ? ` — ${r.vc_latest_round}` : ''}`}
+              >
                 {backers[0]}
                 {more}
                 {amt}
@@ -276,13 +285,20 @@ export function OpportunitiesPage() {
           </div>
         }
       />
+      <IngestStatusNote />
       <div className="kpi-row">
         <MetricCard label={t('opp.scoredTokens')} value={data.tokens.length} />
         <MetricCard label={t('opp.lowRisk')} value={low} variant="success" />
         <MetricCard label={t('opp.mediumRisk')} value={medium} variant="warning" />
         <MetricCard label={t('opp.highRisk')} value={high} variant="danger" />
       </div>
-      <DataTable columns={allColumns} data={data.tokens} keyExtractor={(r) => r.id} stickyHeader maxHeight="calc(100vh - 300px)" />
+      <DataTable
+        columns={allColumns}
+        data={data.tokens}
+        keyExtractor={(r) => r.id}
+        stickyHeader
+        maxHeight="calc(100vh - 300px)"
+      />
 
       {modal !== null && (
         <OpportunityAnalysisModal

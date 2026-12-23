@@ -115,5 +115,14 @@
     "strengths": "Güçlü yanlar",
     "concerns": "Endişeler",
     "bestFit": "En iyi uyum (şu an)"
+  },
+  "ingest": {
+    "empty": "Henüz veri toplanmadı. Toplayıcı servis açılınca çalışır, sonra her {{hours}} saatte bir.",
+    "running": "Veriler ilk kez toplanıyor; birkaç dakika sürer. Sayfa kendini yeniler.",
+    "failed": "Henüz veri toplanmadı: son deneme başarısız oldu ({{error}}). Toplayıcı bir saat içinde yeniden dener.",
+    "off": "Henüz veri toplanmadı ve toplayıcı kapalı: .env'de NARRATIVE_INGEST_ENABLED=true yapıp servisleri yeniden başlatın.",
+    "last": "Son toplama {{time}} · her {{hours}} saatte bir",
+    "lastOff": "Son toplama {{time}} · toplayıcı kapalı",
+    "lastFailed": " · son deneme başarısız oldu ({{error}})"
   }
 }
