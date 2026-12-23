@@ -50,4 +50,6 @@ export interface DashboardStrategies {
   readonly environment: string;
   readonly strategies: RegistryPage | DownstreamError;
   readonly analytics: PortfolioAnalyticsDto | DownstreamError;
+  /** Strategies started on paper without the promotion gates. */
+  readonly gates_skipped?: { readonly strategy_ids: readonly string[] } | DownstreamError;
 }

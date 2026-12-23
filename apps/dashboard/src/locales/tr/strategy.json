@@ -4,7 +4,6 @@
     "subtitle": "Strateji yaşam döngüsü, terfi hattı ve backtest değerlendirmesi",
     "totalStrategies": "Toplam Strateji",
     "live": "Live",
-    "inTrial": "Denemede",
     "combinedPnl": "Toplam K/Z",
     "promotionPipeline": "Terfi Hattı",
     "tabRegistry": "Kayıt Defteri",
@@ -36,7 +35,9 @@
     "closeForm": "Kapat",
     "created": "{{id}} proposed aşamasında oluşturuldu.",
     "backtestIt": "Backtest'ini çalıştır",
-    "rowHint": "Terfi ettirmek ya da onaylamak için bir stratejiye tıklayın."
+    "rowHint": "Terfi ettirmek ya da onaylamak için bir stratejiye tıklayın.",
+    "onPaper": "Paper'da",
+    "gatesSkipped": "Kapılar atlandı"
   },
   "evaluation": {
     "title": "Değerlendirme",
@@ -185,7 +186,8 @@
     "advance": "{{next}} aşamasına geçir",
     "approve": "Paper işlem için onayla",
     "done": "Şimdi {{stage}} aşamasında.",
-    "hint": "Bu stratejinin tamamlanmış bir backtest'ini seçin; promotion-svc işlemlerini kendisi okur ve sıradaki aşamanın kapılarını çalıştırır. Her aşama daha önce kullanılmamış bir koşu ister; her seferinde daha sonraki bir aralık kullanın. Deflated Sharpe kapısı koşuyu ailenin diğer koşularıyla karşılaştırır, bu yüzden en az bir tane daha gerekir. Sandbox ve shadow da daha sıkı kapılarla backtest üzerinden değerlendirilir; paper runner bir stratejiyi ancak onaylandıktan sonra işletir."
+    "hint": "Paper'a iki adım: biten bir koşuyla backtested'a geçir, sonra daha sonraki bir dönemin başka bir koşusuyla onayla. promotion-svc her koşunun işlemlerini kendisi okur ve o adımın kapılarına bakar; eşikler Ayarlar → Terfi kapıları'nda. Deflated Sharpe kapısı koşuyu aynı ailenin diğer koşularıyla karşılaştırır, bu yüzden en az bir koşu daha gerekir. Paper runner bir stratejiyle ancak onaylandıktan sonra işlem yapar.",
+    "gatesSkipped": "Kapılar atlandı: hiçbir kapıdan geçmeden paper'a alındı."
   },
   "runner": {
     "title": "Paper runner",
@@ -230,5 +232,33 @@
     "add": "Stratejiyi ekle",
     "discard": "Vazgeç",
     "marker": "Bir açıklamadan {{model}} hazırladı"
+  },
+  "gates": {
+    "refused": "Kapılar bu koşuyu geçirmedi:",
+    "atLeast": "{{name}}: en az {{need}} gerekiyor, burada {{have}}",
+    "atMost": "{{name}}: en çok %{{need}} olabilir, burada %{{have}}",
+    "other": "{{name}}: {{reason}}",
+    "notComputable": "hesaplanamadı",
+    "name": {
+      "min_trades": "İşlem sayısı",
+      "min_net_pnl": "Net kâr/zarar",
+      "min_expectancy": "İşlem başı beklenti",
+      "min_sharpe_ratio": "Sharpe",
+      "max_drawdown": "En büyük düşüş",
+      "min_win_rate": "Kazanma oranı",
+      "min_profit_factor": "Kâr faktörü",
+      "no_degradation": "İstikrarlı performans",
+      "min_psr": "PSR",
+      "min_dsr": "DSR",
+      "live_evidence": "İleri dönem kanıtı"
+    }
+  },
+  "skip": {
+    "button": "Kapıları atlayıp paper'a al",
+    "title": "{{id}} kapılar atlanarak paper'a alınsın mı?",
+    "message": "Strateji hiçbir kapıdan geçmeden doğrudan onaylı olur ve paper runner sanal hesapta onunla işlem yapmaya başlar. Risk kapısı her emre yine bakar, parametreleri kilitlenir ve listede kapılar atlanarak alındığı görünür.",
+    "confirm": "Paper'a al",
+    "note": "Not (isteğe bağlı)",
+    "done": "Kapılar atlanarak paper'da işlem yapıyor."
   }
 }

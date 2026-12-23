@@ -1,3 +1,5 @@
+import { ApiError } from '@/api/errors';
+import type { GateStep, GateValues, PromotionGatesView } from '@/api/gates';
 import type { SystemHealth } from '@/types/overview';
 import type { DashboardPortfolio } from '@/types/portfolio';
 import type { DashboardRisk } from '@/types/risk';
@@ -141,8 +143,11 @@ export interface PromotionEvidence {
   readonly created_at: string;
   /** Runs of the family the deflated Sharpe ratio was computed against. */
   readonly dsr_cohort: number | null;
+  /** The approval was started without the gates: no run, no gates. */
+  readonly gates_skipped: boolean;
   readonly gates: readonly PromotionGate[];
 }
+
 
 /** One bar the paper runner decided for an approved strategy, with the risk gate's verdict. */
 export interface RunnerDecision {
@@ -182,6 +187,8 @@ export interface PromotionState {
   readonly candidate_id: string | null;
   readonly approved_by: string | null;
   readonly approved_at: string | null;
+  /** Approved by skipping the gates; the page marks it. */
+  readonly gates_skipped: boolean;
   readonly evidence: readonly PromotionEvidence[];
 }
 
@@ -219,15 +226,17 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 
   if (!res.ok) {
     let detail = `${res.status} ${res.statusText}`;
+    let body: unknown = null;
     try {
-      const body: unknown = await res.json();
-      if (body && typeof body === "object" && "detail" in body) {
-        detail = detailText((body as { detail: unknown }).detail);
+      const parsed: unknown = await res.json();
+      if (parsed && typeof parsed === "object" && "detail" in parsed) {
+        body = (parsed as { detail: unknown }).detail;
+        detail = detailText(body);
       }
     } catch {
       // non-JSON error body — keep the status line
     }
-    throw new Error(`API error: ${detail}`);
+    throw new ApiError(`API error: ${detail}`, res.status, body);
   }
 
   return res.json();
@@ -280,6 +289,16 @@ export const api = {
     request<AdminActionResponse>(`/admin/resume-strategy/${encodeURIComponent(strategyId)}`, { method: "POST" }),
   getRunnerDecisions: (strategyId: string) =>
     request<RunnerDecisionsResponse>(`/strategies/${encodeURIComponent(strategyId)}/runner`),
+  skipGates: (strategyId: string, note?: string) =>
+    request<PromotionState>(`/strategies/${encodeURIComponent(strategyId)}/skip-gates`, {
+      method: "POST",
+      body: JSON.stringify({ note: note ?? null }),
+    }),
+  getPromotionGates: () => request<PromotionGatesView>("/admin/promotion-gates"),
+  savePromotionGates: (stage: GateStep, values: GateValues) =>
+    request<PromotionGatesView>(`/admin/promotion-gates/${stage}`, { method: "PUT", body: JSON.stringify(values) }),
+  resetPromotionGates: (stage: GateStep) =>
+    request<PromotionGatesView>(`/admin/promotion-gates/${stage}`, { method: "DELETE" }),
   approveStrategy: (strategyId: string, jobId: string, note: string) =>
     request<PromotionState>(`/strategies/${encodeURIComponent(strategyId)}/approve`, {
       method: "POST",
@@ -334,3 +353,5 @@ export const api = {
       body: JSON.stringify({ symbol, environment }),
     }),
 };
+
+export type { GateKey, GateStep, GateValues, PromotionGatesView } from '@/api/gates';

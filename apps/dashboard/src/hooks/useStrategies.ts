@@ -1,12 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
-import type { NewStrategyInput } from '@/api/client';
+import type { GateStep, GateValues, NewStrategyInput } from '@/api/client';
 
 const TEMPLATES_STALE_MS = 10 * 60 * 1000;
 
 /** The families a strategy can be created from; they change only with a release. */
 export function useStrategyTemplates() {
-  return useQuery({ queryKey: ['strategy-templates'], queryFn: api.getStrategyTemplates, staleTime: TEMPLATES_STALE_MS });
+  return useQuery({
+    queryKey: ['strategy-templates'],
+    queryFn: api.getStrategyTemplates,
+    staleTime: TEMPLATES_STALE_MS,
+  });
 }
 
 /** Create a strategy; the registry list and the backtest catalog then show it. */
@@ -77,5 +81,41 @@ export function useToggleStrategy(strategyId: string, active: boolean) {
       void queryClient.invalidateQueries({ queryKey: ['strategy-promotion', strategyId] });
       void queryClient.invalidateQueries({ queryKey: ['dashboard-strategies'] });
     },
+  });
+}
+
+/** Start a strategy on paper without the promotion gates; promotion-svc records that it did. */
+export function useSkipGates(strategyId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (note: string | undefined) => api.skipGates(strategyId, note),
+    onSuccess: (next) => {
+      queryClient.setQueryData(['strategy-promotion', strategyId], next);
+      void queryClient.invalidateQueries({ queryKey: ['dashboard-strategies'] });
+    },
+  });
+}
+
+const GATES_KEY = ['promotion-gates'] as const;
+
+/** Each promotion step's gate thresholds, as Settings edits them. */
+export function usePromotionGates() {
+  return useQuery({ queryKey: GATES_KEY, queryFn: api.getPromotionGates });
+}
+
+export function useSavePromotionGates() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ stage, values }: { readonly stage: GateStep; readonly values: GateValues }) =>
+      api.savePromotionGates(stage, values),
+    onSuccess: (view) => queryClient.setQueryData(GATES_KEY, view),
+  });
+}
+
+export function useResetPromotionGates() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (stage: GateStep) => api.resetPromotionGates(stage),
+    onSuccess: (view) => queryClient.setQueryData(GATES_KEY, view),
   });
 }

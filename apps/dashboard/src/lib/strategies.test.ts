@@ -50,6 +50,7 @@ describe('strategyRows', () => {
       pnl: 12.5,
       draftedBy: null,
       description: null,
+      gatesSkipped: false,
     });
     expect(rows[1]?.pnl).toBeNull();
   });
@@ -60,6 +61,11 @@ describe('strategyRows', () => {
     expect(row?.draftedBy).toBe('claude-cli/sonnet');
     expect(row?.description).toBe('buy the dip');
     expect(strategyRows([strategy('h', { created_by: 'operator' })], null)[0]?.draftedBy).toBeNull();
+  });
+
+  test('a strategy started on paper without the gates is marked', () => {
+    const rows = strategyRows([strategy('a'), strategy('b')], null, new Set(['b']));
+    expect(rows.map((r) => r.gatesSkipped)).toEqual([false, true]);
   });
 
   test('without analytics no strategy has a PnL', () => {

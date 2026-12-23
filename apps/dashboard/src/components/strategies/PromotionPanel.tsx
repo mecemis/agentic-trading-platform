@@ -5,11 +5,15 @@ import type { BacktestRunSummary } from '@/types/ops';
 import { useBacktestRunSummaries } from '@/hooks/useOps';
 import { usePromoteStrategy, usePromotionState } from '@/hooks/useStrategies';
 import { fmtDate } from '@/lib/format';
+import { GateFailures } from './GateFailures';
 import { PauseStrategy } from './PauseStrategy';
 import { RetireStrategy } from './RetireStrategy';
 import { RunnerDecisions } from './RunnerDecisions';
+import { SkipGates } from './SkipGates';
 
 const DASH = '—';
+/** Stages that have no paper trading yet; from these the gates can be skipped. */
+const NOT_YET_TRADING = new Set(['approved', 'live', 'retired']);
 
 interface PromotionPanelProps {
   readonly strategyId: string;
@@ -65,10 +69,7 @@ export function PromotionPanel({ strategyId, active = true, onClose }: Promotion
   const [done, setDone] = useState<string | null>(null);
 
   const state = query.data;
-  const runs = useMemo(
-    () => (state ? eligibleRuns(runsQuery.data?.runs ?? [], state) : []),
-    [state, runsQuery.data],
-  );
+  const runs = useMemo(() => (state ? eligibleRuns(runsQuery.data?.runs ?? [], state) : []), [state, runsQuery.data]);
   const jobId = runs.some((r) => r.job_id === chosen) ? chosen : (runs[0]?.job_id ?? '');
   const approving = state?.needs_approval ?? false;
   const canSubmit = jobId !== '' && !promote.isPending && (!approving || note.trim() !== '');
@@ -104,6 +105,7 @@ export function PromotionPanel({ strategyId, active = true, onClose }: Promotion
               {t('promotion.approvedBy', { by: state.approved_by, date: fmtDate(state.approved_at ?? '') })}
             </p>
           )}
+          {state.gates_skipped && <p className="text-xs text-yellow">{t('promotion.gatesSkipped')}</p>}
           {!state.in_sync && (
             <p className="text-xs new-strategy__problems">
               {t('promotion.outOfSync', { registry: state.registry_stage })}
@@ -147,16 +149,13 @@ export function PromotionPanel({ strategyId, active = true, onClose }: Promotion
             </div>
           )}
           <p className="text-xs new-strategy__hint">{t('promotion.hint')}</p>
+          {!NOT_YET_TRADING.has(state.stage) && <SkipGates strategyId={strategyId} />}
           {state.stage === 'approved' && <PauseStrategy strategyId={strategyId} active={active} />}
           {state.stage !== 'retired' && <RetireStrategy strategyId={strategyId} />}
         </>
       )}
 
-      {promote.isError && (
-        <p className="text-xs new-strategy__problems" role="alert">
-          {promote.error.message}
-        </p>
-      )}
+      {promote.isError && <GateFailures error={promote.error} />}
       {done && (
         <p className="text-xs" role="status">
           {t('promotion.done', { stage: done })}

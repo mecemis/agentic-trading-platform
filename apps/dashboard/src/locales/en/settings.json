@@ -108,5 +108,32 @@
     "cancel": "Cancel",
     "updateFailed": "update failed",
     "backendCustom": "OpenAI-compatible API · added in Settings"
+  },
+  "gates": {
+    "title": "Promotion gates",
+    "subtitle": "What a backtest run must reach at each of the two steps to paper trading. A change applies from the next advance; strategies already approved keep trading.",
+    "step": {
+      "backtested": "First step: backtested",
+      "approved": "Approve for paper trading"
+    },
+    "field": {
+      "min_trades": "Minimum trades",
+      "min_sharpe": "Minimum Sharpe",
+      "max_drawdown_pct": "Maximum drawdown %",
+      "min_win_rate": "Minimum win rate",
+      "min_profit_factor": "Minimum profit factor",
+      "min_psr": "Minimum PSR",
+      "min_dsr": "Minimum DSR"
+    },
+    "custom": "Custom values",
+    "save": "Save",
+    "reset": "Reset to defaults",
+    "saved": {
+      "backtested": "Saved: the next advance to backtested uses these.",
+      "approved": "Saved: the next approval uses these."
+    },
+    "between": "{{name}} must be between {{min}} and {{max}}",
+    "wholeBetween": "{{name}} must be a whole number between {{min}} and {{max}}",
+    "fixed": "Net P&L and expectancy must stay at least zero, and the profit factor at least 1; those are not editable. Win rate, PSR and DSR are fractions from 0 to 1."
   }
 }

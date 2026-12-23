@@ -137,6 +137,39 @@ describe('StrategiesPage', () => {
     expect(marker).toHaveAttribute('title', 'buy the dip');
   });
 
+  test('a strategy started without the gates is marked in its row', async () => {
+    vi.mocked(api.getDashboardStrategies).mockResolvedValue({
+      ...payload,
+      strategies: { items: [strategy('quick-v1', { current_stage: 'approved' })], total: 1 },
+      gates_skipped: { strategy_ids: ['quick-v1'] },
+    });
+
+    renderPage();
+
+    const row = (await screen.findByText('quick-v1 name')).closest('tr');
+    expect(within(row as HTMLElement).getByText('Gates skipped')).toBeInTheDocument();
+  });
+
+  test('the pipeline shows the two-step path, and an old stage only while a strategy is at it', async () => {
+    vi.mocked(api.getDashboardStrategies).mockResolvedValue({
+      ...payload,
+      strategies: {
+        items: [strategy('a', { current_stage: 'proposed' }), strategy('b', { current_stage: 'wf_validated' })],
+        total: 2,
+      },
+    });
+
+    renderPage();
+
+    const pipeline = (await screen.findByText('Promotion Pipeline')).closest('.card') as HTMLElement;
+    await waitFor(() => expect(within(pipeline).getByText('walk-forward validated')).toBeInTheDocument());
+    for (const stage of ['proposed', 'backtested', 'approved', 'retired']) {
+      expect(within(pipeline).getByText(stage)).toBeInTheDocument();
+    }
+    expect(within(pipeline).queryByText('sandbox')).toBeNull();
+    expect(within(pipeline).queryByText('shadow validated')).toBeNull();
+  });
+
   test('an inactive strategy says why', async () => {
     vi.mocked(api.getDashboardStrategies).mockResolvedValue(payload);
 
@@ -232,6 +265,7 @@ describe('StrategiesPage', () => {
       candidate_id: null,
       approved_by: null,
       approved_at: null,
+      gates_skipped: false,
       evidence: [],
     });
 

@@ -6,6 +6,7 @@ import { LlmSourcesCard } from '@/components/settings/LlmSourcesCard';
 import { OutlookSettingsCard } from '@/components/settings/OutlookSettingsCard';
 import { PlatformStatusCard } from '@/components/settings/PlatformStatusCard';
 import { TradingGuardsCard } from '@/components/settings/TradingGuardsCard';
+import { PromotionGatesCard } from '@/components/settings/PromotionGatesCard';
 
 /**
  * Runtime-switchable system parameters, all through audited service paths:
@@ -23,6 +24,7 @@ export function SettingsPage() {
         <OutlookSettingsCard />
         <AnalysisCacheCard />
         <TradingGuardsCard />
+        <PromotionGatesCard />
         <PlatformStatusCard />
       </div>
     </div>

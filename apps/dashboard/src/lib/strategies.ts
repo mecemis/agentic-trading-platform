@@ -20,6 +20,8 @@ export interface StrategyRow {
   /** ``<backend>/<model>`` when a model drafted the rules; null for a person's strategy. */
   readonly draftedBy: string | null;
   readonly description: string | null;
+  /** Started on paper without passing the promotion gates. */
+  readonly gatesSkipped: boolean;
 }
 
 const DRAFT_PREFIX = 'llm-draft:';
@@ -37,6 +39,7 @@ function pnlByStrategy(analytics: PortfolioAnalyticsDto | null): ReadonlyMap<str
 export function strategyRows(
   items: readonly RegistryStrategyDto[],
   analytics: PortfolioAnalyticsDto | null,
+  gatesSkipped: ReadonlySet<string> = new Set(),
 ): StrategyRow[] {
   const pnl = pnlByStrategy(analytics);
   return items.map((s) => ({
@@ -53,6 +56,7 @@ export function strategyRows(
     pnl: pnl.get(s.strategy_id) ?? null,
     draftedBy: s.created_by?.startsWith(DRAFT_PREFIX) ? s.created_by.slice(DRAFT_PREFIX.length) : null,
     description: s.description ?? null,
+    gatesSkipped: gatesSkipped.has(s.strategy_id),
   }));
 }
 

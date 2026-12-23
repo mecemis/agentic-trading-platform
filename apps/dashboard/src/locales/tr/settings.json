@@ -108,5 +108,32 @@
     "cancel": "Vazgeç",
     "updateFailed": "güncelleme başarısız",
     "backendCustom": "OpenAI uyumlu API · Ayarlar'dan eklendi"
+  },
+  "gates": {
+    "title": "Terfi kapıları",
+    "subtitle": "Bir backtest koşusunun paper'a giden iki adımın her birinde ulaşması gerekenler. Değişiklik bir sonraki terfiden itibaren geçerli olur; zaten onaylı stratejiler işlem yapmaya devam eder.",
+    "step": {
+      "backtested": "İlk adım: backtested",
+      "approved": "Paper'da işlem için onay"
+    },
+    "field": {
+      "min_trades": "En az işlem",
+      "min_sharpe": "En düşük Sharpe",
+      "max_drawdown_pct": "En büyük düşüş %",
+      "min_win_rate": "En düşük kazanma oranı",
+      "min_profit_factor": "En düşük kâr faktörü",
+      "min_psr": "En düşük PSR",
+      "min_dsr": "En düşük DSR"
+    },
+    "custom": "Özel değerler",
+    "save": "Kaydet",
+    "reset": "Varsayılana dön",
+    "saved": {
+      "backtested": "Kaydedildi: backtested'a bir sonraki geçiş bunları kullanır.",
+      "approved": "Kaydedildi: bir sonraki onay bunları kullanır."
+    },
+    "between": "{{name}} {{min}} ile {{max}} arasında olmalı",
+    "wholeBetween": "{{name}} {{min}} ile {{max}} arasında bir tam sayı olmalı",
+    "fixed": "Net kâr/zarar ve işlem başı beklenti en az sıfır, kâr faktörü en az 1 olmalı; bunlar değiştirilemez. Kazanma oranı, PSR ve DSR 0 ile 1 arası oranlardır."
   }
 }

@@ -23,8 +23,8 @@ import { PromotionPanel } from '@/components/strategies/PromotionPanel';
 const ENVIRONMENT = 'paper';
 const DASH = '—';
 const NO_FILTERS: StrategyFilters = { family: '', stage: '' };
-/** Stages where a strategy trades on paper or shadow before approval. */
-const TRIAL_STAGES: readonly StrategyStage[] = ['sandbox', 'sb_validated', 'shadow', 'sh_validated'];
+/** The path to paper trading; every other stage shows only while a strategy is at it. */
+const PATH_STAGES: ReadonlySet<StrategyStage> = new Set(['proposed', 'backtested', 'approved', 'retired']);
 
 type Tr = TFunction<['strategy', 'common']>;
 
@@ -44,14 +44,21 @@ function buildStrategyColumns(t: Tr): ReadonlyArray<Column<StrategyRow>> {
       header: t('registry.colName'),
       sortable: true,
       render: (row) =>
-        row.draftedBy === null ? (
+        row.draftedBy === null && !row.gatesSkipped ? (
           row.name
         ) : (
           <span>
             {row.name}
-            <span className="text-xs text-muted" style={{ display: 'block' }} title={row.description ?? undefined}>
-              {t('describe.marker', { model: row.draftedBy })}
-            </span>
+            {row.draftedBy !== null && (
+              <span className="text-xs text-muted" style={{ display: 'block' }} title={row.description ?? undefined}>
+                {t('describe.marker', { model: row.draftedBy })}
+              </span>
+            )}
+            {row.gatesSkipped && (
+              <span className="text-xs text-yellow" style={{ display: 'block' }}>
+                {t('registry.gatesSkipped')}
+              </span>
+            )}
           </span>
         ),
     },
@@ -153,14 +160,18 @@ export function StrategiesPage() {
 
   const registry = known(data?.strategies);
   const analytics = known(data?.analytics);
-  const rows = useMemo(() => (registry ? strategyRows(registry.items, analytics) : []), [registry, analytics]);
+  const skipped = known(data?.gates_skipped);
+  const rows = useMemo(
+    () => (registry ? strategyRows(registry.items, analytics, new Set(skipped?.strategy_ids ?? [])) : []),
+    [registry, analytics, skipped],
+  );
   const counts = stageCounts(rows);
   const visibleRows = filterStrategies(rows, filters);
 
   const unavailable = t('common:overview.unavailable');
   const registryEmpty = data !== undefined && registry === null ? unavailable : t('registry.noStrategies');
   const backtestsEmpty = backtests.isError ? unavailable : t('registry.noBacktests');
-  const trialCount = TRIAL_STAGES.reduce((sum, stage) => sum + counts[stage], 0);
+  const pipelineStages = STRATEGY_STAGES.filter((stage) => PATH_STAGES.has(stage) || counts[stage] > 0);
   const pnl = analytics ? combinedPnl(analytics) : null;
 
   return (
@@ -240,8 +251,8 @@ export function StrategiesPage() {
           loading={isLoading}
         />
         <MetricCard
-          label={t('registry.inTrial')}
-          value={registry ? trialCount : DASH}
+          label={t('registry.onPaper')}
+          value={registry ? counts.approved : DASH}
           variant={registry ? 'warning' : 'default'}
           loading={isLoading}
         />
@@ -258,7 +269,7 @@ export function StrategiesPage() {
           {t('registry.promotionPipeline')}
         </span>
         <div className="flex gap-2" style={{ flexWrap: 'wrap' }}>
-          {STRATEGY_STAGES.map((stage) => (
+          {pipelineStages.map((stage) => (
             <div key={stage} className="flex flex-col items-center gap-1" style={{ minWidth: 90 }}>
               <StatusBadge status={stage} />
               <span className="font-mono text-lg font-bold text-primary">{registry ? counts[stage] : DASH}</span>

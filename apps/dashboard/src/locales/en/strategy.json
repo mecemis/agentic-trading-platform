@@ -4,7 +4,6 @@
     "subtitle": "Strategy lifecycle, promotion pipeline, and backtest evaluation",
     "totalStrategies": "Total Strategies",
     "live": "Live",
-    "inTrial": "In Trial",
     "combinedPnl": "Combined P&L",
     "promotionPipeline": "Promotion Pipeline",
     "tabRegistry": "Registry",
@@ -36,7 +35,9 @@
     "closeForm": "Close",
     "created": "Created {{id}} at proposed.",
     "backtestIt": "Backtest it",
-    "rowHint": "Click a strategy to advance or approve it."
+    "rowHint": "Click a strategy to advance or approve it.",
+    "onPaper": "On paper",
+    "gatesSkipped": "Gates skipped"
   },
   "evaluation": {
     "title": "Evaluation",
@@ -185,7 +186,8 @@
     "advance": "Advance to {{next}}",
     "approve": "Approve for paper trading",
     "done": "Now at {{stage}}.",
-    "hint": "Pick a completed backtest of this strategy; promotion-svc reads its trades itself and runs the next stage's gates. Each stage needs a run not used before, so use a later window each time. The deflated Sharpe gate compares the run with the other runs of the family, so it needs at least one more of them. Sandbox and shadow are judged on backtests too, with stricter gates; the paper runner trades a strategy only once it is approved."
+    "hint": "Two steps to paper trading: advance to backtested on one completed run, then approve on another run of a later window. promotion-svc reads each run's trades itself and checks that step's gates; the thresholds are in Settings → Promotion gates. The deflated Sharpe gate compares the run with the other runs of the family, so it needs at least one more of them. The paper runner trades a strategy only once it is approved.",
+    "gatesSkipped": "Gates skipped: started on paper without passing any gate."
   },
   "runner": {
     "title": "Paper runner",
@@ -230,5 +232,33 @@
     "add": "Add strategy",
     "discard": "Discard",
     "marker": "Drafted by {{model}} from a description"
+  },
+  "gates": {
+    "refused": "The gates refused this run:",
+    "atLeast": "{{name}}: at least {{need}} needed, {{have}} here",
+    "atMost": "{{name}}: at most {{need}}% allowed, {{have}}% here",
+    "other": "{{name}}: {{reason}}",
+    "notComputable": "not computable",
+    "name": {
+      "min_trades": "Trades",
+      "min_net_pnl": "Net P&L",
+      "min_expectancy": "Expectancy",
+      "min_sharpe_ratio": "Sharpe",
+      "max_drawdown": "Drawdown",
+      "min_win_rate": "Win rate",
+      "min_profit_factor": "Profit factor",
+      "no_degradation": "Stable performance",
+      "min_psr": "PSR",
+      "min_dsr": "DSR",
+      "live_evidence": "Forward evidence"
+    }
+  },
+  "skip": {
+    "button": "Trade on paper without the gates",
+    "title": "Start {{id}} on paper without the gates?",
+    "message": "The strategy goes straight to approved without passing any gate, and the paper runner starts trading it on the virtual account. The risk gate still checks every order, its parameters lock, and the list marks it as started without the gates.",
+    "confirm": "Start on paper",
+    "note": "Note (optional)",
+    "done": "Trading on paper without the gates."
   }
 }
