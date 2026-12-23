@@ -14,8 +14,8 @@ Ports below are the base ports; `PORT_OFFSET` shifts all of them.
   **Overview** shows every service's health.
 - The stack stores candles from the moment market-data starts. A strategy on
   `1h` needs a few weeks of history for its gates; for older history set
-  `MARKET_DATA_BACKFILL_ENABLED=true` in `.env`, restart `market-data-svc`, and
-  backfill from the backtest page's data check (public Binance data).
+  `MARKET_DATA_BACKFILL_ENABLED=true` in `.env`, restart the services
+  (`make stop-all && make run-all`), and backfill from the backtest page's data check (public Binance data).
 - The dashboard has no login. Keep it on localhost.
 
 ## 1. Create

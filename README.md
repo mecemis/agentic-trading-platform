@@ -73,8 +73,8 @@ beside the first.
    symbol and interval picked, over the last 30 days. The stack stores candles
    from the moment it starts; the data check under the form shows what is
    stored and **Use this window** picks it. For older history, set
-   `MARKET_DATA_BACKFILL_ENABLED=true` in `.env`, restart `market-data-svc`,
-   and backfill from the same check (public Binance data). Until then the
+   `MARKET_DATA_BACKFILL_ENABLED=true` in `.env`, restart the services
+   (`make stop-all && make run-all`), and backfill from the same check (public Binance data). Until then the
    check says backfill is off and offers no download.
 3. **Compare.** The results and the evaluation page show the metrics the
    promotion gates use.
