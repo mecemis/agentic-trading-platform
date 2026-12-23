@@ -134,11 +134,14 @@ def _lineage_from_json(data: dict[str, Any] | None) -> CandidateLineage:
     )
 
 
-def _report_to_json(report: EvaluationReport) -> dict[str, Any]:
-    return dataclasses.asdict(report)
+def _report_to_json(report: EvaluationReport | None) -> dict[str, Any]:
+    # An approval that skipped the gates has no report: stored as {}.
+    return dataclasses.asdict(report) if report is not None else {}
 
 
-def _report_from_json(data: dict[str, Any]) -> EvaluationReport:
+def _report_from_json(data: dict[str, Any]) -> EvaluationReport | None:
+    if not data:
+        return None
     # ``EvaluationReport`` is a frozen dataclass — ** unpacking works
     # as long as all fields are present. ``drift_flags`` defaults to
     # [] elsewhere in the code; fall back if missing.

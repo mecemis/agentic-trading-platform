@@ -357,3 +357,114 @@ def test_a_refusal_lists_each_failed_gate_with_threshold_and_actual(env: Any) ->
     assert failed["min_trades"]["actual"] == {"total_trades": 20}
     assert failed["min_trades"]["reason"] == "Need 30 trades, have 20"
     assert set(failed) == set(detail["blocking"])
+
+
+# --- Trading without the gates ---------------------------------------------
+
+
+class RecordingRegistry(FakeRegistry):
+    def __init__(self) -> None:
+        super().__init__()
+        self.writes: list[dict[str, Any]] = []
+
+    async def record_stage(self, strategy_id: str, stage: str, **kwargs: Any) -> None:
+        await super().record_stage(strategy_id, stage)
+        self.writes.append({"stage": stage, **kwargs})
+
+
+def _skip(client: TestClient, note: str | None = "try it on paper") -> Any:
+    body: dict[str, Any] = {"operator": "owner"}
+    if note is not None:
+        body["note"] = note
+    return client.post(f"{BASE}/skip-gates", json=body, headers=GATEWAY)
+
+
+def test_skip_moves_a_proposed_strategy_to_approved_without_a_run(env: Any) -> None:
+    client, registry, _ = env
+
+    resp = _skip(client)
+
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert (body["stage"], body["next_stage"], body["gates_skipped"]) == ("approved", None, True)
+    assert body["approved_by"] == "owner"
+    assert body["evidence"][-1]["gates_skipped"] is True
+    assert body["evidence"][-1]["gates"] == []
+    assert registry.recorded == [(SID, "approved")]
+
+
+def test_skip_from_backtested(env: Any) -> None:
+    client, registry, backtests = env
+    backtests.runs["run-1"] = _run("run-1", _trades(300.0))
+    assert _advance(client, "run-1").status_code == 200
+
+    resp = _skip(client, note=None)
+
+    assert resp.status_code == 200, resp.text
+    assert registry.recorded == [(SID, "backtested"), (SID, "approved")]
+    assert [e["gates_skipped"] for e in resp.json()["evidence"]] == [False, True]
+
+
+def test_an_approval_on_evidence_is_not_marked_as_skipped(env: Any) -> None:
+    client, _, backtests = env
+    backtests.runs["run-1"] = _run("run-1", _trades(300.0))
+    backtests.runs["run-2"] = _run("run-2", _trades(300.0))
+    _advance(client, "run-1")
+
+    resp = client.post(f"{BASE}/approve", json={"job_id": "run-2", "note": "ok"}, headers=GATEWAY)
+
+    assert resp.json()["gates_skipped"] is False
+
+
+def test_skip_is_recorded_in_the_registry_as_gates_skipped() -> None:
+    registry = RecordingRegistry()
+    app = create_app(
+        settings=PromotionSettings(auth_required=True, rate_limit_requests=1000),
+        jwt_settings=get_test_jwt_settings(),
+        store=InMemoryCandidateStore(),
+        gate_store=InMemoryGateSettingsStore(),
+        registry=registry,
+        backtests=FakeBacktests(),
+    )
+
+    assert _skip(TestClient(app)).status_code == 200
+
+    write = registry.writes[-1]
+    assert write["stage"] == "approved"
+    assert write["gate_checks"] == {"gates_skipped": True}
+    assert write["promoted_by"] == "owner"
+    assert "without the gates" in write["notes"]
+    assert "try it on paper" in write["notes"]
+
+
+def test_skip_twice_is_a_conflict(env: Any) -> None:
+    client, registry, _ = env
+    _skip(client)
+
+    resp = _skip(client)
+
+    assert resp.status_code == 409
+    assert registry.recorded == [(SID, "approved")]
+
+
+def test_skip_of_a_retired_strategy_is_a_conflict(env: Any) -> None:
+    client, registry, _ = env
+    registry.strategy["current_stage"] = "retired"
+
+    assert _skip(client).status_code == 409
+    assert registry.recorded == []
+
+
+def test_a_viewer_cannot_skip_the_gates(env: Any) -> None:
+    client, _, _ = env
+    assert client.post(f"{BASE}/skip-gates", json={}, headers=VIEWER).status_code == 403
+
+
+def test_skipped_strategies_are_listed(env: Any) -> None:
+    client, _, _ = env
+    assert client.get("/api/v1/promotion/strategies/skipped", headers=VIEWER).json() == {"strategy_ids": []}
+    _skip(client)
+
+    resp = client.get("/api/v1/promotion/strategies/skipped", headers=VIEWER)
+
+    assert resp.json() == {"strategy_ids": [SID]}

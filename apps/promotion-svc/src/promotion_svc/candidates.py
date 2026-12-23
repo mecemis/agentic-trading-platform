@@ -11,6 +11,7 @@ Candidates are immutable proposals; the pipeline tracks their lifecycle.
 
 from __future__ import annotations
 
+import dataclasses
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -40,7 +41,8 @@ class CandidateArtifact:
     artifact_id: str
     artifact_type: str  # backtest, walk_forward, sandbox, shadow
     stage: str  # stage this artifact was produced for
-    evaluation_report: EvaluationReport
+    #: None for an approval that skipped the gates: there was no run to judge.
+    evaluation_report: EvaluationReport | None
     gate_results: list[GateResult]
     metadata: dict[str, Any] = field(default_factory=dict)
     created_at: str = ""  # ISO timestamp
@@ -229,6 +231,50 @@ def advance_candidate(
         approved_by=approved_by or candidate.approved_by,
         approved_at=approved_at or candidate.approved_at,
     )
+
+
+#: Stages from which an operator may start a strategy on paper without the gates.
+SKIPPABLE_STAGES: frozenset[str] = frozenset({PromotionStage.PROPOSED, PromotionStage.BACKTESTED} | LEGACY_STAGES)
+
+#: ``artifact_type`` and metadata flag of an approval that skipped the gates.
+GATES_SKIPPED = "gates_skipped"
+
+
+def skip_to_approved(
+    candidate: StrategyCandidate, *, by: str, note: str | None, now: str, artifact_id: str
+) -> StrategyCandidate:
+    """The candidate approved without the gates, with an artifact that says so.
+
+    Raises:
+        ValueError: the candidate is retired or not at a stage that may skip.
+    """
+    if not candidate.is_active:
+        raise ValueError("the candidate is retired")
+    if candidate.current_stage not in SKIPPABLE_STAGES:
+        raise ValueError(f"a strategy at '{candidate.current_stage}' cannot be started without the gates")
+    artifact = CandidateArtifact(
+        artifact_id=artifact_id,
+        artifact_type=GATES_SKIPPED,
+        stage=PromotionStage.APPROVED,
+        evaluation_report=None,
+        gate_results=[],
+        metadata={GATES_SKIPPED: True, "note": note, "requested_by": by},
+        created_at=now,
+    )
+    return dataclasses.replace(
+        candidate,
+        current_stage=PromotionStage.APPROVED,
+        artifacts=[*candidate.artifacts, artifact],
+        approved_by=by,
+        approved_at=now,
+    )
+
+
+def gates_skipped(candidate: StrategyCandidate | None) -> bool:
+    """Whether the candidate reached approved by skipping the gates."""
+    if candidate is None:
+        return False
+    return any(a.stage == PromotionStage.APPROVED and a.metadata.get(GATES_SKIPPED) for a in candidate.artifacts)
 
 
 def reject_candidate(

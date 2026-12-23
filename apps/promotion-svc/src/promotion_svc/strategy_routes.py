@@ -15,6 +15,7 @@ step (the defaults otherwise).
 from __future__ import annotations
 
 import asyncio
+import uuid
 from collections.abc import Mapping
 from typing import Any
 
@@ -22,9 +23,17 @@ from fastapi import APIRouter, Depends, HTTPException, Path, status
 from platform_security import AuthenticatedPrincipal, JWTSettings, Permission, require_scopes
 from pydantic import BaseModel, Field, ValidationError
 
+from platform_config import get_clock
 from platform_models.enums import PromotionStage
 from platform_observability import get_logger
-from promotion_svc.candidates import CandidateLineage, StrategyCandidate, create_candidate, next_stage
+from promotion_svc.candidates import (
+    CandidateLineage,
+    StrategyCandidate,
+    create_candidate,
+    gates_skipped,
+    next_stage,
+    skip_to_approved,
+)
 from promotion_svc.clients import Backtests, EvidenceNotReadyError, Registry, UpstreamError
 from promotion_svc.evidence import StageOutOfSyncError, evidence_problems, period_sharpe, registry_steps
 from promotion_svc.gate_settings import GateSettingsStore, effective_thresholds
@@ -52,6 +61,15 @@ class ApproveRequest(AdvanceRequest):
     note: str = Field(..., min_length=1, max_length=500)
 
 
+class SkipGatesRequest(BaseModel):
+    """Start a strategy on paper without the gates: who asked, and why if they said."""
+
+    model_config = {"frozen": True, "extra": "forbid"}
+
+    operator: str | None = Field(default=None, min_length=1, max_length=64)
+    note: str | None = Field(default=None, max_length=500)
+
+
 def _version(strategy: dict[str, Any]) -> str:
     return f"{strategy.get('version_major', 1)}.{strategy.get('version_minor', 0)}.{strategy.get('version_patch', 0)}"
 
@@ -65,6 +83,7 @@ def _evidence(candidate: StrategyCandidate | None) -> list[dict[str, Any]]:
             "job_id": a.metadata.get("job_id"),
             "created_at": a.created_at,
             "dsr_cohort": a.metadata.get("dsr_cohort"),
+            "gates_skipped": bool(a.metadata.get("gates_skipped")),
             "gates": [{"gate": g.gate_name, "passed": g.passed, "reason": g.reason} for g in a.gate_results],
         }
         for a in candidate.artifacts
@@ -89,6 +108,7 @@ def _state(strategy: dict[str, Any], candidate: StrategyCandidate | None) -> dic
         "candidate_id": candidate.candidate_id if candidate else None,
         "approved_by": candidate.approved_by if candidate else None,
         "approved_at": candidate.approved_at if candidate else None,
+        "gates_skipped": gates_skipped(candidate),
         "evidence": _evidence(candidate),
     }
 
@@ -177,6 +197,30 @@ class StrategyPromotion:
                 ) from e
             strategy["current_stage"] = step
 
+    async def record_skip(self, strategy: dict[str, Any], *, by: str, note: str | None) -> None:
+        """Record approved in the registry, saying the gates were skipped and by whom."""
+        notes = f"started on paper without the gates by {by}" + (f": {note}" if note else "")
+        try:
+            await self._registry.record_stage(
+                strategy["strategy_id"],
+                PromotionStage.APPROVED,
+                promoted_by=by,
+                notes=notes,
+                gate_checks={"gates_skipped": True},
+                evaluation_summary={"gates_skipped": True},
+            )
+        except UpstreamError as e:
+            raise HTTPException(
+                status_code=502,
+                detail=f"promotion-svc has the strategy at 'approved' but the registry write failed ({e}); "
+                "the next call records it",
+            ) from e
+        strategy["current_stage"] = PromotionStage.APPROVED
+
+    async def skipped(self) -> list[str]:
+        """Strategy ids whose approval skipped the gates."""
+        return sorted(c.name for c in await self._store.list_all() if c.is_active and gates_skipped(c))
+
     async def save(self, candidate: StrategyCandidate) -> None:
         await self._store.save(candidate)
 
@@ -257,6 +301,7 @@ async def _advance(
     )
     await flow.save(advanced)
     report = advanced.artifacts[-1].evaluation_report
+    assert report is not None  # a gated transition always carries its report
     summary = {
         "job_id": request.job_id,
         "gates": {g.gate_name: g.passed for g in advanced.artifacts[-1].gate_results},
@@ -275,6 +320,34 @@ async def _advance(
     )
     await flow.sync_registry(strategy, target, by=by, summary=summary)
     return _state(strategy, advanced)
+
+
+async def _skip_gates(
+    flow: StrategyPromotion,
+    strategy_id: str,
+    request: SkipGatesRequest,
+    principal: AuthenticatedPrincipal | None,
+) -> dict[str, Any]:
+    by = request.operator or (principal.subject if principal else "system")
+    strategy = await flow.strategy(strategy_id)
+    candidate = await flow.candidate_or_new(strategy)
+    await flow.sync_registry(strategy, candidate.current_stage, by=by)
+    try:
+        skipped = skip_to_approved(
+            candidate, by=by, note=request.note, now=get_clock().now().isoformat(), artifact_id=str(uuid.uuid4())
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    await flow.save(skipped)
+    logger.info(
+        "promotion_strategy_gates_skipped",
+        strategy_id=strategy_id,
+        from_stage=candidate.current_stage,
+        actor=principal.subject if principal else "anonymous",
+        operator=by,
+    )
+    await flow.record_skip(strategy, by=by, note=request.note)
+    return _state(strategy, skipped)
 
 
 def build_strategy_router(
@@ -307,6 +380,11 @@ def build_strategy_router(
     promote_guard = _scope(Permission.PROMOTE_STRATEGY)
     approve_guard = _scope(Permission.APPROVE_STRATEGY)
 
+    # Before "/{strategy_id}", so the path is not read as an id.
+    @router.get("/skipped")
+    async def skipped_strategies(_principal: AuthenticatedPrincipal | None = read_guard) -> dict[str, Any]:
+        return {"strategy_ids": await flow.skipped()}
+
     @router.get("/{strategy_id}")
     async def promotion_state(
         strategy_id: str = StrategyId, _principal: AuthenticatedPrincipal | None = read_guard
@@ -333,5 +411,13 @@ def build_strategy_router(
             "promotion_strategy_approved", strategy_id=strategy_id, note=request.note, operator=request.operator
         )
         return state
+
+    @router.post("/{strategy_id}/skip-gates")
+    async def skip_gates(
+        request: SkipGatesRequest,
+        strategy_id: str = StrategyId,
+        principal: AuthenticatedPrincipal | None = approve_guard,
+    ) -> dict[str, Any]:
+        return await _skip_gates(flow, strategy_id, request, principal)
 
     return router

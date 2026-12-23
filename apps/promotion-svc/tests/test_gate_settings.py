@@ -112,3 +112,21 @@ def test_the_request_model_matches_the_editable_gates() -> None:
         meta = {type(m).__name__: m for m in GateValues.model_fields[key].metadata}
         assert (meta["Ge"].ge, meta["Le"].le) == (low, high), key
         assert GateValues.model_fields[key].annotation is kind, key
+
+
+async def test_a_store_round_trips_an_artifact_without_a_report() -> None:
+    from promotion_svc.candidates import CandidateArtifact, CandidateLineage, create_candidate
+    from promotion_svc.store import _report_from_json, _report_to_json
+
+    artifact = CandidateArtifact(
+        artifact_id="a1", artifact_type="gates_skipped", stage="approved", evaluation_report=None, gate_results=[]
+    )
+    candidate = create_candidate(
+        "breakout", "x-v1", "1.0.0", {}, ["ETH-USDT"], CandidateLineage(None, None, "registry", "")
+    )
+    store = InMemoryCandidateStore()
+    await store.save(type(candidate)(**{**candidate.__dict__, "current_stage": "approved", "artifacts": [artifact]}))
+
+    assert (await store.get(candidate.candidate_id)).artifacts[0].evaluation_report is None  # type: ignore[union-attr]
+    assert _report_to_json(None) == {}
+    assert _report_from_json({}) is None
