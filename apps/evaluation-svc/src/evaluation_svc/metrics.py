@@ -7,6 +7,7 @@ No database access, no I/O — fully testable in isolation.
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC
 from typing import Any
@@ -870,6 +871,7 @@ class GateResult:
 def check_promotion_gates(
     report: EvaluationReport,
     target_stage: str,
+    thresholds: Mapping[str, Any] | None = None,
 ) -> list[GateResult]:
     """Check whether an evaluation report meets promotion gate criteria.
 
@@ -884,13 +886,19 @@ def check_promotion_gates(
       to be eligible for promotion regardless of how profitable it is.
 
     Gate thresholds tighten as we move toward live:
-    - backtest: minimum viability
-    - walk_forward / sandbox: consistency
-    - shadow / approved: production-ready
+    - backtested: minimum viability
+    - approved: consistency (the forward tier)
+    - live: production-ready
+
+    ``thresholds`` overlays an operator's saved values on the stage defaults;
+    only :data:`EDITABLE_GATES` keys are taken, so the profit gates stay fixed.
     """
     gates: list[GateResult] = []
 
-    thresholds = _gate_thresholds(target_stage)
+    thresholds = {
+        **_gate_thresholds(target_stage),
+        **{k: v for k, v in (thresholds or {}).items() if k in EDITABLE_GATES},
+    }
 
     # 1. Minimum trades
     min_trades = thresholds["min_trades"]
@@ -1136,9 +1144,29 @@ GATE_TIERS: dict[str, dict[str, Any]] = {
     "sb_validated": _FORWARD_GATES,
     "shadow": _FORWARD_GATES,
     "sh_validated": _FORWARD_GATES,
-    "approved": _PRODUCTION_GATES,
+    # Paper approval: the forward tier, so a paper strategy can pass it.
+    "approved": _FORWARD_GATES,
     "live": _PRODUCTION_GATES,
 }
+
+#: The steps an operator may tune, and the gates they may tune there:
+#: key -> (type, lowest, highest). ``min_net_pnl`` and ``min_expectancy`` are
+#: not here, and profit factor stops at 1.0: no setting lets a losing run pass.
+EDITABLE_STAGES: tuple[str, ...] = ("backtested", "approved")
+EDITABLE_GATES: dict[str, tuple[type, float, float]] = {
+    "min_trades": (int, 1, 1000),
+    "min_sharpe": (float, 0.0, 10.0),
+    "max_drawdown_pct": (float, 1.0, 100.0),
+    "min_win_rate": (float, 0.0, 1.0),
+    "min_profit_factor": (float, 1.0, 10.0),
+    "min_psr": (float, 0.0, 1.0),
+    "min_dsr": (float, 0.0, 1.0),
+}
+
+
+def default_thresholds(stage: str) -> dict[str, Any]:
+    """The built-in thresholds for ``stage``, before any saved values."""
+    return _gate_thresholds(stage)
 
 
 def _gate_thresholds(stage: str) -> dict[str, Any]:
