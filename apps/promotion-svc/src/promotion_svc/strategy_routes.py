@@ -7,9 +7,9 @@ against the other runs tried for the family, runs the next stage's gates and,
 only if they pass, records the stage in its own store and then in the
 registry. Approval is a separate call under its own scope.
 
-Sandbox and shadow are judged on backtest runs here as well: until a paper
-runner produces forward evidence, those stages mean "passed the stricter gate
-tier on another backtest window", not "traded forward".
+Two steps reach paper trading: ``backtested`` on one run, then ``approved``
+on another, each judged on a backtest run under the gates saved for that
+step (the defaults otherwise).
 """
 
 from __future__ import annotations

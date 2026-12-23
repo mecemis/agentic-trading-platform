@@ -14,22 +14,18 @@ from typing import Any
 from evaluation_svc.metrics import evaluate_trades, parse_trades
 
 from platform_models.enums import PromotionStage
+from promotion_svc.candidates import LEGACY_STAGES
 
-#: The registry's stages in order. It has a running stage before each
-#: validated one (walk_forward → wf_validated, ...); a candidate moves straight
-#: to the validated stage, so recording it in the registry walks both.
-REGISTRY_ORDER: tuple[str, ...] = (
-    PromotionStage.PROPOSED,
-    PromotionStage.BACKTESTED,
-    PromotionStage.WALK_FORWARD,
-    PromotionStage.WF_VALIDATED,
-    PromotionStage.SANDBOX,
-    PromotionStage.SB_VALIDATED,
-    PromotionStage.SHADOW,
-    PromotionStage.SH_VALIDATED,
-    PromotionStage.APPROVED,
-    PromotionStage.LIVE,
-)
+#: How far along each registry stage is. The stages of the earlier, longer
+#: path share one rank between backtested and approved: each moves to approved.
+_LEGACY_RANK = 2
+_RANK: dict[str, int] = {
+    PromotionStage.PROPOSED: 0,
+    PromotionStage.BACKTESTED: 1,
+    **dict.fromkeys(LEGACY_STAGES, _LEGACY_RANK),
+    PromotionStage.APPROVED: 3,
+    PromotionStage.LIVE: 4,
+}
 
 #: evaluate_trades annualizes Sharpe by this; the DSR cohort needs it per period.
 _GATE_ANNUALIZATION = 252.0
@@ -45,15 +41,18 @@ def registry_steps(registry_stage: str, target: str) -> list[str]:
     Raises:
         StageOutOfSyncError: the registry stage is retired, unknown, or past ``target``.
     """
-    if registry_stage not in REGISTRY_ORDER:
+    if registry_stage not in _RANK:
         raise StageOutOfSyncError(f"the registry has this strategy at '{registry_stage}'")
-    start, end = REGISTRY_ORDER.index(registry_stage), REGISTRY_ORDER.index(target)
+    start, end = _RANK[registry_stage], _RANK[target]
     if start > end:
         raise StageOutOfSyncError(
             f"the registry has this strategy at '{registry_stage}', past promotion's '{target}'; "
             "a stage is recorded only through promotion-svc"
         )
-    return list(REGISTRY_ORDER[start + 1 : end + 1])
+    if registry_stage == target or target in LEGACY_STAGES:
+        # A legacy stage is never written now: the next step records approved.
+        return []
+    return [target]
 
 
 def evidence_problems(

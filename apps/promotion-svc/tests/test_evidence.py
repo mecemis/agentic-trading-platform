@@ -80,20 +80,21 @@ def test_a_run_with_no_closed_trades_does_not_count() -> None:
     assert evidence_problems(STRATEGY, _job(), [], used_job_ids=set()) == ["run job-1 closed no trades"]
 
 
-def test_registry_steps_walk_every_registry_stage_up_to_the_target() -> None:
-    # The registry has a running stage before each validated one; promotion-svc
-    # records both so the registry's order check holds.
+def test_registry_steps_record_one_stage_up_to_the_target() -> None:
     assert registry_steps("proposed", PromotionStage.BACKTESTED) == ["backtested"]
-    assert registry_steps("backtested", PromotionStage.WF_VALIDATED) == ["walk_forward", "wf_validated"]
-    assert registry_steps("walk_forward", PromotionStage.WF_VALIDATED) == ["wf_validated"]
     assert registry_steps("sh_validated", PromotionStage.APPROVED) == ["approved"]
     assert registry_steps("backtested", PromotionStage.BACKTESTED) == []
 
 
-@pytest.mark.parametrize("registry_stage", ["retired", "sandbox", "nonsense"])
+def test_a_legacy_stage_is_never_written() -> None:
+    # A candidate left at a legacy stage brings the registry along at its next step.
+    assert registry_steps("backtested", PromotionStage.WF_VALIDATED) == []
+
+
+@pytest.mark.parametrize("registry_stage", ["retired", "approved", "nonsense"])
 def test_a_registry_stage_past_the_candidate_or_off_the_path_is_out_of_sync(registry_stage: str) -> None:
     with pytest.raises(StageOutOfSyncError):
-        registry_steps(registry_stage, PromotionStage.WF_VALIDATED)
+        registry_steps(registry_stage, PromotionStage.BACKTESTED)
 
 
 def test_period_sharpe_is_the_gate_sharpe_without_annualization() -> None:
@@ -107,3 +108,24 @@ def test_period_sharpe_is_the_gate_sharpe_without_annualization() -> None:
 
 def test_period_sharpe_is_none_without_enough_trades() -> None:
     assert period_sharpe(TRADES, initial_capital=1000.0) is None
+
+
+LEGACY = ("walk_forward", "wf_validated", "sandbox", "sb_validated", "shadow", "sh_validated")
+
+
+def test_registry_steps_from_backtested_is_approved_only() -> None:
+    assert registry_steps("backtested", PromotionStage.APPROVED) == ["approved"]
+
+
+def test_registry_steps_from_proposed_to_approved_is_one_write() -> None:
+    assert registry_steps("proposed", PromotionStage.APPROVED) == ["approved"]
+
+
+@pytest.mark.parametrize("stage", LEGACY)
+def test_registry_steps_from_a_legacy_stage_is_approved_only(stage: str) -> None:
+    assert registry_steps(stage, PromotionStage.APPROVED) == ["approved"]
+
+
+def test_registry_steps_past_the_target_is_out_of_sync() -> None:
+    with pytest.raises(StageOutOfSyncError):
+        registry_steps("approved", PromotionStage.BACKTESTED)

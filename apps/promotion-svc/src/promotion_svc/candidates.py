@@ -95,13 +95,24 @@ class StrategyCandidate:
 # ---------------------------------------------------------------------------
 
 
-# Legal forward transitions
+#: Stages of the earlier, longer path. Kept for the history they record; a
+#: candidate still at one moves next to approved.
+LEGACY_STAGES: frozenset[str] = frozenset(
+    {
+        PromotionStage.WALK_FORWARD,
+        PromotionStage.WF_VALIDATED,
+        PromotionStage.SANDBOX,
+        PromotionStage.SB_VALIDATED,
+        PromotionStage.SHADOW,
+        PromotionStage.SH_VALIDATED,
+    }
+)
+
+# Legal forward transitions: two steps to paper trading.
 _FORWARD_TRANSITIONS: dict[str, str] = {
     PromotionStage.PROPOSED: PromotionStage.BACKTESTED,
-    PromotionStage.BACKTESTED: PromotionStage.WF_VALIDATED,
-    PromotionStage.WF_VALIDATED: PromotionStage.SB_VALIDATED,
-    PromotionStage.SB_VALIDATED: PromotionStage.SH_VALIDATED,
-    PromotionStage.SH_VALIDATED: PromotionStage.APPROVED,
+    PromotionStage.BACKTESTED: PromotionStage.APPROVED,
+    **dict.fromkeys(LEGACY_STAGES, PromotionStage.APPROVED),
     PromotionStage.APPROVED: PromotionStage.LIVE,
 }
 

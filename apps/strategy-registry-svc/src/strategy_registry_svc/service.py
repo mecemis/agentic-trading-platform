@@ -31,18 +31,32 @@ from strategy_registry_svc.schemas import StrategyCreate, StrategyUpdate
 
 logger = get_logger(__name__)
 
-# Legal stage transitions: (from_stage -> to_stage)
-_LEGAL_TRANSITIONS: dict[str, str] = {
-    PromotionStage.PROPOSED: PromotionStage.BACKTESTED,
-    PromotionStage.BACKTESTED: PromotionStage.WALK_FORWARD,
-    PromotionStage.WALK_FORWARD: PromotionStage.WF_VALIDATED,
-    PromotionStage.WF_VALIDATED: PromotionStage.SANDBOX,
-    PromotionStage.SANDBOX: PromotionStage.SB_VALIDATED,
-    PromotionStage.SB_VALIDATED: PromotionStage.SHADOW,
-    PromotionStage.SHADOW: PromotionStage.SH_VALIDATED,
-    PromotionStage.SH_VALIDATED: PromotionStage.APPROVED,
-    PromotionStage.APPROVED: PromotionStage.LIVE,
+#: Stages of the earlier, longer path; a strategy still at one moves to approved.
+_LEGACY_STAGES: tuple[str, ...] = (
+    PromotionStage.WALK_FORWARD,
+    PromotionStage.WF_VALIDATED,
+    PromotionStage.SANDBOX,
+    PromotionStage.SB_VALIDATED,
+    PromotionStage.SHADOW,
+    PromotionStage.SH_VALIDATED,
+)
+
+# Legal stage transitions: from_stage -> the stages it may go to. Two steps to
+# paper trading; proposed may also go straight to approved when an operator
+# starts a strategy without the gates (promotion-svc records that it did).
+_LEGAL_TRANSITIONS: dict[str, frozenset[str]] = {
+    PromotionStage.PROPOSED: frozenset({PromotionStage.BACKTESTED, PromotionStage.APPROVED}),
+    PromotionStage.BACKTESTED: frozenset({PromotionStage.APPROVED}),
+    **{stage: frozenset({PromotionStage.APPROVED}) for stage in _LEGACY_STAGES},
+    PromotionStage.APPROVED: frozenset({PromotionStage.LIVE}),
 }
+
+
+def is_legal_transition(current: str, target: str) -> bool:
+    """Whether the registry may record ``target`` for a strategy at ``current``."""
+    if target == PromotionStage.RETIRED:
+        return True
+    return target in _LEGAL_TRANSITIONS.get(current, frozenset())
 
 
 class StrategyNotFoundError(Exception):
@@ -426,10 +440,8 @@ class StrategyRegistryService:
         current = strategy.current_stage
 
         # "retired" is reachable from any stage
-        if target_stage != PromotionStage.RETIRED:
-            expected_next = _LEGAL_TRANSITIONS.get(current)
-            if expected_next is None or expected_next != target_stage:
-                raise InvalidStageTransitionError(current, target_stage)
+        if not is_legal_transition(current, target_stage):
+            raise InvalidStageTransitionError(current, target_stage)
 
         clock = get_clock()
         now = clock.now()

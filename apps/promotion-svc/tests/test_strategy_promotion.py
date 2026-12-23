@@ -157,16 +157,18 @@ def test_a_passing_run_advances_the_strategy_and_records_the_stage_in_the_regist
     assert all(g["passed"] for g in evidence[0]["gates"])
 
 
-def test_the_next_validated_stage_walks_the_registrys_running_stage_too(env: Any) -> None:
+def test_after_backtested_the_next_step_is_approval(env: Any) -> None:
     client, registry, backtests = env
     backtests.runs["run-1"] = _run("run-1", _trades(300.0))
     backtests.runs["run-2"] = _run("run-2", _trades(300.0))
     _advance(client, "run-1")
 
+    state = client.get(BASE, headers=VIEWER).json()
     resp = _advance(client, "run-2")
 
-    assert resp.json()["stage"] == "wf_validated"
-    assert registry.recorded[1:] == [(SID, "walk_forward"), (SID, "wf_validated")]
+    assert (state["next_stage"], state["needs_approval"]) == ("approved", True)
+    assert resp.status_code == 409
+    assert registry.recorded == [(SID, "backtested")]
 
 
 def test_a_run_with_other_parameters_is_refused_and_nothing_is_recorded(env: Any) -> None:
@@ -208,7 +210,7 @@ def test_the_same_run_cannot_be_the_evidence_for_two_stages(env: Any) -> None:
     backtests.runs["run-1"] = _run("run-1", _trades(300.0))
     _advance(client, "run-1")
 
-    resp = _advance(client, "run-1")
+    resp = client.post(f"{BASE}/approve", json={"job_id": "run-1", "note": "again"}, headers=GATEWAY)
 
     assert resp.status_code == 422
     assert "already the evidence" in resp.json()["detail"]["problems"][0]
@@ -243,16 +245,15 @@ def test_a_retired_strategy_reports_retired_with_nothing_next(env: Any) -> None:
     assert [e["stage"] for e in body["evidence"]] == ["backtested"]
 
 
-async def _walk_to_sh_validated(client: TestClient, backtests: FakeBacktests) -> None:
-    for i in range(4):
-        backtests.runs[f"run-{i}"] = _run(f"run-{i}", _trades(300.0))
-        assert _advance(client, f"run-{i}").status_code == 200
+async def _walk_to_backtested(client: TestClient, backtests: FakeBacktests) -> None:
+    backtests.runs["run-0"] = _run("run-0", _trades(300.0))
+    assert _advance(client, "run-0").status_code == 200
 
 
 @pytest.mark.asyncio
 async def test_approval_is_its_own_step_and_records_who_approved(env: Any) -> None:
     client, registry, backtests = env
-    await _walk_to_sh_validated(client, backtests)
+    await _walk_to_backtested(client, backtests)
     state = client.get(BASE, headers=VIEWER).json()
     assert state["next_stage"] == "approved"
     assert state["needs_approval"] is True
@@ -287,8 +288,9 @@ def test_a_failed_registry_write_is_caught_up_on_the_next_call(env: Any) -> None
     assert (state["stage"], state["registry_stage"], state["in_sync"]) == ("backtested", "proposed", False)
 
     registry.fail_writes = False
-    assert _advance(client, "run-2").status_code == 200
-    assert registry.recorded == [(SID, "backtested"), (SID, "walk_forward"), (SID, "wf_validated")]
+    resp = client.post(f"{BASE}/approve", json={"job_id": "run-2", "note": "ok"}, headers=GATEWAY)
+    assert resp.status_code == 200, resp.text
+    assert registry.recorded == [(SID, "backtested"), (SID, "approved")]
 
 
 def test_a_registry_stage_set_outside_promotion_blocks_until_resolved(env: Any) -> None:

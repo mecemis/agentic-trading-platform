@@ -128,10 +128,9 @@ def test_advancing_without_evidence_is_a_validation_error(env: Any) -> None:
     assert resp.status_code == 422
 
 
-async def test_approval_needs_the_shadow_stage_first(env: Any) -> None:
+async def test_approval_needs_the_backtested_stage_first(env: Any) -> None:
     client, store = env
     cid = _create(client)
-    await _put_at(store, cid, PromotionStage.SB_VALIDATED)
 
     resp = client.post(f"{BASE}/{cid}/approve", json={"approval_note": "ok", "evidence": PASSING}, headers=OPERATOR)
 
