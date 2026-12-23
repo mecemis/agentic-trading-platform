@@ -14,6 +14,14 @@ backtest engine, the promotion gates and the paper runner.
 | template | `libs/platform-strategies/src/platform_strategies/families.py`, `FAMILY_TEMPLATES` | the parameters a user may set, with bounds, step and default |
 | registry name | `apps/strategy-registry-svc/src/strategy_registry_svc/schemas.py`, `VALID_FAMILIES` | the registry refuses a family it does not know |
 
+Before writing a family, check whether the `rules` family already covers the
+idea: it combines the indicators in `platform_strategies.rules` (moving
+averages, RSI, ATR, Bollinger bands, MACD, volume ratio, returns, highs and
+lows) with `all`/`any` groups, a stop and a target, and needs no code. The
+dashboard drafts one from a description (**Describe a strategy**). Write a
+family when the logic needs state, another symbol, or a calculation outside
+that list.
+
 ## 1. The evaluator
 
 An evaluator is a class with one method:

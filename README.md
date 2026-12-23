@@ -63,8 +63,12 @@ beside the first.
 1. **Create it.** On **Strategies**, press **New strategy**: pick a family
    (momentum, trend following, mean reversion, breakout, time-series
    momentum), a symbol such as `ETH-USDT`, an interval, and the parameters
-   within their bounds. It is created at `proposed`; the gateway checks every
-   value again.
+   within their bounds. Or press **Describe a strategy** and write the idea in
+   your own words ("buy BTC when RSI(14) drops under 30 and price is above
+   SMA(50); stop 3%"): the AI source you picked under Settings drafts it as
+   rules, and you review the readable rules, what it assumed and what it
+   could not express before **Add strategy**. It is created at `proposed`;
+   the gateway checks every value again.
 2. **Backtest it.** **Backtest it** opens the backtest page with the strategy,
    symbol and interval picked, over the last 30 days. The stack stores candles
    from the moment it starts; the data check under the form shows what is

@@ -13,7 +13,10 @@ These hold everywhere in the codebase and are enforced by types or tests:
   `backtest`. `live` is not a valid value for any setting, envelope or risk
   request, so a live order cannot be expressed, let alone routed.
 - **Advisory AI.** LLM services produce analyses and research signals on their
-  own subjects. Nothing they publish is consumed by the execution path.
+  own subjects. Nothing they publish is consumed by the execution path. A
+  strategy drafted by a model is data (a rule set, never code) and is stored
+  only when a person presses **Add strategy**; it then passes the same gates
+  as any other strategy.
 - **Synchronous risk gate.** Every trade intent is evaluated by
   `risk-engine-svc` before execution. The gate fails closed: a timeout or an
   error is a rejection.
@@ -88,7 +91,7 @@ flowchart LR
 | api-gateway | 8016 | Backend for the dashboard: proxies, aggregation, rate limiting, candle WebSocket; calls downstream services with its own service token |
 | portfolio-state-svc | 8017 | Canonical positions, balances, analytics; protective-exit watchdog |
 | notification-svc | 8019 | Operator notifications: Alertmanager webhook plus kill-switch, promotion and admin events from NATS; JSONL journal, Slack when configured |
-| llm-research-svc | 8020 | Chart and news analyses, squeeze and narrative reads, research signals; LangChain chat models (local Ollama by default; Anthropic, OpenAI-compatible APIs, Claude or Codex CLI when added) |
+| llm-research-svc | 8020 | Chart and news analyses, squeeze and narrative reads, research signals, strategy rule drafts; LangChain chat models (local Ollama by default; Anthropic, OpenAI-compatible APIs, Claude or Codex CLI when added) |
 | advisor-agent | 8021 | Question answering over the platform's own docs and read-only live state; the dashboard's Advisor page reaches it through the gateway (needs Ollama; if Ollama is down only the advisor fails) |
 | strategy-runner-svc | 8022 | Paper runner for approved strategies: on each closed bar, the backtest's evaluator and features, one decision per bar stored in Postgres, entries and exits through the risk gate |
 | narrative-svc | 8080 | Narrative and capital-flow snapshots from public market data |
@@ -281,9 +284,29 @@ of that definition, so a change is a new strategy. Name, description,
 allocation and pausing stay editable.
 
 Strategy families the engine can run: `momentum`, `mean_reversion`,
-`breakout`, `trend_following` (per-bar evaluators in
+`breakout`, `trend_following` and `rules` (per-bar evaluators in
 `libs/platform-strategies`), plus `pairs_trading` and time-series momentum
 (`tsmom`) with dedicated simulators.
+
+A `rules` strategy is written as data (`platform_strategies.rules`): entry and
+exit groups of indicator comparisons from a fixed list, a stop and an optional
+target. A user describes the idea in words on the Strategies page; the gateway
+(`POST /api/v1/strategies/draft`, 120 s) passes it to llm-research-svc
+(`POST /strategy-draft`), which asks the backend chosen as for the other
+analyses for a rule set in that schema, validates it with `validate_rules`,
+retries once with the problems, and returns either a valid draft with
+readable lines, the model's assumptions and the parts it could not express,
+or the problems. It stores nothing. **Add strategy** creates the strategy
+through the usual create route with family `rules`, the user's text as its
+description and `created_by` = `llm-draft:<backend>/<model>`; the dashboard
+marks it as drafted by that model. The backtest engine and the runner hand the
+evaluator the same bar window and held side
+(`platform_strategies.rules.rules_inputs`), and a parity test checks they
+decide the same on every bar. Decisions are on closed bars only, so the
+shortest window a rule can use is one closed 1m candle; the drafting prompt
+sends anything shorter to the draft's unsupported list instead of rounding
+it. Every `rules` strategy shares one DSR cohort: each described idea is a
+trial, and DSR discounts the best of many.
 
 ### Paper runner
 

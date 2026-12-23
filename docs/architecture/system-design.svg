@@ -149,7 +149,7 @@
 <path class="edge sync" d="M520 659 L505 659 L505 299 L518 299" marker-end="url(#a-sync)"/>
 <text class="edge-label" x="516" y="480" text-anchor="middle" transform="rotate(-90 516 480)">stage recorded</text>
 <line class="wall" x1="871" y1="236" x2="871" y2="706"/>
-<text class="wall-label" x="885" y="520" text-anchor="middle" transform="rotate(-90 885 520)">advisory boundary · no LLM output reaches the trading path</text>
+<text class="wall-label" x="885" y="520" text-anchor="middle" transform="rotate(-90 885 520)">advisory boundary · LLM output enters trading only as rules a person adds</text>
 <g class="box built"><rect x="910" y="262" width="440" height="216" rx="8"/></g>
 <text class="title" x="1130" y="284">advisor-agent<tspan class="port"> :8021</tspan></text>
 <text class="sub" x="1130" y="300">a LangGraph state graph · answers in EN/TR with its sources</text>
@@ -193,7 +193,7 @@
 <path class="edge sync" d="M1245 478 L1245 498" marker-end="url(#a-sync)"/>
 <g class="box "><rect x="910" y="580" width="210" height="56" rx="8"/>
 <text class="title" x="1015.0" y="602">llm-research-svc<tspan class="port"> :8020</tspan></text>
-<text class="sub" x="1015.0" y="619">news · chart · squeeze analyses</text>
+<text class="sub" x="1015.0" y="619">analyses · strategy rule drafts</text>
 </g>
 <g class="box "><rect x="1140" y="580" width="210" height="56" rx="8"/>
 <text class="title" x="1245.0" y="602">narrative-svc<tspan class="port"> :8080</tspan></text>
@@ -249,7 +249,7 @@
 <g class="box human"><rect x="690" y="882" width="34" height="20" rx="5"/></g><text class="legend" x="732" y="896">a person decides</text>
 <g class="box built"><rect x="852" y="882" width="34" height="20" rx="5"/></g><text class="legend" x="894" y="896">built for the advisor (M0–M7)</text>
 <g class="pill guard"><rect x="1100" y="882" width="34" height="20" rx="10"/></g><text class="legend" x="1142" y="896">deterministic guard</text>
-<text class="note" x="30" y="932">Paper only: `live` is not a valid environment anywhere, so a live order cannot be expressed. The gateway also serves every dashboard read and proxies the AI analyses.</text>
+<text class="note" x="30" y="932">Paper only: `live` is not a valid environment anywhere, so a live order cannot be expressed. The gateway serves every dashboard read and proxies the AI analyses and strategy drafts; a draft is stored only when a person adds it, then passes the same gates.</text>
 <text class="note" x="30" y="952">The advisor reads risk-engine, paper-execution, promotion and strategy-registry the same way (GET, viewer token); CI proves each of their write routes refuses it.</text>
 <text class="note" x="30" y="972">Source of truth for event subjects: platform_events.subjects. Services and ports: docs/architecture/README.md.</text>
 </svg>

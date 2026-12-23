@@ -32,6 +32,34 @@ parameters; from the next stage on they are fixed, because the gates judged
 backtests of exactly those values. To try other values, create
 `my-breakout-v2`.
 
+### Or describe it
+
+**Strategies → Describe a strategy.** Write the idea in your own words, pick
+the symbol and interval, and press **Draft rules**. The AI source chosen under
+**Settings** (your API key or CLI) turns it into a rule set: entry and exit
+conditions on indicators from a fixed list, a stop and an optional target.
+The draft shows:
+
+- the rules as plain lines ("Long when RSI(14) < 30 and close > SMA(50)");
+- what the model assumed (a stop you did not give, a period);
+- what it could not express, highlighted.
+
+Nothing is stored until you press **Add strategy**; **Discard** drops it. The
+strategy is created at `proposed` like any other, keeps your text as its
+description, and is marked "Drafted by <model> from a description". From there
+it is backtested, promoted and approved as below. If the model's rules are not
+valid even after one retry, the draft lists the problems instead and offers no
+Add.
+
+The shortest window a rule can use is one closed 1m candle. The runner decides
+on closed candles, about 20–25 seconds after each one closes, and fills on
+paper. "BTC rose 1% in the last 2 seconds" cannot be expressed: the draft uses
+`return(1) > 0.01` on 1m and says so under what it could not express, never
+rounding silently.
+
+All `rules` strategies share one deflated-Sharpe cohort: each described idea
+is a trial, and the DSR gate discounts the best of many tries.
+
 ## 2. Backtest
 
 **Backtest it** on the strategy's row opens the backtest page with the
