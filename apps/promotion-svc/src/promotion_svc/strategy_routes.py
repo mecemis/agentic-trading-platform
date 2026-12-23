@@ -15,6 +15,7 @@ step (the defaults otherwise).
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Mapping
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Path, status
@@ -26,6 +27,7 @@ from platform_observability import get_logger
 from promotion_svc.candidates import CandidateLineage, StrategyCandidate, create_candidate, next_stage
 from promotion_svc.clients import Backtests, EvidenceNotReadyError, Registry, UpstreamError
 from promotion_svc.evidence import StageOutOfSyncError, evidence_problems, period_sharpe, registry_steps
+from promotion_svc.gate_settings import GateSettingsStore, effective_thresholds
 from promotion_svc.routes import EvidencePayload, _gated_transition
 from promotion_svc.store import CandidateStore
 
@@ -98,10 +100,17 @@ def _upstream(e: UpstreamError) -> HTTPException:
 class StrategyPromotion:
     """The steps of one advance, over the store, the registry and backtest-engine."""
 
-    def __init__(self, store: CandidateStore, registry: Registry, backtests: Backtests) -> None:
+    def __init__(
+        self, store: CandidateStore, registry: Registry, backtests: Backtests, gates: GateSettingsStore
+    ) -> None:
         self._store = store
         self._registry = registry
         self._backtests = backtests
+        self._gates = gates
+
+    async def thresholds(self, stage: str) -> Mapping[str, Any]:
+        """The operator's saved gates for ``stage``, read on every advance."""
+        return await effective_thresholds(self._gates, stage)
 
     async def strategy(self, strategy_id: str) -> dict[str, Any]:
         try:
@@ -244,6 +253,7 @@ async def _advance(
         evidence,
         approved_by=by if approving else None,
         metadata={"job_id": request.job_id, "dsr_cohort": len(cohort), "requested_by": by},
+        thresholds=await flow.thresholds(target),
     )
     await flow.save(advanced)
     report = advanced.artifacts[-1].evaluation_report
@@ -272,6 +282,7 @@ def build_strategy_router(
     store: CandidateStore,
     registry: Registry,
     backtests: Backtests,
+    gates: GateSettingsStore,
     jwt_settings: JWTSettings,
     auth_required: bool = True,
 ) -> APIRouter:
@@ -281,7 +292,7 @@ def build_strategy_router(
     approve — APPROVE_STRATEGY.
     """
     router = APIRouter(prefix="/api/v1/promotion/strategies", tags=["promotion"])
-    flow = StrategyPromotion(store, registry, backtests)
+    flow = StrategyPromotion(store, registry, backtests, gates)
 
     def _scope(perm: Permission) -> Any:
         if not auth_required:

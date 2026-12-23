@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 from platform_security import Role
 from promotion_svc.clients import UpstreamError
 from promotion_svc.config import PromotionSettings
+from promotion_svc.gate_settings import InMemoryGateSettingsStore
 from promotion_svc.main import create_app
 from promotion_svc.store import InMemoryCandidateStore
 from service_hardening_utils import bearer, get_test_jwt_settings
@@ -123,6 +124,7 @@ def env() -> tuple[TestClient, FakeRegistry, FakeBacktests]:
         settings=PromotionSettings(auth_required=True, rate_limit_requests=1000),
         jwt_settings=get_test_jwt_settings(),
         store=InMemoryCandidateStore(),
+        gate_store=InMemoryGateSettingsStore(),
         registry=registry,
         backtests=backtests,
     )
@@ -319,3 +321,39 @@ def test_a_refused_advance_stores_no_candidate(env: Any) -> None:
     assert _advance(client, "nope-0000").status_code == 404
     assert _advance(client, "run-1").status_code == 422
     assert _stored(client) == []
+
+
+GATES = {
+    "min_trades": 3,
+    "min_sharpe": 0.0,
+    "max_drawdown_pct": 100.0,
+    "min_win_rate": 0.0,
+    "min_profit_factor": 1.0,
+    "min_psr": 0.0,
+    "min_dsr": 0.0,
+}
+
+
+def test_saved_gates_are_used_by_the_next_advance(env: Any) -> None:
+    client, registry, backtests = env
+    backtests.runs["run-1"] = _run("run-1", _trades(300.0, n=5))
+    assert _advance(client, "run-1").status_code == 422  # 5 trades < 30
+
+    assert client.put("/api/v1/promotion/gates/backtested", json=GATES, headers=GATEWAY).status_code == 200
+    resp = _advance(client, "run-1")
+
+    assert resp.status_code == 200, resp.text
+    assert registry.recorded == [(SID, "backtested")]
+
+
+def test_a_refusal_lists_each_failed_gate_with_threshold_and_actual(env: Any) -> None:
+    client, _, backtests = env
+    backtests.runs["run-1"] = _run("run-1", _trades(300.0, n=20))
+
+    detail = _advance(client, "run-1").json()["detail"]
+
+    failed = {g["gate"]: g for g in detail["gates"]}
+    assert failed["min_trades"]["criteria"] == {"min_trades": 30}
+    assert failed["min_trades"]["actual"] == {"total_trades": 20}
+    assert failed["min_trades"]["reason"] == "Need 30 trades, have 20"
+    assert set(failed) == set(detail["blocking"])

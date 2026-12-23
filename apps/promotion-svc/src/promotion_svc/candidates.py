@@ -12,6 +12,7 @@ Candidates are immutable proposals; the pipeline tracks their lifecycle.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -148,6 +149,7 @@ class PromotionDecision:
 def evaluate_promotion(
     candidate: StrategyCandidate,
     evaluation: EvaluationReport,
+    thresholds: Mapping[str, Any] | None = None,
 ) -> PromotionDecision:
     """Evaluate whether a candidate should advance to the next stage.
 
@@ -169,7 +171,7 @@ def evaluate_promotion(
             reason=f"No forward transition from stage '{current}'",
         )
 
-    gates = check_promotion_gates(evaluation, target)
+    gates = check_promotion_gates(evaluation, target, thresholds)
     blocking = [g.gate_name for g in gates if not g.passed]
     all_passed = len(blocking) == 0
     needs_approval = target in _APPROVAL_REQUIRED_STAGES

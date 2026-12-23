@@ -11,6 +11,7 @@ and returns the existing candidate unchanged.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Mapping
 from typing import Any
 
 from evaluation_svc.metrics import evaluate_trades, parse_trades
@@ -167,8 +168,11 @@ def _gated_transition(
     *,
     approved_by: str | None = None,
     metadata: dict[str, Any] | None = None,
+    thresholds: Mapping[str, Any] | None = None,
 ) -> StrategyCandidate:
     """The candidate moved to ``target``, if it is the next stage and the evidence passes its gates.
+
+    ``thresholds`` are the operator's saved values for ``target``, if any.
 
     Raises:
         HTTPException: 409 for a retired candidate or a stage out of order, 400
@@ -193,7 +197,7 @@ def _gated_transition(
         initial_capital=evidence.initial_capital,
         sr_trials_in_cohort=list(evidence.sr_trials_in_cohort) or None,
     )
-    decision = evaluate_promotion(candidate, report)
+    decision = evaluate_promotion(candidate, report, thresholds)
     if decision.blocking_gates:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -201,6 +205,11 @@ def _gated_transition(
                 "reason": decision.reason,
                 "blocking": decision.blocking_gates,
                 "failures": [g.reason for g in decision.gate_results if not g.passed and g.reason],
+                "gates": [
+                    {"gate": g.gate_name, "criteria": g.criteria, "actual": g.actual, "reason": g.reason}
+                    for g in decision.gate_results
+                    if not g.passed
+                ],
             },
         )
     now = get_clock().now().isoformat()

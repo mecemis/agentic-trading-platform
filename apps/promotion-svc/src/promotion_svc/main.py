@@ -14,6 +14,7 @@ from platform_observability import get_logger
 from platform_observability.app_scaffold import apply_standard_hardening
 from promotion_svc.clients import Backtests, HttpBacktests, HttpRegistry, Registry
 from promotion_svc.config import PromotionSettings
+from promotion_svc.gate_settings import GateSettingsStore, InMemoryGateSettingsStore, PostgresGateSettingsStore
 from promotion_svc.store import (
     CandidateStore,
     InMemoryCandidateStore,
@@ -65,6 +66,7 @@ def create_app(
     store: CandidateStore | None = None,
     registry: Registry | None = None,
     backtests: Backtests | None = None,
+    gate_store: GateSettingsStore | None = None,
 ) -> FastAPI:
     """Create the FastAPI application with standard hardening.
 
@@ -110,6 +112,15 @@ def create_app(
             ),
         )
 
+    # Saved gate thresholds live beside the candidates: Postgres when the
+    # candidates do, in memory otherwise (tests, quick local runs).
+    if gate_store is None:
+        gate_store = (
+            PostgresGateSettingsStore(session_factory=_DeferredSessionFactory())
+            if owns_db
+            else InMemoryGateSettingsStore()
+        )
+
     http: httpx.AsyncClient | None = None
     if registry is None or backtests is None:
         http = httpx.AsyncClient(
@@ -133,6 +144,7 @@ def create_app(
         rate_limit_window_seconds=cfg.rate_limit_window_seconds,
     )
 
+    from promotion_svc.gate_settings import build_gate_router
     from promotion_svc.routes import build_router
     from promotion_svc.strategy_routes import build_strategy_router
 
@@ -148,10 +160,12 @@ def create_app(
             store=candidate_store,
             registry=registry,
             backtests=backtests,
+            gates=gate_store,
             jwt_settings=jwt,
             auth_required=cfg.auth_required,
         )
     )
+    app.include_router(build_gate_router(store=gate_store, jwt_settings=jwt, auth_required=cfg.auth_required))
 
     return app
 
