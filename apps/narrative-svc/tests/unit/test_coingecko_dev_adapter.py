@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 import httpx
 import pytest
 from narrative_svc.adapters import CoinGeckoDevActivityAdapter
+from narrative_svc.adapters.coingecko_pacing import CoinGeckoPacer
 
 _NOW = datetime(2026, 6, 21, tzinfo=UTC)
 _DEV = {
@@ -21,6 +22,15 @@ _DEV = {
     "name": "Uniswap",
     "developer_data": {"commit_count_4_weeks": 12, "stars": 5003, "pull_request_contributors": 42},
 }
+
+
+async def _no_sleep(_seconds: float) -> None:
+    return None
+
+
+def _pacer() -> CoinGeckoPacer:
+    """Real pacing logic, no real waiting."""
+    return CoinGeckoPacer(sleep=_no_sleep)
 
 
 def _client(handler: object) -> httpx.AsyncClient:
@@ -33,7 +43,7 @@ async def test_fetch_maps_dev_activity() -> None:
         assert "/coins/uniswap" in req.url.path
         return httpx.Response(200, json=_DEV)
 
-    obs = await CoinGeckoDevActivityAdapter(_client(handler), ["uniswap"]).fetch(_NOW)
+    obs = await CoinGeckoDevActivityAdapter(_client(handler), ["uniswap"], pacer=_pacer()).fetch(_NOW)
 
     by = {o.metric: o for o in obs}
     assert by["dev_commits_4w"].value == 12.0
@@ -50,7 +60,7 @@ async def test_resilient_per_token() -> None:
             return httpx.Response(500)
         return httpx.Response(200, json=_DEV)
 
-    obs = await CoinGeckoDevActivityAdapter(_client(handler), ["boom", "uniswap"]).fetch(_NOW)
+    obs = await CoinGeckoDevActivityAdapter(_client(handler), ["boom", "uniswap"], pacer=_pacer()).fetch(_NOW)
 
     assert {o.entity_id for o in obs} == {"uniswap"}  # the failed token is skipped, not fatal
 
@@ -65,6 +75,6 @@ async def test_skips_null_dev_fields() -> None:
     def handler(req: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=null_dev)
 
-    obs = await CoinGeckoDevActivityAdapter(_client(handler), ["x"]).fetch(_NOW)
+    obs = await CoinGeckoDevActivityAdapter(_client(handler), ["x"], pacer=_pacer()).fetch(_NOW)
     assert obs == []
-    assert CoinGeckoDevActivityAdapter(_client(handler), []).cost_tier == "free"
+    assert CoinGeckoDevActivityAdapter(_client(handler), [], pacer=_pacer()).cost_tier == "free"

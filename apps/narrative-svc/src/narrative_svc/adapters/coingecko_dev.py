@@ -7,18 +7,18 @@ low). Keyed by CoinGecko id, so the obs line up with our token records directly.
 
 Dependent + bounded: driven with the top-N token ids so it stays a handful of
 calls, and resilient per token (a 429/error on one is logged and skipped). 429s
-retried with backoff — the free tier is strict.
+waited out by the shared CoinGeckoPacer (spacing + Retry-After).
 """
 
 from __future__ import annotations
 
-import asyncio
 from collections.abc import Iterable
 from datetime import datetime
 from typing import Any
 
 import httpx
 
+from narrative_svc.adapters.coingecko_pacing import CoinGeckoPacer
 from narrative_svc.models import Observation
 
 _DEV_FIELDS = {
@@ -38,14 +38,13 @@ class CoinGeckoDevActivityAdapter:
         token_ids: Iterable[str],
         *,
         coins_path: str = "/api/v3/coins",
-        max_retries: int = 3,
-        backoff_base: float = 2.0,
+        pacer: CoinGeckoPacer | None = None,
     ) -> None:
         self._client = client
         self._token_ids = list(token_ids)
         self._coins_path = coins_path
-        self._max_retries = max_retries
-        self._backoff_base = backoff_base
+        # Pass one pacer to every CoinGecko drill in a cycle so the spacing covers them all.
+        self._pacer = pacer or CoinGeckoPacer()
 
     async def fetch(self, now: datetime) -> list[Observation]:
         # Lazy import: platform_observability <-> platform_config cold-import cycle.
@@ -82,11 +81,6 @@ class CoinGeckoDevActivityAdapter:
             f"{self._coins_path}/{token_id}?localization=false&tickers=false"
             f"&market_data=false&community_data=false&developer_data=true&sparkline=false"
         )
-        for attempt in range(self._max_retries):
-            resp = await self._client.get(url)
-            if resp.status_code == 429 and attempt < self._max_retries - 1:
-                await asyncio.sleep(self._backoff_base * (attempt + 1))
-                continue
-            resp.raise_for_status()
-            return resp.json().get("developer_data") or {}
-        return {}
+        resp = await self._pacer.get(self._client, url)
+        resp.raise_for_status()
+        return resp.json().get("developer_data") or {}

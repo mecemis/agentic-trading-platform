@@ -35,6 +35,7 @@ from narrative_svc.adapters import (
     StablecoinSupplyAdapter,
 )
 from narrative_svc.adapters.base import SourceAdapter
+from narrative_svc.adapters.coingecko_pacing import CoinGeckoPacer
 from narrative_svc.narrative.rollup import narrative_tvl_observations
 from narrative_svc.narrative.tracker import NarrativeTracker
 from narrative_svc.output import build_narrative_radar
@@ -172,8 +173,10 @@ async def _run_cycle(store: FeatureStore, snapshot_store: SnapshotStore | None =
         # Provisional radar to pick the top narratives to drill into for members.
         provisional = build_narrative_radar(await NarrativeTracker(store).snapshot(now), generated_at=now)
         top_ids = [n["id"] for n in provisional["narratives"][:_MEMBERSHIP_TOP_K]]
+        # One pacer for both CoinGecko drills: its spacing has to cover all of their calls.
+        cg_pacer = CoinGeckoPacer()
         try:
-            new_rows = await store.append(await CoinGeckoCategoryMembersAdapter(cg, top_ids).fetch(now))
+            new_rows = await store.append(await CoinGeckoCategoryMembersAdapter(cg, top_ids, pacer=cg_pacer).fetch(now))
             logger.info("ingested", adapter="coingecko_members", new_rows=new_rows, narratives=len(top_ids))
         except Exception as exc:  # noqa: BLE001 - fail-soft monitoring cycle
             logger.error("adapter_failed", adapter="coingecko_members", error=str(exc))
@@ -182,7 +185,7 @@ async def _run_cycle(store: FeatureStore, snapshot_store: SnapshotStore | None =
         top_tokens = await _top_scored_tokens(store, now, _DEV_TOP_K)
         dev_tokens = [token_id for token_id, _ in top_tokens]
         try:
-            new_rows = await store.append(await CoinGeckoDevActivityAdapter(cg, dev_tokens).fetch(now))
+            new_rows = await store.append(await CoinGeckoDevActivityAdapter(cg, dev_tokens, pacer=cg_pacer).fetch(now))
             logger.info("ingested", adapter="coingecko_dev", new_rows=new_rows, tokens=len(dev_tokens))
         except Exception as exc:  # noqa: BLE001 - fail-soft monitoring cycle
             logger.error("adapter_failed", adapter="coingecko_dev", error=str(exc))

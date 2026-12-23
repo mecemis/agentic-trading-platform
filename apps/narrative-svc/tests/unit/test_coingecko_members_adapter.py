@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 import httpx
 import pytest
 from narrative_svc.adapters import CoinGeckoCategoryMembersAdapter
+from narrative_svc.adapters.coingecko_pacing import CoinGeckoPacer
 
 _NOW = datetime(2026, 6, 17, tzinfo=UTC)
 _MEMBERS = {
@@ -35,6 +36,15 @@ _MEMBERS = {
 }
 
 
+async def _no_sleep(_seconds: float) -> None:
+    return None
+
+
+def _pacer() -> CoinGeckoPacer:
+    """Real pacing logic, no real waiting."""
+    return CoinGeckoPacer(sleep=_no_sleep)
+
+
 def _client(handler: object) -> httpx.AsyncClient:
     return httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="https://api.coingecko.com")
 
@@ -46,7 +56,9 @@ async def test_fetch_emits_token_and_membership_observations() -> None:
         cat = req.url.params.get("category")
         return httpx.Response(200, json=_MEMBERS.get(cat, []))
 
-    obs = await CoinGeckoCategoryMembersAdapter(_client(handler), ["artificial-intelligence"]).fetch(_NOW)
+    obs = await CoinGeckoCategoryMembersAdapter(_client(handler), ["artificial-intelligence"], pacer=_pacer()).fetch(
+        _NOW
+    )
 
     # member tokens ingested as token observations (so they can be scored)
     assert [o for o in obs if o.entity_type == "token" and o.entity_id == "render-token" and o.metric == "market_cap"]
@@ -60,7 +72,9 @@ async def test_fetch_emits_token_and_membership_observations() -> None:
 
 @pytest.mark.unit
 async def test_identity_and_empty_category() -> None:
-    adapter = CoinGeckoCategoryMembersAdapter(_client(lambda r: httpx.Response(200, json=[])), ["depin"])
+    adapter = CoinGeckoCategoryMembersAdapter(
+        _client(lambda r: httpx.Response(200, json=[])), ["depin"], pacer=_pacer()
+    )
     assert adapter.name == "coingecko"
     assert adapter.cost_tier == "free"
 
@@ -82,7 +96,9 @@ async def test_fetch_is_resilient_per_category() -> None:
             return httpx.Response(500, json={"error": "boom"})
         return httpx.Response(200, json=_MEMBERS.get(cat, []))
 
-    obs = await CoinGeckoCategoryMembersAdapter(_client(handler), ["broken", "artificial-intelligence"]).fetch(_NOW)
+    obs = await CoinGeckoCategoryMembersAdapter(
+        _client(handler), ["broken", "artificial-intelligence"], pacer=_pacer()
+    ).fetch(_NOW)
 
     # the good category still produced its membership + token observations
     assert [o for o in obs if o.entity_type == "narrative_members" and o.entity_id == "artificial-intelligence"]

@@ -92,7 +92,9 @@
     "detail": "qualifies at {{threshold}}%, usual range {{low}}–{{high}}%, versus {{quiet}}% on quiet bars",
     "floorBinds": "(the 5% floor sets the threshold here, not volatility)",
     "extrapolatedHint": "This symbol is far more volatile than any in the measurement panel, so the typical figure extrapolates a multiple never observed at this volatility. The qualifying threshold is unaffected.",
-    "thresholdInline": "threshold {{pct}}%"
+    "thresholdInline": "threshold {{pct}}%",
+    "floorMark": "floor",
+    "floorHint": "This symbol is calm: twice its ATR is under 5%, so the 5% floor sets the threshold. Every calm symbol therefore shows the same figures (5% × the measured multiple)."
   },
   "detail": {
     "title": "{{symbol}} — evidence",

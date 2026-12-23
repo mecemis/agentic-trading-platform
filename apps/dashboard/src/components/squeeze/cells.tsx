@@ -149,7 +149,13 @@ export function ExpectedMoveCell({
           which gave the reader two numbers and no way to tell them apart. It is
           the DEFINITION of an event on this symbol, not a smaller forecast, so
           it now says which of the two it is. */}
-      <span className="squeeze-stack__sub">{t('expectedMove.thresholdInline', { pct: move.threshold_pct.toFixed(1) })}</span>
+      {/* Calm symbols all sit on the 5% floor, so their figures come out the
+          same (5% x the measured multiple); the mark says so rather than leave a
+          column of identical numbers looking like a bug. */}
+      <span className="squeeze-stack__sub" title={move.floor_binds ? t('expectedMove.floorHint') : undefined}>
+        {t('expectedMove.thresholdInline', { pct: move.threshold_pct.toFixed(1) })}
+        {move.floor_binds && ` · ${t('expectedMove.floorMark')}`}
+      </span>
     </span>
   );
 }

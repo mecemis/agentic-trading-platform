@@ -92,7 +92,9 @@
     "detail": "eşiği %{{threshold}}, olağan aralık %{{low}}–%{{high}}, sakin barlarda ise %{{quiet}}",
     "floorBinds": "(burada eşiği %5 tabanı belirliyor, volatilite değil)",
     "extrapolatedHint": "Bu sembol, ölçüm panelindeki her sembolden çok daha oynak; dolayısıyla tipik değer, bu oynaklıkta hiç gözlenmemiş bir katsayıyı dışarı uzatıyor. Eşik bundan etkilenmez.",
-    "thresholdInline": "eşik %{{pct}}"
+    "thresholdInline": "eşik %{{pct}}",
+    "floorMark": "taban",
+    "floorHint": "Bu sembol sakin: ATR'sinin iki katı %5'in altında, bu yüzden eşiği %5 tabanı belirliyor. Sakin sembollerin hepsi bu nedenle aynı sayıları gösterir (%5 × ölçülen katsayı)."
   },
   "detail": {
     "title": "{{symbol}} — kanıtlar",

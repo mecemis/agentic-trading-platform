@@ -9,13 +9,12 @@ For each given category (narrative) id, fetches its tokens via
 Driven with the top-K narratives by heat, so it stays a handful of calls.
 Resilient per category: a 429/error on one narrative is logged and skipped (it
 does NOT sink the others, and is NOT recorded as an empty membership). 429s are
-retried with backoff — the free tier is strict, so a CoinGecko API key is
-recommended for production drilling.
+waited out by the shared CoinGeckoPacer (spacing + Retry-After); a CoinGecko API
+key still makes the drill faster.
 """
 
 from __future__ import annotations
 
-import asyncio
 from collections.abc import Iterable
 from datetime import datetime
 from typing import Any
@@ -23,6 +22,7 @@ from typing import Any
 import httpx
 
 from narrative_svc.adapters.coingecko_markets import token_observations_from_coin
+from narrative_svc.adapters.coingecko_pacing import CoinGeckoPacer
 from narrative_svc.models import Observation
 
 
@@ -37,15 +37,14 @@ class CoinGeckoCategoryMembersAdapter:
         *,
         markets_path: str = "/api/v3/coins/markets",
         per_page: int = 50,
-        max_retries: int = 3,
-        backoff_base: float = 2.0,
+        pacer: CoinGeckoPacer | None = None,
     ) -> None:
         self._client = client
         self._category_ids = list(category_ids)
         self._markets_path = markets_path
         self._per_page = per_page
-        self._max_retries = max_retries
-        self._backoff_base = backoff_base
+        # Pass one pacer to every CoinGecko drill in a cycle so the spacing covers them all.
+        self._pacer = pacer or CoinGeckoPacer()
 
     async def fetch(self, now: datetime) -> list[Observation]:
         # Lazy import: platform_observability <-> platform_config is a cold-import
@@ -85,11 +84,6 @@ class CoinGeckoCategoryMembersAdapter:
             f"{self._markets_path}?vs_currency=usd&category={category}&order=market_cap_desc"
             f"&per_page={self._per_page}&page=1&sparkline=false"
         )
-        for attempt in range(self._max_retries):
-            resp = await self._client.get(url)
-            if resp.status_code == 429 and attempt < self._max_retries - 1:
-                await asyncio.sleep(self._backoff_base * (attempt + 1))
-                continue
-            resp.raise_for_status()
-            return list(resp.json())
-        return []
+        resp = await self._pacer.get(self._client, url)
+        resp.raise_for_status()
+        return list(resp.json())
