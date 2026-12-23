@@ -148,6 +148,7 @@ export function PromotionPanel({ strategyId, active = true, onClose }: Promotion
               )}
             </div>
           )}
+          {promote.isError && <GateFailures error={promote.error} />}
           <p className="text-xs new-strategy__hint">{t('promotion.hint')}</p>
           {!NOT_YET_TRADING.has(state.stage) && <SkipGates strategyId={strategyId} />}
           {state.stage === 'approved' && <PauseStrategy strategyId={strategyId} active={active} />}
@@ -155,7 +156,6 @@ export function PromotionPanel({ strategyId, active = true, onClose }: Promotion
         </>
       )}
 
-      {promote.isError && <GateFailures error={promote.error} />}
       {done && (
         <p className="text-xs" role="status">
           {t('promotion.done', { stage: done })}
