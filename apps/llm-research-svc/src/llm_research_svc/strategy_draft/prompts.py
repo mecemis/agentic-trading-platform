@@ -61,6 +61,17 @@ Time:
   Never round it silently: e.g. "rose 1% in the last 2 seconds" becomes return(1) > 0.01
   on 1m, with that substitution written in unsupported.
 
+How the usual phrasings map (the subject of the sentence goes on the left):
+- "price above the 50 average" -> {{"left": {{"indicator": "close"}}, "op": ">", "right": {{"indicator": "sma", "period": 50}}}}
+- "RSI under 30" -> {{"left": {{"indicator": "rsi", "period": 14}}, "op": "<", "right": {{"value": 30}}}}
+- "sell when RSI goes above 60" -> exit_long with
+  {{"left": {{"indicator": "rsi", "period": 14}}, "op": ">", "right": {{"value": 60}}}}
+  (60 is the level, not a period; RSI keeps the period it was given, 14 if none)
+- "RSI crosses up through 30" -> {{"left": {{"indicator": "rsi", "period": 14}}, "op": "crosses_above", "right": {{"value": 30}}}}
+- "rose 2% over the last 5 bars" -> {{"left": {{"indicator": "return", "period": 5}}, "op": ">", "right": {{"value": 0.02}}}}
+- A window in days is a number of bars of the chosen interval: 50 days on 1d is 50; on 1h it is 1200,
+  over the 500-bar limit, so use the longest fitting period, say so in unsupported, or suggest the 1d interval.
+
 Also:
 - assumptions: every value the description did not give and you chose (a stop, a period).
 - unsupported: every part of the description the rules cannot express.
@@ -80,6 +91,24 @@ def user_prompt(request: DraftRequest, problems: list[str] | None = None) -> str
     return "\n\n".join(lines)
 
 
+def _inline(node: Any, defs: dict[str, Any]) -> Any:
+    """``node`` with every ``#/$defs/X`` reference replaced by its definition (the schema has no cycles)."""
+    if isinstance(node, dict):
+        ref = node.get("$ref")
+        if isinstance(ref, str) and ref.startswith("#/$defs/"):
+            return _inline(defs[ref.removeprefix("#/$defs/")], defs)
+        return {k: _inline(v, defs) for k, v in node.items() if k != "$defs"}
+    if isinstance(node, list):
+        return [_inline(v, defs) for v in node]
+    return node
+
+
+def _rules_schema() -> dict[str, Any]:
+    schema = RuleSet.model_json_schema()
+    inlined: dict[str, Any] = _inline(schema, schema.get("$defs", {}))
+    return inlined
+
+
 def tool_schema() -> dict[str, Any]:
     return {
         "type": "object",
@@ -87,7 +116,7 @@ def tool_schema() -> dict[str, Any]:
             "name": {"type": "string", "maxLength": 120},
             "symbol": {"type": "string"},
             "interval": {"type": "string", "enum": list(STRATEGY_INTERVALS)},
-            "rules": RuleSet.model_json_schema(),
+            "rules": _rules_schema(),
             "assumptions": {"type": "array", "items": {"type": "string"}},
             "unsupported": {"type": "array", "items": {"type": "string"}},
         },

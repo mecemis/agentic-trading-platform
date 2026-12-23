@@ -8,6 +8,7 @@ failed draft with the problems listed. Nothing is stored here.
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import pytest
@@ -165,3 +166,26 @@ def test_the_route_reports_503_without_a_backend() -> None:
         response = client.post("/strategy-draft", json={"text": REQUEST.text, "language": "en"})
 
     assert response.status_code == 503
+
+
+def test_the_tool_schema_has_no_references_to_resolve() -> None:
+    # Ollama (and some other backends) cannot resolve a $ref nested under a property.
+    from llm_research_svc.strategy_draft.prompts import tool_schema
+
+    text = json.dumps(tool_schema())
+
+    assert "$ref" not in text
+    assert "$defs" not in text
+    rules = tool_schema()["properties"]["rules"]
+    assert "conditions" in json.dumps(rules["properties"]["entry_long"])
+
+
+def test_the_system_prompt_shows_worked_examples_of_the_usual_phrasings() -> None:
+    prompt = system_prompt()
+
+    # "price above the average" puts the price on the left.
+    assert '{"left": {"indicator": "close"}, "op": ">", "right": {"indicator": "sma", "period": 50}}' in prompt
+    # "RSI goes above 60" keeps RSI's own period and puts the level on the right.
+    assert '{"left": {"indicator": "rsi", "period": 14}, "op": ">", "right": {"value": 60}}' in prompt
+    # A window in days on an hourly chart is converted, or reported when it exceeds 500 bars.
+    assert "days" in prompt and "500" in prompt
