@@ -36,6 +36,8 @@ export interface RegistryStrategyDto {
   readonly is_active: boolean;
   readonly deactivation_reason?: string | null;
   readonly max_allocation_pct: number;
+  readonly created_by?: string;
+  readonly description?: string | null;
 }
 
 export interface RegistryPage {

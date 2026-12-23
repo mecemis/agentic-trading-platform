@@ -61,7 +61,13 @@ const payload: DashboardStrategies = {
     concentration_hhi: 0,
     asset_exposures: [],
     strategy_exposures: [
-      { strategy_id: 'sma-cross', allocated_weight: 0, current_weight: 0, position_count: 1, pnl_contribution: '-25.5' },
+      {
+        strategy_id: 'sma-cross',
+        allocated_weight: 0,
+        current_weight: 0,
+        position_count: 1,
+        pnl_contribution: '-25.5',
+      },
     ],
   },
 };
@@ -113,6 +119,24 @@ describe('StrategiesPage', () => {
     expect(api.getDashboardStrategies).toHaveBeenCalledWith('paper');
   });
 
+  test('a strategy a model drafted is marked with that model, with the text it came from', async () => {
+    const drafted = strategy('rsi-dip-v1', {
+      family: 'rules',
+      created_by: 'llm-draft:claude-cli/sonnet',
+      description: 'buy the dip',
+    });
+    vi.mocked(api.getDashboardStrategies).mockResolvedValue({
+      ...payload,
+      strategies: { items: [drafted], total: 1 },
+    });
+
+    renderPage();
+
+    const row = (await screen.findByText('rsi-dip-v1 name')).closest('tr');
+    const marker = within(row as HTMLElement).getByText('Drafted by claude-cli/sonnet from a description');
+    expect(marker).toHaveAttribute('title', 'buy the dip');
+  });
+
   test('an inactive strategy says why', async () => {
     vi.mocked(api.getDashboardStrategies).mockResolvedValue(payload);
 
@@ -131,7 +155,10 @@ describe('StrategiesPage', () => {
   });
 
   test('a failed registry read shows Unavailable and no counts', async () => {
-    vi.mocked(api.getDashboardStrategies).mockResolvedValue({ ...payload, strategies: { error: 'connection refused' } });
+    vi.mocked(api.getDashboardStrategies).mockResolvedValue({
+      ...payload,
+      strategies: { error: 'connection refused' },
+    });
 
     renderPage();
 

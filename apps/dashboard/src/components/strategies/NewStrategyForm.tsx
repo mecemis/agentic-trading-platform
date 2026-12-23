@@ -50,7 +50,8 @@ function parameterProblem(spec: StrategyParameterSpec, raw: string, t: Tr): stri
   const value = Number(raw);
   if (raw.trim() === '' || Number.isNaN(value)) return t('create.errNumber', { name: spec.name });
   if (spec.integer && !Number.isInteger(value)) return t('create.errInteger', { name: spec.name });
-  if (value < spec.min || value > spec.max) return t('create.errRange', { name: spec.name, min: spec.min, max: spec.max });
+  if (value < spec.min || value > spec.max)
+    return t('create.errRange', { name: spec.name, min: spec.min, max: spec.max });
   return null;
 }
 
@@ -86,7 +87,8 @@ export function NewStrategyForm({ onCreated }: { readonly onCreated: (created: C
   const create = useCreateStrategy();
   const [draft, setDraft] = useState<Draft | null>(null);
 
-  const templates = templatesQuery.data?.templates ?? [];
+  // A described family (rules) is drafted from words in DescribeStrategy, not filled in here.
+  const templates = (templatesQuery.data?.templates ?? []).filter((tpl) => !tpl.described);
   const current = draft ?? (templates[0] ? draftFor(templates[0]) : null);
   const template = templates.find((tpl) => tpl.family === current?.family);
 
@@ -105,8 +107,10 @@ export function NewStrategyForm({ onCreated }: { readonly onCreated: (created: C
     .map((spec) => parameterProblem(spec, current.values[spec.name] ?? '', t))
     .filter((p): p is string => p !== null);
   const allocation = Number(current.allocation);
-  if (!(allocation > 0 && allocation <= maxAllocation)) problems.push(t('create.errAllocation', { max: maxAllocation }));
-  const canSubmit = problems.length === 0 && current.name.trim() !== '' && current.strategyId.trim() !== '' && !create.isPending;
+  if (!(allocation > 0 && allocation <= maxAllocation))
+    problems.push(t('create.errAllocation', { max: maxAllocation }));
+  const canSubmit =
+    problems.length === 0 && current.name.trim() !== '' && current.strategyId.trim() !== '' && !create.isPending;
 
   const handleFamily = (family: string) => {
     const next = templates.find((tpl) => tpl.family === family);

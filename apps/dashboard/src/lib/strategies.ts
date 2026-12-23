@@ -17,7 +17,12 @@ export interface StrategyRow {
   readonly deactivationReason: string | null;
   /** PnL contribution in the book; null when the strategy holds nothing. */
   readonly pnl: number | null;
+  /** ``<backend>/<model>`` when a model drafted the rules; null for a person's strategy. */
+  readonly draftedBy: string | null;
+  readonly description: string | null;
 }
+
+const DRAFT_PREFIX = 'llm-draft:';
 
 // A type alias (not an interface) so it fits FilterBar's string record.
 export type StrategyFilters = {
@@ -46,6 +51,8 @@ export function strategyRows(
     isActive: s.is_active,
     deactivationReason: s.deactivation_reason ?? null,
     pnl: pnl.get(s.strategy_id) ?? null,
+    draftedBy: s.created_by?.startsWith(DRAFT_PREFIX) ? s.created_by.slice(DRAFT_PREFIX.length) : null,
+    description: s.description ?? null,
   }));
 }
 
@@ -67,6 +74,7 @@ export function familyOptions(rows: readonly StrategyRow[]): string[] {
 
 export function filterStrategies(rows: readonly StrategyRow[], filters: StrategyFilters): StrategyRow[] {
   return rows.filter(
-    (r) => (filters.family === '' || r.family === filters.family) && (filters.stage === '' || r.stage === filters.stage),
+    (r) =>
+      (filters.family === '' || r.family === filters.family) && (filters.stage === '' || r.stage === filters.stage),
   );
 }

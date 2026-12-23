@@ -14,6 +14,7 @@ import { useBacktestJobs } from '@/hooks/useOps';
 import { combinedPnl, familyOptions, filterStrategies, stageCounts, strategyRows } from '@/lib/strategies';
 import type { StrategyFilters, StrategyRow } from '@/lib/strategies';
 import { fmtDate, fmtUsd } from '@/lib/format';
+import { DescribeStrategy } from '@/components/strategies/DescribeStrategy';
 import { NewStrategyForm } from '@/components/strategies/NewStrategyForm';
 import type { CreatedStrategy } from '@/components/strategies/NewStrategyForm';
 import { PromotionPanel } from '@/components/strategies/PromotionPanel';
@@ -38,10 +39,34 @@ function signedUsd(value: number | null): ReactNode {
 
 function buildStrategyColumns(t: Tr): ReadonlyArray<Column<StrategyRow>> {
   return [
-    { key: 'name', header: t('registry.colName'), sortable: true },
+    {
+      key: 'name',
+      header: t('registry.colName'),
+      sortable: true,
+      render: (row) =>
+        row.draftedBy === null ? (
+          row.name
+        ) : (
+          <span>
+            {row.name}
+            <span className="text-xs text-muted" style={{ display: 'block' }} title={row.description ?? undefined}>
+              {t('describe.marker', { model: row.draftedBy })}
+            </span>
+          </span>
+        ),
+    },
     { key: 'family', header: t('registry.colFamily'), sortable: true },
-    { key: 'version', header: t('registry.colVersion'), render: (row) => <span className="font-mono">{row.version}</span> },
-    { key: 'stage', header: t('registry.colStage'), sortable: true, render: (row) => <StatusBadge status={row.stage} /> },
+    {
+      key: 'version',
+      header: t('registry.colVersion'),
+      render: (row) => <span className="font-mono">{row.version}</span>,
+    },
+    {
+      key: 'stage',
+      header: t('registry.colStage'),
+      sortable: true,
+      render: (row) => <StatusBadge status={row.stage} />,
+    },
     { key: 'symbols', header: t('registry.colSymbols') },
     {
       key: 'maxAllocationPct',
@@ -67,7 +92,12 @@ function buildStrategyColumns(t: Tr): ReadonlyArray<Column<StrategyRow>> {
 
 function buildBacktestColumns(t: Tr): ReadonlyArray<Column<BacktestJob>> {
   return [
-    { key: 'strategy_id', header: t('registry.colStrategy'), sortable: true, render: (row) => row.strategy_id ?? row.strategy_family },
+    {
+      key: 'strategy_id',
+      header: t('registry.colStrategy'),
+      sortable: true,
+      render: (row) => row.strategy_id ?? row.strategy_family,
+    },
     { key: 'symbol', header: t('registry.colSymbol'), sortable: true },
     { key: 'interval', header: t('registry.colInterval') },
     {
@@ -88,7 +118,11 @@ function buildBacktestColumns(t: Tr): ReadonlyArray<Column<BacktestJob>> {
 
 /** The backtest page, with the new strategy, its market and interval picked. */
 function backtestHref(created: CreatedStrategy): string {
-  const query = new URLSearchParams({ strategy: created.strategyId, symbol: created.symbol, interval: created.interval });
+  const query = new URLSearchParams({
+    strategy: created.strategyId,
+    symbol: created.symbol,
+    interval: created.interval,
+  });
   return `/markets/backtest?${query.toString()}`;
 }
 
@@ -105,6 +139,7 @@ export function StrategiesPage() {
   const [filters, setFilters] = useState<StrategyFilters>(NO_FILTERS);
   const [tab, setTab] = useState<'registry' | 'backtests'>('registry');
   const [formOpen, setFormOpen] = useState(false);
+  const [describeOpen, setDescribeOpen] = useState(false);
   const [created, setCreated] = useState<CreatedStrategy | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -134,16 +169,30 @@ export function StrategiesPage() {
         title={t('registry.title')}
         subtitle={t('registry.subtitle')}
         actions={
-          <button
-            type="button"
-            className="backtest-run"
-            onClick={() => {
-              setFormOpen((open) => !open);
-              setCreated(null);
-            }}
-          >
-            {formOpen ? t('registry.closeForm') : t('registry.newStrategy')}
-          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              className="backtest-run"
+              onClick={() => {
+                setDescribeOpen((open) => !open);
+                setFormOpen(false);
+                setCreated(null);
+              }}
+            >
+              {describeOpen ? t('registry.closeForm') : t('describe.title')}
+            </button>
+            <button
+              type="button"
+              className="backtest-run"
+              onClick={() => {
+                setFormOpen((open) => !open);
+                setDescribeOpen(false);
+                setCreated(null);
+              }}
+            >
+              {formOpen ? t('registry.closeForm') : t('registry.newStrategy')}
+            </button>
+          </div>
         }
       />
 
@@ -152,6 +201,14 @@ export function StrategiesPage() {
           onCreated={(next) => {
             setCreated(next);
             setFormOpen(false);
+          }}
+        />
+      )}
+      {describeOpen && (
+        <DescribeStrategy
+          onCreated={(next) => {
+            setCreated(next);
+            setDescribeOpen(false);
           }}
         />
       )}
@@ -171,7 +228,11 @@ export function StrategiesPage() {
       )}
 
       <div className="kpi-row">
-        <MetricCard label={t('registry.totalStrategies')} value={registry ? registry.total : DASH} loading={isLoading} />
+        <MetricCard
+          label={t('registry.totalStrategies')}
+          value={registry ? registry.total : DASH}
+          loading={isLoading}
+        />
         <MetricCard
           label={t('registry.live')}
           value={registry ? counts.live : DASH}

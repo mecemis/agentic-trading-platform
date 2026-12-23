@@ -48,8 +48,18 @@ describe('strategyRows', () => {
       isActive: true,
       deactivationReason: null,
       pnl: 12.5,
+      draftedBy: null,
+      description: null,
     });
     expect(rows[1]?.pnl).toBeNull();
+  });
+
+  test('a strategy a model drafted names that model, never a person', () => {
+    const drafted = strategy('d', { created_by: 'llm-draft:claude-cli/sonnet', description: 'buy the dip' });
+    const [row] = strategyRows([drafted, strategy('h', { created_by: 'operator' })], null);
+    expect(row?.draftedBy).toBe('claude-cli/sonnet');
+    expect(row?.description).toBe('buy the dip');
+    expect(strategyRows([strategy('h', { created_by: 'operator' })], null)[0]?.draftedBy).toBeNull();
   });
 
   test('without analytics no strategy has a PnL', () => {
@@ -59,7 +69,9 @@ describe('strategyRows', () => {
 
 describe('stageCounts', () => {
   test('counts every lifecycle stage, zero included', () => {
-    const counts = stageCounts(strategyRows([strategy('a'), strategy('b', { current_stage: 'live' }), strategy('c')], null));
+    const counts = stageCounts(
+      strategyRows([strategy('a'), strategy('b', { current_stage: 'live' }), strategy('c')], null),
+    );
     expect(counts.sandbox).toBe(2);
     expect(counts.live).toBe(1);
     expect(counts.proposed).toBe(0);
@@ -74,7 +86,11 @@ describe('combinedPnl', () => {
 
 describe('filters', () => {
   const rows = strategyRows(
-    [strategy('a'), strategy('b', { family: 'breakout', current_stage: 'live' }), strategy('c', { family: 'breakout' })],
+    [
+      strategy('a'),
+      strategy('b', { family: 'breakout', current_stage: 'live' }),
+      strategy('c', { family: 'breakout' }),
+    ],
     null,
   );
 

@@ -214,5 +214,21 @@
     "message": "Devam ettirilince sanal runner bir sonraki kapanan mumdan itibaren bu strateji için yine karar verir, girişler dahil.",
     "confirm": "Stratejiyi devam ettir",
     "done": "Devam ediyor. Runner bir sonraki mumdan itibaren yine işlem yapar."
+  },
+  "describe": {
+    "title": "Stratejini anlat",
+    "subtitle": "Fikrini kendi cümlelerinle yaz. Bir model bunu kurallara çevirir, sen gözden geçirirsin; Stratejiyi ekle'ye basmadan hiçbir şey eklenmez.",
+    "text": "Stratejini anlat",
+    "placeholder": "ör. BTC'de RSI(14) 25'in altına düşünce ve kapanış SMA(200)'ün üstündeyken al; zarar durdur %3, hedef stop mesafesinin 2 katı",
+    "submit": "Kuralları çıkar",
+    "drafting": "Hazırlanıyor…",
+    "rules": "Kurallar",
+    "assumptions": "Modelin varsaydıkları",
+    "unsupported": "Desteklenmiyor, kurallarda yok",
+    "failed": "Modelin kuralları bir kez daha denemeye rağmen geçerli değil:",
+    "draftedBy": "Açıklamandan {{model}} hazırladı",
+    "add": "Stratejiyi ekle",
+    "discard": "Vazgeç",
+    "marker": "Bir açıklamadan {{model}} hazırladı"
   }
 }

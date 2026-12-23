@@ -75,6 +75,8 @@ export interface StrategyTemplate {
   readonly parameters: readonly StrategyParameterSpec[];
   readonly regimes: readonly string[];
   readonly default_interval: string;
+  /** Built from a description (the rules family): not offered in the slider form. */
+  readonly described?: boolean;
 }
 
 export interface StrategyTemplatesResponse {
@@ -88,10 +90,41 @@ export interface NewStrategyInput {
   readonly strategy_id: string;
   readonly name: string;
   readonly family: string;
-  readonly parameters: Readonly<Record<string, number>>;
+  readonly parameters: Readonly<Record<string, unknown>>;
+  /** For a drafted strategy: the user's own text the rules came from. */
+  readonly description?: string;
+  /** For a drafted strategy: ``<backend>/<model>``; the gateway records it as ``llm-draft:...``. */
+  readonly drafted_by?: string;
   readonly symbol: string;
   readonly interval: string;
   readonly max_allocation_pct: number;
+}
+
+/** What ``POST /strategies/draft`` sends: a description and what the user already picked. */
+export interface StrategyDraftInput {
+  readonly text: string;
+  readonly language: 'en' | 'tr';
+  readonly symbol?: string;
+  readonly interval?: string;
+  readonly backend?: string;
+}
+
+/** A model's rules draft for review; nothing is stored until the user adds it. */
+export interface StrategyDraftResult {
+  readonly ok: boolean;
+  readonly draft: {
+    readonly name: string;
+    readonly symbol: string;
+    readonly interval: string;
+    readonly parameters: Readonly<Record<string, unknown>>;
+  } | null;
+  readonly lines: readonly string[];
+  readonly assumptions: readonly string[];
+  readonly unsupported: readonly string[];
+  readonly problems: readonly string[];
+  readonly backend: string;
+  readonly model: string;
+  readonly cost_usd: number;
 }
 
 /** One gate's outcome on a stage's evidence. */
@@ -223,6 +256,8 @@ export const api = {
   getStrategyTemplates: () => request<StrategyTemplatesResponse>("/strategies/templates"),
   createStrategy: (body: NewStrategyInput) =>
     request<{ readonly strategy_id: string }>("/strategies", { method: "POST", body: JSON.stringify(body) }),
+  draftStrategy: (body: StrategyDraftInput) =>
+    request<StrategyDraftResult>("/strategies/draft", { method: "POST", body: JSON.stringify(body) }),
   getPromotion: (strategyId: string) =>
     request<PromotionState>(`/strategies/${encodeURIComponent(strategyId)}/promotion`),
   advanceStrategy: (strategyId: string, jobId: string) =>

@@ -39,12 +39,23 @@ const templates: StrategyTemplatesResponse = {
         { name: 'lookback_bars', min: 24, max: 720, step: 24, default: 168, integer: true, description: 'Bars' },
       ],
     },
+    {
+      family: 'rules',
+      label: 'Described rules',
+      description: 'Rules drafted from a description.',
+      regimes: ['trending_up'],
+      default_interval: '1h',
+      parameters: [],
+      described: true,
+    },
   ],
 };
 
 function wrapper() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  return ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
 }
 
 beforeEach(() => {
@@ -53,6 +64,14 @@ beforeEach(() => {
 });
 
 describe('NewStrategyForm', () => {
+  test('a family built from a description is not offered as a slider form', async () => {
+    render(<NewStrategyForm onCreated={vi.fn()} />, { wrapper: wrapper() });
+    await screen.findByLabelText('rsi_upper');
+
+    const families = Array.from((screen.getByLabelText('Family') as HTMLSelectElement).options).map((o) => o.value);
+    expect(families).toEqual(['momentum', 'tsmom']);
+  });
+
   test('starts from the first template with its defaults', async () => {
     render(<NewStrategyForm onCreated={vi.fn()} />, { wrapper: wrapper() });
 

@@ -214,5 +214,21 @@
     "message": "Resumed, the paper runner decides for this strategy again from the next closed bar, entries included.",
     "confirm": "Resume strategy",
     "done": "Resumed. The runner trades it again from the next bar."
+  },
+  "describe": {
+    "title": "Describe a strategy",
+    "subtitle": "Write the idea in your own words. A model turns it into rules you review; nothing is added until you press Add strategy.",
+    "text": "Describe your strategy",
+    "placeholder": "e.g. buy BTC when RSI(14) drops under 25 and close is above SMA(200); stop 3%, target twice the stop",
+    "submit": "Draft rules",
+    "drafting": "Drafting…",
+    "rules": "Rules",
+    "assumptions": "Assumed by the model",
+    "unsupported": "Not supported, so not in the rules",
+    "failed": "The model's rules were not valid, even after one retry:",
+    "draftedBy": "Drafted by {{model}} from your description",
+    "add": "Add strategy",
+    "discard": "Discard",
+    "marker": "Drafted by {{model}} from a description"
   }
 }
