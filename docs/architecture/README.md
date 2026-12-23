@@ -238,37 +238,55 @@ model-vs-model agreement, not calibration.
 
 ## Strategy lifecycle
 
-`proposed → backtested → walk_forward → wf_validated → sandbox → sb_validated
-→ shadow → sh_validated → approved`
+`proposed → backtested → approved`; the older stages (`walk_forward`,
+`wf_validated`, `sandbox`, `sb_validated`, `shadow`, `sh_validated`) are
+legacy and move next to `approved`.
 
 `promotion-svc` owns the gated path and is the only writer of a strategy's
 stage. The dashboard (through the gateway) names a strategy and a completed
 backtest run, nothing more: `POST /api/v1/promotion/strategies/{id}/advance`
 fetches the run's trades from backtest-engine and accepts it only if it is a
 completed run of that strategy with its current parameters (no overrides), on
-a symbol and interval it trades, and not already the evidence for an earlier
-stage. The deflated Sharpe ratio is computed against the other runs of the
+a symbol and interval it trades, and not already the evidence for the earlier
+step. The deflated Sharpe ratio is computed against the other runs of the
 same family (up to 30, overrides included: they are the variants tried), so a
-lone run cannot pass it. If the next stage's gates pass, promotion-svc stores
-the run as an artifact and records the stage in the registry, walking the
-registry's running stage too (`backtested → walk_forward → wf_validated`); a
-failed registry write is caught up on the next call. A skipped stage is 409, a
-run that is not evidence or fails a gate is 422 with the reasons, and nothing
-is stored. `POST .../approve` does the same for `sh_validated → approved`,
-needs `approve:strategy` and a note, and records who approved. The registry's
-stage route needs `write:strategy.stage`, held only by promotion-svc's service
-role (`promotion`); operators and the gateway cannot set a stage directly.
-Sandbox and shadow are judged on backtest runs as well, with the stricter
-forward tier: those stages mean "passed again on another window", not "traded
-forward". The paper runner (below) trades a strategy only once it is
-`approved`. The older
-`/candidates` API, which takes trades in the request, remains for scripted
-candidates. Gates come in three tiers
-(`evaluation_svc.metrics.GATE_TIERS`): research stages ask for Sharpe ≥ 0.5
-and PSR ≥ 0.60, forward-test stages for Sharpe ≥ 0.75 and PSR ≥ 0.80, and
-`approved` for Sharpe ≥ 1.0, PSR ≥ 0.95 and DSR ≥ 0.90, with drawdown,
-win-rate, profit-factor and trade-count limits tightening alongside. They
-are generic starting points, not tuned values. The seed catalog
+lone run cannot pass it. If the step's gates pass, promotion-svc stores the
+run as an artifact and records the stage in the registry; a failed registry
+write is caught up on the next call. A skipped step is 409; a run that is not
+evidence is 422 with the problems, and a failed gate is 422 with each failed
+gate's name, threshold and actual value (`gates`); nothing is stored.
+`POST .../approve` does the same for `backtested → approved` (or a legacy
+stage → `approved`), needs `approve:strategy` and a note, and records who
+approved. The registry's stage route needs `write:strategy.stage`, held only
+by promotion-svc's service role (`promotion`); operators and the gateway
+cannot set a stage directly, and the registry accepts only the two-step
+transitions (and `retired` from anywhere). The paper runner (below) trades a
+strategy only once it is `approved`. The older `/candidates` API, which takes
+trades in the request, remains for scripted candidates.
+
+Gate thresholds default to two tiers (`evaluation_svc.metrics.GATE_TIERS`):
+`backtested` uses the research tier (Sharpe ≥ 0.5, PSR ≥ 0.60, DSR ≥ 0.50,
+drawdown ≤ 25 %), `approved` the forward tier (Sharpe ≥ 0.75, PSR ≥ 0.80,
+DSR ≥ 0.70, drawdown ≤ 20 %), both with 30 trades and a non-negative net PnL
+and expectancy. Seven of them per step (`EDITABLE_GATES`) are editable within
+bounds: promotion-svc stores overrides in `strategies.promotion_gate_settings`
+(migration 0007; one row per step, `thresholds jsonb`, `updated_by`,
+`updated_at`) and reads them on every advance. `GET /api/v1/promotion/gates`
+returns each step's values, defaults and the bounds; `PUT` / `DELETE
+/api/v1/promotion/gates/{stage}` replace all seven or restore the defaults
+(`approve:strategy`). The gateway exposes them at
+`/api/v1/admin/promotion-gates` and audits `promotion_gates_changed` /
+`promotion_gates_reset`.
+
+`POST /api/v1/promotion/strategies/{id}/skip-gates` (`approve:strategy`,
+optional note) moves a strategy from `proposed`, `backtested` or a legacy
+stage straight to `approved` without a run or gates. It is stored as a
+`gates_skipped` artifact with the operator and note, written to the registry
+with `gate_checks = {"gates_skipped": true}`, and a second call is 409.
+`GET .../strategies/skipped` lists such strategies; the gateway's dashboard
+payload carries them as `gates_skipped`, audits the call
+(`strategy_gates_skipped`), and the Strategies page marks them. The runner
+and the risk gate treat them as any approved strategy. The seed catalog
 (`strategy_registry_svc.seed`) holds four textbook examples, all at `proposed`.
 
 A user creates a strategy on the dashboard's Strategies page from a family

@@ -138,8 +138,8 @@
 </g>
 <g class="box human"><rect x="520" y="630" width="280" height="58" rx="8"/>
 <text class="title" x="660.0" y="652">Operator approves</text>
-<text class="sub" x="660.0" y="669">from the dashboard, after shadow</text>
-<text class="sub" x="660.0" y="683">approved-tier gates · paper only</text>
+<text class="sub" x="660.0" y="669">from the dashboard, after backtested</text>
+<text class="sub" x="660.0" y="683">or skips the gates · paper only</text>
 </g>
 <path class="edge sync" d="M760 212 L760 268" marker-end="url(#a-sync)"/>
 <path class="edge sync" d="M660 328 L660 358" marker-end="url(#a-sync)"/>

@@ -79,15 +79,29 @@ beside the first.
 3. **Compare.** The results and the evaluation page show the metrics the
    promotion gates use.
 4. **Promote it.** Click the strategy on **Strategies**, pick one of its
-   completed runs and press **Advance**. `promotion-svc` reads that run's
-   trades itself and runs the next stage's gates; a refusal lists the gates
-   that failed. Each stage needs a run not used before, so backtest a later
-   window each time. The deflated Sharpe gate compares the run with the other
-   runs of the same family, so run at least one more (another window, or a
-   research override on the backtest page).
-5. **Approve it.** After `sh_validated` the button becomes **Approve for
-   paper trading** and asks for a note. Sandbox and shadow are judged on
-   backtests too, with stricter gates.
+   completed runs and press **Advance to backtested**. `promotion-svc` reads
+   that run's trades itself and checks the first step's gates; a refusal
+   lists each failed gate with what it needs and what the run had. The
+   deflated Sharpe gate compares the run with the other runs of the same
+   family, so run at least one more (another window, or a research override
+   on the backtest page).
+5. **Approve it.** At `backtested` the button becomes **Approve for paper
+   trading** and asks for a note. The approval needs another unused run, so
+   backtest a later window. Two steps, two runs:
+
+   | Step | trades | Sharpe | PSR | DSR | max drawdown | win rate | profit factor |
+   |---|---|---|---|---|---|---|---|
+   | `backtested` | ≥ 30 | ≥ 0.5 | ≥ 0.60 | ≥ 0.50 | 25 % | 30 % | ≥ 1.0 |
+   | `approved` | ≥ 30 | ≥ 0.75 | ≥ 0.80 | ≥ 0.70 | 20 % | 35 % | ≥ 1.1 |
+
+   These are defaults. **Settings → Promotion gates** changes either step's
+   seven values (each within bounds) or resets them; the next advance uses
+   what is saved, and the gateway audits every change. Net PnL and
+   expectancy must stay at least zero. To skip all of it,
+   **Trade on paper without the gates** (from `proposed` or `backtested`)
+   asks once, takes an optional note and approves the strategy at once; the
+   list and the panel mark it **Gates skipped**. The risk gate still checks
+   every order and its parameters lock as for any approved strategy.
 6. **Watch it trade.** From then on `strategy-runner-svc` runs the strategy
    on paper: on every closed bar of its interval it runs the same evaluator
    as the backtest, and an entry or exit goes through the risk gate to paper

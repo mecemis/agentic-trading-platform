@@ -70,16 +70,17 @@ A run that uses the strategy's own parameters is *evidence*. A run with a
 research override (other parameter values) is not, but it still counts as a
 variant the family has tried, which the deflated Sharpe gate needs (step 3).
 
-## 3. Promote, one stage at a time
+## 3. Two steps to paper trading
 
-`proposed → backtested → wf_validated → sb_validated → sh_validated →
-approved`. The registry also shows its running stages (`walk_forward`,
-`sandbox`, `shadow`); promotion-svc records them as it passes through.
+`proposed → backtested → approved`. Strategies left at an older stage from
+the earlier, longer path (`walk_forward`, `wf_validated`, `sandbox`,
+`sb_validated`, `shadow`, `sh_validated`) go straight to approval next.
 
 Click the strategy on **Strategies**. The panel shows the stage, the next
-stage and the evidence so far. Pick a completed run and press **Advance**.
-promotion-svc fetches that run's trades itself and runs the next stage's
-gates. A refusal lists every gate that failed and nothing is stored.
+stage and the evidence so far. Pick a completed run and press **Advance to
+backtested**. promotion-svc fetches that run's trades itself and checks the
+step's gates. A refusal lists each failed gate with its threshold and the
+run's value, and nothing is stored.
 
 What each run must be:
 
@@ -87,30 +88,46 @@ What each run must be:
 |---|---|
 | a completed run of this strategy, with its own parameters | the gates judge the definition that will trade |
 | on a symbol and interval the strategy trades | evidence on another market says nothing about this one |
-| not used for an earlier stage | each stage is "passed again on a new window" |
+| not used for the earlier step | the approval is "passed again on a new window" |
 
-So backtest a later window for each stage. The **deflated Sharpe** gate
+So backtest a later window for the approval. The **deflated Sharpe** gate
 compares the run with the other runs of the same family (up to 30), so the
 first strategy of a family needs at least one more run: another window, or a
 research override.
 
-Gate tiers (`evaluation_svc.metrics.GATE_TIERS`):
+Default gates (`evaluation_svc.metrics.GATE_TIERS`):
 
-| Stages | trades | Sharpe | PSR | DSR | max drawdown | win rate | profit factor |
+| Step | trades | Sharpe | PSR | DSR | max drawdown | win rate | profit factor |
 |---|---|---|---|---|---|---|---|
-| research (`backtested`, `wf_validated`) | ≥ 30 | ≥ 0.5 | ≥ 0.60 | ≥ 0.50 | 25 % | 30 % | ≥ 1.0 |
-| forward (`sb_validated`, `sh_validated`) | ≥ 30 | ≥ 0.75 | ≥ 0.80 | ≥ 0.70 | 20 % | 35 % | ≥ 1.1 |
-| `approved` | ≥ 50 | ≥ 1.0 | ≥ 0.95 | ≥ 0.90 | 15 % | 40 % | ≥ 1.2 |
+| `backtested` (research tier) | ≥ 30 | ≥ 0.5 | ≥ 0.60 | ≥ 0.50 | 25 % | 30 % | ≥ 1.0 |
+| `approved` (forward tier) | ≥ 30 | ≥ 0.75 | ≥ 0.80 | ≥ 0.70 | 20 % | 35 % | ≥ 1.1 |
 
-Every tier also asks for a non-negative net PnL and expectancy. They are generic starting points, not tuned values. Sandbox and shadow are
-judged on backtests too; nothing trades forward before approval.
+Both steps also ask for a non-negative net PnL and expectancy. They are
+generic starting points, not tuned values.
 
-## 4. Approve
+**Settings → Promotion gates** edits each step's seven values: trades 1–1000
+(whole), Sharpe 0–10, drawdown 1–100 %, win rate, PSR and DSR 0–1, profit
+factor 1–10. **Reset to defaults** returns a step to the table above.
+promotion-svc stores them (`strategies.promotion_gate_settings`) and reads
+them on every advance, so a change applies to the next one; strategies
+already approved are not re-checked. Net PnL and expectancy are not
+editable.
 
-After `sh_validated` the button reads **Approve for paper trading** and asks
-for a note. The approval runs the strictest gates on one more unused run and
-records who approved and why. The gateway audits every advance and approval
-(`audit.admin.strategy_advanced` / `strategy_approved`).
+## 4. Approve, or skip the gates
+
+At `backtested` the button reads **Approve for paper trading** and asks for
+a note. The approval checks the second step's gates on one more unused run
+and records who approved and why. The gateway audits every advance and
+approval (`audit.admin.strategy_advanced` / `strategy_approved`).
+
+**Trade on paper without the gates** is there from `proposed`, `backtested`
+or an older stage. It asks once, takes an optional note, and moves the
+strategy straight to `approved` with no run and no gate. promotion-svc
+records it as such (an artifact of type `gates_skipped`, with the operator
+and the note), the registry notes it, the gateway audits it
+(`strategy_gates_skipped`), and the list and the panel mark the strategy
+**Gates skipped**. Everything after is as for any approved strategy: its
+parameters lock, and every order goes through the risk gate.
 
 ## 5. Watch it trade
 
