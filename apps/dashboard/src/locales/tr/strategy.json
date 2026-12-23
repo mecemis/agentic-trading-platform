@@ -148,7 +148,7 @@
     "backfilling": "Backfill sürüyor… %{{pct}} ({{inserted}} eklendi)",
     "backfillComplete": "✓ backfill tamamlandı — kapsam yeniden kontrol edildi",
     "backfillTerminal": "backfill {{status}}: {{error}}",
-    "backfillOff": "backfill kapalı: eski mumları yüklemek için .env'de MARKET_DATA_BACKFILL_ENABLED=true yapıp market-data-svc'yi yeniden başlatın",
+    "backfillOff": "backfill kapalı: eski mumları yüklemek için .env'de MARKET_DATA_BACKFILL_ENABLED=true yapıp servisleri yeniden başlatın (make stop-all && make run-all)",
     "storedWindow": "Kayıtlı: {{from}} → {{to}}",
     "useStoredWindow": "Bu aralığı kullan"
   },

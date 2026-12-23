@@ -33,8 +33,8 @@ _service: BackfillService | None = None
 _backfill_enabled: bool = True
 
 BACKFILL_OFF_DETAIL = (
-    "Backfill is off: set MARKET_DATA_BACKFILL_ENABLED=true in .env and restart market-data-svc, "
-    "or pick a window inside the stored candles."
+    "Backfill is off: set MARKET_DATA_BACKFILL_ENABLED=true in .env and restart the services "
+    "(make stop-all && make run-all), or pick a window inside the stored candles."
 )
 
 

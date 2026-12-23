@@ -246,3 +246,10 @@ def test_a_dry_run_still_plans_while_backfill_is_off() -> None:
 
     assert resp.status_code == 202
     assert resp.json()["dry_run"] is True
+
+
+def test_the_backfill_off_message_says_to_restart_every_service() -> None:
+    # The supervisor reads .env once at start, so restarting one service keeps
+    # the old value; the message must name the restart that reloads it.
+    assert "make stop-all && make run-all" in ops_routes.BACKFILL_OFF_DETAIL
+    assert "restart market-data-svc" not in ops_routes.BACKFILL_OFF_DETAIL

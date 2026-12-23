@@ -138,8 +138,8 @@ picker.
 
 The key is never typed into the dashboard. The research service reads it from
 `LLM_KEY_<NAME>` in `.env` (`groq` → `LLM_KEY_GROQ`, `my-vllm` →
-`LLM_KEY_MY_VLLM`); add it there and restart `llm-research-svc`. Local servers
-need no key. The card shows whether each key is set, never the key itself.
+`LLM_KEY_MY_VLLM`); add it there and restart the services (step 3 below). Local
+servers need no key. The card shows whether each key is set, never the key itself.
 
 **From `.env`, built in.** These need a restart and are listed in
 `.env.example`:
@@ -175,9 +175,15 @@ that account's plan.
    # LLM_RESEARCH_CODEX_REASONING_EFFORT=low          # minimal|low|medium|high|xhigh
    ```
 
-3. Restart `llm-research-svc`: `make stop-all && make run-all`, or, under the
-   supervisor (`scripts/run_services.sh --foreground`),
-   `kill "$(cat .run/pids/llm-research-svc.pid)"`; it comes back by itself.
+   Each `..._MODELS` list is what **Settings → AI Analysis** offers for that
+   source, first entry first. Claude Code takes its aliases (`sonnet`, `opus`,
+   `haiku`) or full model ids. For Codex, list the names `/model` shows in
+   the CLI, for example `LLM_RESEARCH_CODEX_CLI_MODELS=default,<model-a>,<model-b>`.
+
+3. Restart the services: `make stop-all && make run-all`, or, under launchd,
+   `launchctl kickstart -k gui/$(id -u)/<your services label>`. The supervisor
+   reads `.env` once when it starts, so killing one service brings it back
+   with the old values.
 4. Pick **claude** or **codex** in **Settings → AI Analysis**, with a model,
    and apply.
 
