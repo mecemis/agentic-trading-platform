@@ -253,7 +253,7 @@
     "ordersHint": "{{total}} simüle emrin en son {{n}} tanesi",
     "positionsUnavailable": "Pozisyonlar alınamadı: {{error}}",
     "ordersUnavailable": "Emirler alınamadı: {{error}}",
-    "emptyPositions": "Açık paper pozisyon yok",
+    "emptyPositions": "Açık pozisyon yok. Açılan her pozisyonun satırında burada Kapat düğmesi çıkar.",
     "emptyOrders": "Henüz paper emir yok"
   },
   "portfolio": {
@@ -279,7 +279,8 @@
     "drawdownHistory": "Zirveden düşüş (son anlık görüntüler)",
     "colNetNotional": "Net nominal",
     "colStrategies": "Stratejiler",
-    "colPnlContribution": "K/Z katkısı"
+    "colPnlContribution": "K/Z katkısı",
+    "openPositions": "Açık pozisyonlar"
   },
   "venue": {
     "loading": "Venue…",

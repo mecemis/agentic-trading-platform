@@ -37,7 +37,9 @@
     "backtestIt": "Backtest it",
     "rowHint": "Click a strategy to advance or approve it.",
     "onPaper": "On paper",
-    "gatesSkipped": "Gates skipped"
+    "gatesSkipped": "Gates skipped",
+    "colControl": "Control",
+    "nothingToPause": "Nothing to pause: an approved strategy gets a Pause button in its row."
   },
   "evaluation": {
     "title": "Evaluation",

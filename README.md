@@ -107,11 +107,13 @@ beside the first.
    as the backtest, and an entry or exit goes through the risk gate to paper
    execution. The strategy's panel lists the runner's latest decisions and
    the risk verdicts; positions and fills appear on the portfolio pages.
-   **Pause** stops its entries and keeps its exits; **Retire** stops it for
-   good: the runner closes its open position on the next bar. The kill
-   switch on **Settings** stops all trading at once, and **Reset paper
-   account** on the paper monitor starts the book over at 100,000; **Close**
-   on a position's row closes it by hand through the risk gate.
+   **Pause** in the strategy's row on **Strategies** (or in its panel) stops
+   its entries and keeps its exits; **Resume** in the same place lets it
+   enter again. **Retire** stops it for good: the runner closes its open
+   position on the next bar. The kill switch on **Settings** stops all
+   trading at once, and **Reset paper account** on the paper monitor starts
+   the book over at 100,000. **Close** on a position's row, on **Portfolio**
+   or the paper monitor, closes it by hand through the risk gate.
 
 The dashboard has no login: anyone who can reach it can press Advance or
 Approve. Keep it on localhost; the gates still run on the server, and the

@@ -7,14 +7,10 @@ import type { Column } from '@/components/ui';
 import { isDownstreamError } from '@/types/overview';
 import type { DownstreamError } from '@/types/overview';
 import { useDashboardPortfolio } from '@/hooks/useDashboardOverview';
+import { buildPositionColumns } from '@/components/portfolio/positionColumns';
+import { openPaperPositions } from '@/lib/paper';
 import { drawdownPct, equitySeries } from '@/lib/overview';
-import {
-  allocationRows,
-  assetRows,
-  drawdownSeries,
-  pnlByStrategy,
-  strategyExposureRows,
-} from '@/lib/portfolio';
+import { allocationRows, assetRows, drawdownSeries, pnlByStrategy, strategyExposureRows } from '@/lib/portfolio';
 import type { AllocationRow, AssetRow, PnlRow, StrategyExposureRow } from '@/lib/portfolio';
 import { fmtPct, fmtPrice, fmtUsd } from '@/lib/format';
 
@@ -100,7 +96,12 @@ function buildAllocCols(t: Tr): ReadonlyArray<Column<AllocationRow>> {
   const pctCell = (value: number) => <span className="font-mono">{fmtPct(value, 0)}</span>;
   return [
     { key: 'strategyId', header: t('cols.strategy') },
-    { key: 'allocatedPct', header: t('portfolio.colTarget'), align: 'right', render: (row) => pctCell(row.allocatedPct) },
+    {
+      key: 'allocatedPct',
+      header: t('portfolio.colTarget'),
+      align: 'right',
+      render: (row) => pctCell(row.allocatedPct),
+    },
     { key: 'currentPct', header: t('portfolio.colCurrent'), align: 'right', render: (row) => pctCell(row.currentPct) },
     { key: 'maxPct', header: t('portfolio.colMax'), align: 'right', render: (row) => pctCell(row.maxPct) },
     {
@@ -159,7 +160,13 @@ export function PortfolioPage() {
   const isLoading = query.isPending;
 
   const cols = useMemo(
-    () => ({ asset: buildAssetCols(t), strategy: buildStrategyCols(t), pnl: buildPnlCols(t), alloc: buildAllocCols(t) }),
+    () => ({
+      asset: buildAssetCols(t),
+      strategy: buildStrategyCols(t),
+      pnl: buildPnlCols(t),
+      alloc: buildAllocCols(t),
+      open: buildPositionColumns(t),
+    }),
     [t],
   );
 
@@ -174,6 +181,7 @@ export function PortfolioPage() {
       assets: analytics ? assetRows(analytics) : [],
       strategies: analytics ? strategyExposureRows(analytics) : [],
       pnl: positions ? pnlByStrategy(positions) : [],
+      open: positions ? openPaperPositions(positions) : [],
       allocations: allocations ? allocationRows(allocations) : [],
       equity: snapshots ? equitySeries(snapshots) : [],
       drawdown: snapshots ? drawdownSeries(snapshots) : [],
@@ -229,6 +237,17 @@ export function PortfolioPage() {
           loading={isLoading}
         />
       </div>
+
+      <TableCard title={t('portfolio.openPositions')}>
+        <DataTable
+          columns={cols.open}
+          data={view.open}
+          keyExtractor={(r) => r.id}
+          loading={isLoading}
+          emptyMessage={emptyOr(positions) ?? t('paper.emptyPositions')}
+          compact
+        />
+      </TableCard>
 
       <div className="section-grid section-grid--2">
         <HistoryCard

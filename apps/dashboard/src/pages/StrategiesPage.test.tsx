@@ -13,6 +13,8 @@ vi.mock('@/api/client', () => ({
     getPromotion: vi.fn(),
     advanceStrategy: vi.fn(),
     approveStrategy: vi.fn(),
+    pauseStrategy: vi.fn(),
+    resumeStrategy: vi.fn(),
   },
 }));
 vi.mock('@/api/ops', () => ({
@@ -168,6 +170,57 @@ describe('StrategiesPage', () => {
     }
     expect(within(pipeline).queryByText('sandbox')).toBeNull();
     expect(within(pipeline).queryByText('shadow validated')).toBeNull();
+  });
+
+  test('an approved strategy is paused from its row, without opening its panel', async () => {
+    vi.mocked(api.getDashboardStrategies).mockResolvedValue({
+      ...payload,
+      strategies: {
+        items: [
+          strategy('runner-v1', { current_stage: 'approved' }),
+          strategy('idea-v1', { current_stage: 'proposed' }),
+        ],
+        total: 2,
+      },
+    });
+    vi.mocked(api.pauseStrategy).mockResolvedValue({} as never);
+
+    renderPage();
+
+    const row = (await screen.findByText('runner-v1 name')).closest('tr') as HTMLElement;
+    const ideaRow = screen.getByText('idea-v1 name').closest('tr') as HTMLElement;
+    expect(within(ideaRow).queryByRole('button', { name: 'Pause' })).toBeNull();
+    fireEvent.click(within(row).getByRole('button', { name: 'Pause' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Pause strategy' }));
+
+    await waitFor(() => expect(api.pauseStrategy).toHaveBeenCalledWith('runner-v1'));
+    expect(screen.queryByRole('region', { name: /runner-v1/ })).toBeNull();
+    expect(screen.queryByText(/Nothing to pause/)).toBeNull();
+  });
+
+  test('a paused approved strategy offers Resume in its row', async () => {
+    vi.mocked(api.getDashboardStrategies).mockResolvedValue({
+      ...payload,
+      strategies: {
+        items: [strategy('runner-v1', { current_stage: 'approved', is_active: false, deactivation_reason: 'paused' })],
+        total: 1,
+      },
+    });
+
+    renderPage();
+
+    const row = (await screen.findByText('runner-v1 name')).closest('tr') as HTMLElement;
+    expect(within(row).getByRole('button', { name: 'Resume' })).toBeInTheDocument();
+  });
+
+  test('with no approved strategy, the list says where Pause will appear', async () => {
+    vi.mocked(api.getDashboardStrategies).mockResolvedValue(payload);
+
+    renderPage();
+
+    expect(
+      await screen.findByText('Nothing to pause: an approved strategy gets a Pause button in its row.'),
+    ).toBeInTheDocument();
   });
 
   test('an inactive strategy says why', async () => {

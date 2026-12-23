@@ -37,7 +37,9 @@
     "backtestIt": "Backtest'ini çalıştır",
     "rowHint": "Terfi ettirmek ya da onaylamak için bir stratejiye tıklayın.",
     "onPaper": "Paper'da",
-    "gatesSkipped": "Kapılar atlandı"
+    "gatesSkipped": "Kapılar atlandı",
+    "colControl": "Kontrol",
+    "nothingToPause": "Durdurulacak strateji yok: onaylanan her stratejinin satırında Duraklat düğmesi çıkar."
   },
   "evaluation": {
     "title": "Değerlendirme",

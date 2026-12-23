@@ -159,7 +159,7 @@ shows the stage as `retired` with nothing next. On the next closed bar the
 runner closes the strategy's open position, through the risk gate like any
 other intent, and decides nothing for it after that.
 
-**Pause** in the panel of an approved strategy (it sets `is_active=false` in
+**Pause** in an approved strategy's row on **Strategies**, or in its panel (it sets `is_active=false` in
 the registry) stops its entries but keeps its exits: the runner still closes
 the position on the stop and target set at entry, and on the evaluator's close
 signal. **Resume** lets it enter again from the next closed bar. To stop all
@@ -168,7 +168,7 @@ rejects every intent, exits included.
 
 ### Close a position by hand
 
-**Paper monitor → Close** on the position's row. The runner prices it at the
+**Close** on the position's row, under **Portfolio → Open positions** or on the paper monitor. The runner prices it at the
 symbol's newest closed 1-minute bar and sends a close for the whole quantity
 through the risk gate, like any exit; a close is refused when that bar is
 stale, and a double click closes once (the intent id is fixed by strategy,

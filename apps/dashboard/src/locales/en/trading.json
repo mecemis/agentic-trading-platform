@@ -253,7 +253,7 @@
     "ordersHint": "Most recent {{n}} of {{total}} simulated orders",
     "positionsUnavailable": "Positions unavailable: {{error}}",
     "ordersUnavailable": "Orders unavailable: {{error}}",
-    "emptyPositions": "No paper positions open",
+    "emptyPositions": "No open position. Each one that opens gets a Close button here.",
     "emptyOrders": "No paper orders yet"
   },
   "portfolio": {
@@ -279,7 +279,8 @@
     "drawdownHistory": "Drawdown from peak (recent snapshots)",
     "colNetNotional": "Net notional",
     "colStrategies": "Strategies",
-    "colPnlContribution": "P&L contribution"
+    "colPnlContribution": "P&L contribution",
+    "openPositions": "Open positions"
   },
   "venue": {
     "loading": "Venue…",

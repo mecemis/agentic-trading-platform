@@ -17,6 +17,7 @@ import { fmtDate, fmtUsd } from '@/lib/format';
 import { DescribeStrategy } from '@/components/strategies/DescribeStrategy';
 import { NewStrategyForm } from '@/components/strategies/NewStrategyForm';
 import type { CreatedStrategy } from '@/components/strategies/NewStrategyForm';
+import { PauseStrategy } from '@/components/strategies/PauseStrategy';
 import { PromotionPanel } from '@/components/strategies/PromotionPanel';
 
 // The platform is paper-only; PnL contributions come from the paper book.
@@ -73,6 +74,12 @@ function buildStrategyColumns(t: Tr): ReadonlyArray<Column<StrategyRow>> {
       header: t('registry.colStage'),
       sortable: true,
       render: (row) => <StatusBadge status={row.stage} />,
+    },
+    {
+      key: 'control',
+      header: t('registry.colControl'),
+      render: (row) =>
+        row.stage === 'approved' ? <PauseStrategy strategyId={row.strategyId} active={row.isActive} inline /> : null,
     },
     { key: 'symbols', header: t('registry.colSymbols') },
     {
@@ -317,6 +324,9 @@ export function StrategiesPage() {
               onReset={() => setFilters(NO_FILTERS)}
             />
             <p className="text-xs text-secondary">{t('registry.rowHint')}</p>
+            {registry && counts.approved === 0 && (
+              <p className="text-xs text-secondary">{t('registry.nothingToPause')}</p>
+            )}
           </div>
           <DataTable
             columns={strategyColumns}

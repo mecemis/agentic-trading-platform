@@ -5,10 +5,9 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { MetricCard, StatusBadge, DataTable, SectionHeader } from '@/components/ui';
-import { ClosePosition } from '@/components/portfolio/ClosePosition';
+import { buildPositionColumns } from '@/components/portfolio/positionColumns';
 import { ResetPaperAccount } from '@/components/portfolio/ResetPaperAccount';
 import type { Column } from '@/components/ui';
-import type { Position } from '@/types';
 import { isDownstreamError } from '@/types/overview';
 import { PAPER_ORDER_LIMIT, useDashboardPaper } from '@/hooks/useDashboardOverview';
 import { openPaperPositions, paperOrderRows, paperStats } from '@/lib/paper';
@@ -25,54 +24,6 @@ function dash(): ReactNode {
 
 function sideCell(side: string, positive: boolean): ReactNode {
   return <span className={positive ? 'text-green' : 'text-red'}>{side.toUpperCase()}</span>;
-}
-
-function buildPositionColumns(t: Tr): ReadonlyArray<Column<Position>> {
-  return [
-    { key: 'symbol', header: t('cols.symbol'), sortable: true },
-    { key: 'strategyId', header: t('cols.strategy'), sortable: true },
-    { key: 'side', header: t('cols.side'), render: (row) => sideCell(row.side, row.side === 'long') },
-    {
-      key: 'quantity',
-      header: t('cols.qty'),
-      align: 'right',
-      render: (row) => <span className="font-mono">{fmtQty(row.quantity)}</span>,
-    },
-    {
-      key: 'avgEntryPrice',
-      header: t('cols.entry'),
-      align: 'right',
-      render: (row) => <span className="font-mono">{fmtPriceAuto(row.avgEntryPrice)}</span>,
-    },
-    {
-      key: 'currentPrice',
-      header: t('cols.current'),
-      align: 'right',
-      render: (row) => <span className="font-mono">{fmtPriceAuto(row.currentPrice)}</span>,
-    },
-    {
-      key: 'unrealizedPnl',
-      header: t('cols.unrealizedPnlShort'),
-      align: 'right',
-      sortable: true,
-      render: (row) => (
-        <span className={`font-mono ${row.unrealizedPnl >= 0 ? 'text-green' : 'text-red'}`}>
-          {fmtUsd(row.unrealizedPnl)}
-        </span>
-      ),
-    },
-    {
-      key: 'openedAt',
-      header: t('cols.opened'),
-      sortable: true,
-      render: (row) => (row.openedAt ? <span className="font-mono text-xs">{fmtDateTime(row.openedAt)}</span> : dash()),
-    },
-    {
-      key: 'id',
-      header: '',
-      render: (row) => <ClosePosition strategyId={row.strategyId} symbol={row.symbol} />,
-    },
-  ];
 }
 
 function buildOrderColumns(t: Tr): ReadonlyArray<Column<PaperOrderRow>> {
