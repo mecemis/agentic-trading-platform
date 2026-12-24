@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -121,12 +122,16 @@ def test_an_added_source_is_reached_with_the_key_from_the_environment() -> None:
     assert client is not None
 
 
-def test_a_built_in_cli_is_reached_with_the_research_services_settings() -> None:
-    settings = research_llm_settings({"LLM_RESEARCH_CODEX_CLI_PATH": "/opt/bin/codex"})
+def test_a_built_in_cli_is_reached_with_the_research_services_settings(tmp_path: Path) -> None:
+    codex = tmp_path / "codex"
+    codex.write_text("#!/bin/sh\n")
+    codex.chmod(0o755)
+    environ = {"LLM_RESEARCH_CODEX_CLI_PATH": str(codex)}
+    settings = research_llm_settings(environ)
 
     assert settings.codex_cli_enabled is True
-    assert settings.codex_cli_path == "/opt/bin/codex"
-    assert client_for(ModelChoice(backend="codex", model="m", source=None), environ={}) is not None
+    assert settings.codex_cli_path == str(codex)
+    assert client_for(ModelChoice(backend="codex", model="m", source=None), environ=environ) is not None
 
 
 class _FixedChoice:
