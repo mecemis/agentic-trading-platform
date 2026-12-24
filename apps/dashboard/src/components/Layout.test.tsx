@@ -106,3 +106,17 @@ describe("Layout locale switching (P0 acceptance)", () => {
     expect(screen.getByRole("button", { name: "EN" })).toHaveAttribute("aria-pressed", "false");
   });
 });
+
+describe("Layout sidebar", () => {
+  test("a Markets sub-page highlights only its own link, not Charts", () => {
+    renderLayout("/markets/squeeze");
+    const active = [...document.querySelectorAll(".sidebar__link--active")].map((el) => el.textContent);
+    expect(active).toEqual(["Squeeze Radar"]);
+  });
+
+  test("the Charts page still highlights Charts", () => {
+    renderLayout("/markets");
+    const active = [...document.querySelectorAll(".sidebar__link--active")].map((el) => el.textContent);
+    expect(active).toEqual(["Charts"]);
+  });
+});

@@ -109,6 +109,9 @@ export function Layout() {
                 <NavLink
                   key={to}
                   to={to}
+                  // "/markets" is the Charts page and the parent of the other
+                  // Markets pages, so it must match exactly.
+                  end
                   className={({ isActive }) =>
                     `sidebar__link${isActive ? ' sidebar__link--active' : ''}`
                   }

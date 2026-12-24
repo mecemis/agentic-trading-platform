@@ -1,42 +1,162 @@
 # Agentic Trading Platform
 
-An event-driven platform for researching, backtesting, evaluating and
-paper-trading crypto strategies, with an AI layer that reads and advises but
-never trades. Live market data comes from public exchange endpoints; every
-order is simulated. An advisor answers questions about the platform itself,
-in English or Turkish, from the dashboard or a terminal.
+**A crypto trading lab that runs on your own computer.** Describe a strategy
+in your own words or build it from a template, backtest it on real market
+data, let it earn its way past a set of measured gates, and watch it trade
+on a paper account, against live prices, with simulated orders. AI reads the
+markets alongside you and answers questions about the platform, but it never
+places an order.
 
-![System design](docs/architecture/system-design.svg)
+![The Charts page: live BTC-USDT candles with indicator, level and signal toggles](docs/images/charts.png)
 
-## What holds everywhere
+> **Paper only, by design.** There is no live trading to switch on: `live` is
+> not a valid environment anywhere in the code, so a real order cannot even
+> be expressed. Market data comes from public exchange endpoints and needs no
+> account; the balance is a 100,000 paper account you can reset at any time.
 
-- **Paper only.** `live` is not a valid environment anywhere in the code, so a
-  live order cannot be expressed.
-- **Every intent passes a synchronous risk gate**, which fails closed.
-- **AI is advisory.** Nothing an LLM publishes is consumed by the execution path.
-- **State changes and their events are written in one transaction** (outbox).
-- **Time comes from an injected clock**, so backtests replay without lookahead.
-- **Promotion is gated by metrics, one stage at a time; `approved` is a
-  separate step with a note.** `promotion-svc` reads the backtest evidence
-  itself, runs the gates and is the only writer of a strategy's stage.
-- **An approved strategy trades on paper with its backtest's code.** The
-  strategy runner decides each closed bar once, with the same evaluator, and
-  every entry and exit passes the risk gate.
+**Contents:** [What you can do](#what-you-can-do) ·
+[Run it](#run-it-locally) · [Your first strategy](#your-first-strategy-step-by-step) ·
+[AI sources](#ai-sources) · [How it is built](#how-it-is-built) ·
+[The advisor](#the-advisor-and-how-it-is-measured) · [Checks](#checks)
 
-The full list, the services, events and data model are in
-[docs/architecture](docs/architecture/README.md).
+## What you can do
 
-## Layout
+### Follow the market
 
-```
-apps/       15 services (FastAPI, the advisor among them) and the React dashboard
-libs/       shared code: config, events, models, risk, strategies, security,
-            observability, reliability, the LLM client, retrieval (platform-rag)
-evals/      the advisor's golden set, baselines and reports
-docs/       architecture, guides, ADRs, design documents
-infrastructure/  Alembic migrations, Prometheus, Grafana
-scripts/    service runner, NATS stream setup, pre-publish leak scan
-```
+**Charts** draws candles for any stored pair and interval, with indicators
+(SMA, EMA, Bollinger bands, VWAP, ATR channel, RSI), support and resistance
+levels, and markers for your strategies' paper signals and positions. Under
+the chart, the news that matters for that coin is listed and labelled.
+**Market Pulse** sums up the whole market on one screen; **Watchlist** tracks
+the pairs you pinned since the moment you added them.
+
+![Market Pulse: fear and greed, perpetual funding, breadth, Bitcoin and the day's movers](docs/images/market-pulse.png)
+
+**Squeeze Radar** ranks perpetual futures by how likely a forced-closure move
+is in the next 24 hours, from open interest, funding, liquidations and price
+action, and says whether the move is still ahead, under way or already fired. It
+measures likelihood, not profit, and nothing on it places a trade.
+
+![Squeeze Radar: pairs ranked by the probability of a short squeeze](docs/images/squeeze.png)
+
+### Ask the AI for a read
+
+Every **AI analyze** button opens a window that reads the chart, the levels
+and the latest news and writes a structured read: a stance with its
+confidence, key supports and resistances, zones to watch, risks and what
+would prove it wrong. The window opens on the source and model chosen for
+that job in Settings; you can pick another one for a single run. Each read
+says which model wrote it, and none of it reaches the trading path.
+
+![An AI read of BTC-USDT written by a local model (ollama, qwen2.5:14b)](docs/images/ai-analysis.png)
+
+The same kind of window sits on the squeeze, narrative and opportunity pages,
+and in the news panel, which can summarise a coin's headlines or analyse a
+single article.
+
+### See where the money is going
+
+The **Narrative Intel** pages are collected once a day from public data
+(CoinGecko, DeFiLlama). **Narrative Radar** groups coins into themes (layer
+1s, stablecoins, AI agents, ...) and shows which stage each one is in:
+emerging, accelerating, mania, exhaustion or dormant. **Capital Flows** shows sector rotation and the macro
+regime, and the US spot ETF flows once a SoSoValue key is set. **Opportunities** scores tokens by risk
+tier, and **Suggested Portfolios** proposes thematic spot books. All of it is
+advisory.
+
+![Narrative Radar: 414 narratives by stage, strength, momentum and value locked](docs/images/narrative-radar.png)
+
+### Build a strategy and take it to paper
+
+![From idea to paper trading in five steps](docs/images/how-it-works.svg)
+
+Write the idea in plain words and a model drafts it as rules you can read,
+together with what it assumed and what it could not express. Nothing is
+stored until you press **Add strategy**, and the server checks every value
+again. Or skip the AI: **New strategy** builds one from a family template
+(momentum, trend following, mean reversion, breakout, time-series momentum)
+and its parameters.
+
+![Describe a strategy: free text, symbol, interval and the AI source for the draft](docs/images/describe.png)
+
+**Backtest Lab** replays any strategy over any stored window, with fees and
+slippage and no lookahead, and shows its equity, drawdown, the trades and
+every headline metric.
+
+![A backtest result: net PnL, Sharpe, Sortino, drawdown, win rate, equity and drawdown curves](docs/images/backtest.png)
+
+Then the strategy has to earn its way to paper. On **Registry & Lab** you
+pick a completed run as evidence and press **Advance**: `promotion-svc` reads
+that run's trades itself, checks the gates and says which ones failed and by
+how much. Approval is a second step, on another run, with a note. When you
+want to try something quickly, **Trade on paper without the gates** approves
+it at once and marks it as such.
+
+![The promotion panel: the evidence run, Advance to backtested, and the two-step rule](docs/images/promotion.png)
+
+Once approved, the strategy runner trades it on paper with the backtest's own
+code: one decision per closed candle, and every entry and exit goes through
+the risk gate. Its panel lists each decision and the risk verdict;
+positions and fills appear on **Paper / Sandbox** and **Portfolio**.
+
+### Stay in control
+
+**Risk & Governance** shows the limits the risk gate applies right now and
+why it approved or rejected each recent order. The gate checks every order
+before it reaches execution and fails closed: if it cannot answer, the order
+is refused.
+
+![Risk & Governance: kill switch, approval rate, utilisation against limits](docs/images/risk.png)
+
+- **Pause** a strategy to stop its entries and keep its exits; **Resume**
+  lets it enter again. **Retire** stops it for good and closes its position
+  on the next bar.
+- **Close** on a position closes it by hand, through the risk gate.
+- The **Kill Switch** in the sidebar stops all trading at once.
+- **Reset paper account** starts the book over at 100,000.
+- **Service Health**, **Alerts & Notifications** and the **Admin Panel** show
+  every service's status, the alert history and the audit log.
+
+### Ask the advisor
+
+The **Advisor** page answers questions about the platform itself (how the
+risk gate decides, what the kill switch blocks, whether it is on right now)
+from the repository's own documentation, code and commit history, in English
+or Turkish. Every answer lists its sources. It can read live paper status but
+cannot change anything. [How it is measured](#the-advisor-and-how-it-is-measured).
+
+![The Advisor answering why the risk gate would reject an intent, with its sources](docs/architecture/advisor-page.png)
+
+### Choose the AI for every job
+
+**Settings** picks the source and model for each AI job: news labelling, the
+analyses, strategy drafts and the advisor. Use a local model at no cost,
+Claude Code or Codex on your own login, or any OpenAI-compatible API. The
+rest of Settings holds the kill switch, the promotion gate thresholds and the
+AI sources you add. Details in [AI sources](#ai-sources).
+
+![Settings: the general AI source and a source and model per AI job](docs/images/settings-ai.png)
+
+### Every page at a glance
+
+| Section | Page | What it shows |
+|---|---|---|
+| Operations | Overview | equity, drawdown, open positions, service health |
+| | Advisor | questions about the platform, answered with sources |
+| Markets | Charts | candles, indicators, levels, signals, related news |
+| | Market Pulse | sentiment, funding, breadth, movers |
+| | Watchlist | pinned pairs and their move since you added them |
+| | Squeeze Radar | likely forced-closure moves in the next 24 hours |
+| | Backtest Lab | run any strategy over any window, compare runs |
+| Trading | Paper / Sandbox | the paper book's positions and simulated orders |
+| | Portfolio | exposure, P&L attribution, allocation drift |
+| Strategy | Registry & Lab | create, describe, advance, approve, pause, retire |
+| | Evaluation | every completed backtest and its metrics |
+| Narrative Intel | Narrative Radar, Capital Flows, Opportunities, Suggested Portfolios | themes, sector rotation, scored tokens, thematic books |
+| Risk & Ops | Risk & Governance, Service Health, Alerts & Notifications | the risk gate, service status, alert history |
+| Admin | Admin Panel, Settings | paper controls, audit log, AI sources, gates, kill switch |
+
+The dashboard is in English and Turkish (**EN / TR**, top right).
 
 ## Run it locally
 
@@ -51,20 +171,27 @@ make run-all          # every backend service and the advisor (logs in .run/logs
 cd apps/dashboard && npm install && npm run dev   # http://localhost:3000
 ```
 
-The advisor needs `ollama pull qwen2.5:14b bge-m3`; the first start embeds the
-corpus (a few minutes, cached in `.cache/rag/`). For live-status answers, put a
-token from `uv run advisor mint-token` in `.env` as `ADVISOR_SERVICE_TOKEN`.
+- **AI:** the default source is local Ollama, which needs nothing but the
+  models: `ollama pull qwen2.5:14b bge-m3`. To use Claude Code, Codex or an
+  API instead, see [AI sources](#ai-sources).
+- **Advisor:** the first start embeds the corpus (a few minutes, cached in
+  `.cache/rag/`). For live-status answers, put a token from
+  `uv run advisor mint-token` in `.env` as `ADVISOR_SERVICE_TOKEN`.
+- **Narrative Intel:** `narrative-svc` collects at start when nothing recent
+  is stored, then once a day (`NARRATIVE_INGEST_INTERVAL_HOURS`). The first
+  run takes a few minutes; each page says whether data has been collected yet
+  and when.
+- **History:** the stack stores candles from the moment it starts. For older
+  history, set `MARKET_DATA_BACKFILL_ENABLED=true` and restart the services;
+  the data check on the backtest page then offers a download (public Binance
+  data).
+- **A second stack:** `PORT_OFFSET=10000 make run-all` shifts every port.
 
-The Narrative Intel pages (radar, capital flows, opportunities, portfolios)
-show what `narrative-svc` collects from public market data (CoinGecko,
-DeFiLlama). It collects at start when nothing recent is stored, then once a
-day (`NARRATIVE_INGEST_INTERVAL_HOURS`); the first run takes a few minutes, and
-each page says whether data has been collected yet and when.
+The dashboard has no login: anyone who can reach it can press Advance or
+Approve. Keep it on localhost; the gates still run on the server, and the
+platform only trades on paper.
 
-`PORT_OFFSET=10000 make run-all` shifts every port, so a second stack can run
-beside the first.
-
-## Add your own strategy
+## Your first strategy, step by step
 
 1. **Create it.** On **Strategies**, press **New strategy**: pick a family
    (momentum, trend following, mean reversion, breakout, time-series
@@ -76,13 +203,11 @@ beside the first.
    could not express before **Add strategy**. It is created at `proposed`;
    the gateway checks every value again.
 2. **Backtest it.** **Backtest it** opens the backtest page with the strategy,
-   symbol and interval picked, over the last 30 days. The stack stores candles
-   from the moment it starts; the data check under the form shows what is
-   stored and **Use this window** picks it. For older history, set
-   `MARKET_DATA_BACKFILL_ENABLED=true` in `.env`, restart the services
-   (`make stop-all && make run-all`), and backfill from the same check (public Binance data). Until then the
-   check says backfill is off and offers no download.
-3. **Compare.** The results and the evaluation page show the metrics the
+   symbol and interval picked, over the last 30 days. The data check under the
+   form shows what is stored, and **Use this window** picks it. Without
+   backfill (see [Run it locally](#run-it-locally)) the check says so and
+   offers no download.
+3. **Compare.** The results and the **Evaluation** page show the metrics the
    promotion gates use.
 4. **Promote it.** Click the strategy on **Strategies**, pick one of its
    completed runs and press **Advance to backtested**. `promotion-svc` reads
@@ -113,17 +238,6 @@ beside the first.
    as the backtest, and an entry or exit goes through the risk gate to paper
    execution. The strategy's panel lists the runner's latest decisions and
    the risk verdicts; positions and fills appear on the portfolio pages.
-   **Pause** in the strategy's row on **Strategies** (or in its panel) stops
-   its entries and keeps its exits; **Resume** in the same place lets it
-   enter again. **Retire** stops it for good: the runner closes its open
-   position on the next bar. The kill switch on **Settings** stops all
-   trading at once, and **Reset paper account** on the paper monitor starts
-   the book over at 100,000. **Close** on a position's row, on **Portfolio**
-   or the paper monitor, closes it by hand through the risk gate.
-
-The dashboard has no login: anyone who can reach it can press Advance or
-Approve. Keep it on localhost; the gates still run on the server, and the
-platform only trades on paper.
 
 While a strategy is `proposed` its parameters can change; after that the
 registry keeps them fixed, so what passed the gates is what trades. To try
@@ -271,16 +385,46 @@ The advisor follows its **AI jobs** pick, an added source included. Its
 embedder (`ADVISOR_EMBED_MODEL`, `bge-m3`) is not a Settings pick: a different
 embedding model needs the search index rebuilt.
 
-## Checks
+## How it is built
 
-```bash
-make lint             # ruff + mypy
-make test-unit
-make test-correctness # schema and point-in-time invariants
-make eval-gate        # advisor retrieval regression gate (also in CI)
+![System design: the operator edge, the paper trading, strategy lifecycle and AI lanes, the event bus and shared stores](docs/architecture/system-design.svg)
+
+Fifteen FastAPI services, the advisor among them, talk over HTTP and NATS
+JetStream; the dashboard reaches them only through the API gateway. The
+diagram reads top to bottom: you and the dashboard, then three lanes
+(paper trading, the strategy lifecycle and the advisory AI layer), the event
+bus every state change lands on, and the stores they share. A few rules hold
+everywhere:
+
+- **Paper only.** `live` is not a valid environment anywhere in the code, so a
+  live order cannot be expressed.
+- **Every intent passes a synchronous risk gate**, which fails closed.
+- **AI is advisory.** Nothing an LLM publishes is consumed by the execution
+  path; a drafted strategy is data, stored only when a person adds it.
+- **State changes and their events are written in one transaction** (outbox).
+- **Time comes from an injected clock**, so backtests replay without lookahead.
+- **Promotion is gated by metrics, one stage at a time; `approved` is a
+  separate step with a note.** `promotion-svc` reads the backtest evidence
+  itself, runs the gates and is the only writer of a strategy's stage.
+- **An approved strategy trades on paper with its backtest's code.** The
+  strategy runner decides each closed bar once, with the same evaluator, and
+  every entry and exit passes the risk gate.
+
+The services, events, data model and every rule in full are in
+[docs/architecture](docs/architecture/README.md). The diagrams are drawn by
+`scripts/diagrams.py` (`make diagrams`).
+
+```
+apps/       15 services (FastAPI, the advisor among them) and the React dashboard
+libs/       shared code: config, events, models, risk, strategies, security,
+            observability, reliability, the LLM client, retrieval (platform-rag)
+evals/      the advisor's golden set, baselines and reports
+docs/       architecture, guides, ADRs, design documents, images
+infrastructure/  Alembic migrations, Prometheus, Grafana
+scripts/    service runner, NATS stream setup, leak scan, diagram generator
 ```
 
-## The advisor
+## The advisor and how it is measured
 
 A question-answering assistant over this repository's own documentation,
 docstrings and commit history, built to be measured before it is trusted
@@ -289,8 +433,6 @@ is a LangGraph state graph: a router sends each question to retrieval, to a
 read-only live-status tool or to a polite decline; deterministic guards sit on
 both sides of the model. It holds a viewer token and cannot change anything:
 CI proves every write route refuses it.
-
-![Advisor page](docs/architecture/advisor-page.png)
 
 ```bash
 # dashboard: http://localhost:3000/advisor
@@ -367,6 +509,16 @@ are in [evals/reports](evals/reports).
   written by someone else would be a stronger test.
 - **The agent did not beat the plain pipeline on answer quality**; what it adds
   is routing, live read-only status, clarifying questions and the guards.
+
+## Checks
+
+```bash
+make lint             # ruff + mypy
+make test-unit
+make test-correctness # schema and point-in-time invariants
+make eval-gate        # advisor retrieval regression gate (also in CI)
+make diagrams         # redraw the documentation diagrams
+```
 
 ## License
 

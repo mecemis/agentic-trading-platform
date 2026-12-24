@@ -1,4 +1,4 @@
-.PHONY: leak-scan setup test test-unit test-integration test-correctness lint format docker-up docker-down migrate migrate-new clean check-clock check-lookahead check-i18n ci seed setup-nats run-all stop-all init eval eval-gate
+.PHONY: leak-scan setup test test-unit test-integration test-correctness lint format docker-up docker-down migrate migrate-new clean check-clock check-lookahead check-i18n ci seed setup-nats run-all stop-all init eval eval-gate diagrams
 
 setup:
 	uv sync --all-packages
@@ -97,6 +97,9 @@ leak-scan:
 	uv run python scripts/leak_scan.py
 
 # Advisor eval. CI tier: model-free retrieval gate on the pinned snapshot.
+diagrams:
+	uv run python scripts/diagrams.py
+
 eval-gate:
 	uv run rag-golden-check
 	uv run rag-gate

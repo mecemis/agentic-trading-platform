@@ -1,257 +1,240 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1000" width="1400" height="1000" role="img" aria-labelledby="t d">
-  <title id="t">agentic-trading-platform: system design</title>
-  <desc id="d">Three columns: the paper trading path, the gated strategy lifecycle and the advisory AI layer, separated by an advisory boundary. The operator reaches everything through the dashboard and the api-gateway; every state change becomes an event on NATS JetStream; PostgreSQL, Redis and the observability stack are shared. Solid arrows are synchronous HTTP, dashed arrows NATS events, dotted arrows read-only calls.</desc>
-  <defs>
-    <style>
-      text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #0f172a; }
-      .heading { font-size: 22px; font-weight: 700; }
-      .subheading { font-size: 13px; fill: #475569; }
-      .zone { stroke-width: 1; }
-      .zone-title { font-size: 13px; font-weight: 700; fill: #334155; letter-spacing: .02em; }
-      .z-edge { fill: #f1f5f9; stroke: #cbd5e1; }
-      .z-paper { fill: #fff1f2; stroke: #fecdd3; }
-      .z-life { fill: #f0fdf4; stroke: #bbf7d0; }
-      .z-ai { fill: #eff6ff; stroke: #bfdbfe; }
-      .box rect { fill: #ffffff; stroke: #334155; stroke-width: 1.3; }
-      .box.store rect { fill: #f8fafc; }
-      .box.ext rect { fill: #f8fafc; stroke-dasharray: 4 3; }
-      .box.built rect { stroke: #2563eb; stroke-width: 2; }
-      .box.critical rect { stroke: #be123c; stroke-width: 2.2; }
-      .box.human rect { fill: #fffbeb; stroke: #b45309; stroke-width: 2; }
-      .title { font-size: 13.5px; font-weight: 600; text-anchor: middle; }
-      .port { font-size: 11px; font-weight: 400; fill: #64748b; }
-      .sub { font-size: 10.5px; fill: #475569; text-anchor: middle; }
-      .pill rect { fill: #dbeafe; stroke: #2563eb; stroke-width: 1; }
-      .pill.guard rect { fill: #fee2e2; stroke: #be123c; }
-      .pill.alt rect { fill: #f1f5f9; stroke: #64748b; }
-      .pill text { font-size: 11px; text-anchor: middle; fill: #0f172a; }
-      .edge { fill: none; stroke-width: 1.5; }
-      .edge.sync { stroke: #334155; }
-      .edge.event { stroke: #7c3aed; stroke-dasharray: 7 4; }
-      .edge.read { stroke: #2563eb; stroke-width: 2; stroke-dasharray: 2 4; stroke-linecap: round; }
-      .edge.inner { stroke: #475569; stroke-width: 1.2; }
-      .edge-label { font-size: 10.5px; fill: #475569; paint-order: stroke; stroke: #ffffff; stroke-width: 3px; }
-      .wall { stroke: #be123c; stroke-width: 2; stroke-dasharray: 10 6; }
-      .wall-label { font-size: 11.5px; font-weight: 600; fill: #be123c; }
-      .bus { fill: #f5f3ff; stroke: #7c3aed; stroke-width: 1.5; }
-      .bus-title { font-size: 14px; font-weight: 700; fill: #5b21b6; }
-      .bus-sub { font-size: 11px; fill: #5b21b6; }
-      .legend { font-size: 11.5px; fill: #334155; }
-      .note { font-size: 11.5px; fill: #334155; }
-    </style>
-    <marker id="a-sync" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#334155"/></marker>
-    <marker id="a-event" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#7c3aed"/></marker>
-    <marker id="a-read" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2563eb"/></marker>
-    <marker id="a-inner" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#475569"/></marker>
-  </defs>
-<rect width="1400" height="1000" fill="#ffffff"/>
-<text class="heading" x="30" y="40">agentic-trading-platform: system design</text>
-<text class="subheading" x="30" y="63">Crypto only · paper only · AI reads and advises, never trades. Ports are base ports (shifted by PORT_OFFSET).</text>
-<rect class="zone z-edge" x="30" y="82" width="1340" height="108" rx="12"/>
-<text class="zone-title" x="46" y="106">Operator edge</text>
-<g class="box human"><rect x="50" y="112" width="170" height="62" rx="8"/>
-<text class="title" x="135.0" y="134">Operator</text>
-<text class="sub" x="135.0" y="151">one person · RBAC roles</text>
-</g>
-<g class="box "><rect x="260" y="112" width="250" height="62" rx="8"/>
-<text class="title" x="385.0" y="134">dashboard<tspan class="port"> :3000</tspan></text>
-<text class="sub" x="385.0" y="151">React · EN/TR</text>
-<text class="sub" x="385.0" y="165">charts, risk, lifecycle, Advisor page</text>
-</g>
-<g class="box "><rect x="560" y="112" width="330" height="62" rx="8"/>
-<text class="title" x="725.0" y="134">api-gateway<tspan class="port"> :8016</tspan></text>
-<text class="sub" x="725.0" y="151">the dashboard&#x27;s only backend (BFF)</text>
-<text class="sub" x="725.0" y="165">signs every downstream call with its own token</text>
-</g>
-<g class="box ext"><rect x="1110" y="112" width="240" height="62" rx="8"/>
-<text class="title" x="1230.0" y="134">terminal</text>
-<text class="sub" x="1230.0" y="151">uv run advisor ask · chat</text>
-</g>
-<path class="edge sync" d="M220 143 L258 143" marker-end="url(#a-sync)"/>
-<path class="edge sync" d="M510 143 L558 143" marker-end="url(#a-sync)"/>
-<path class="edge sync" d="M455 212 L1130 212"/>
-<path class="edge sync" d="M725 174 L725 212"/>
-<text class="edge-label" x="455" y="205" text-anchor="middle">kill switch · risk overrides</text>
-<text class="edge-label" x="767" y="205" text-anchor="start">create · advance · approve · retire</text>
-<text class="edge-label" x="1130" y="205" text-anchor="middle">Advisor page</text>
-<rect class="zone z-paper" x="30" y="230" width="450" height="482" rx="12"/>
-<text class="zone-title" x="46" y="254">1 · Paper trading: every intent passes the risk gate</text>
-<rect class="zone z-life" x="490" y="230" width="362" height="482" rx="12"/>
-<text class="zone-title" x="506" y="254">2 · Strategy lifecycle</text>
-<rect class="zone z-ai" x="890" y="230" width="480" height="482" rx="12"/>
-<text class="zone-title" x="906" y="254">3 · AI layer (advisory)</text>
-<g class="box ext"><rect x="50" y="270" width="112" height="58" rx="8"/>
-<text class="title" x="106.0" y="292">Exchanges</text>
-<text class="sub" x="106.0" y="309">public APIs only</text>
-</g>
-<g class="box "><rect x="190" y="270" width="250" height="58" rx="8"/>
-<text class="title" x="315.0" y="292">market-data-svc<tspan class="port"> :8001</tspan></text>
-<text class="sub" x="315.0" y="309">candles · funding · OI · liquidations</text>
-</g>
-<path class="edge sync" d="M162 299 L188 299" marker-end="url(#a-sync)"/>
-<g class="box "><rect x="110" y="360" width="300" height="58" rx="8"/>
-<text class="title" x="260.0" y="382">strategy-runner-svc<tspan class="port"> :8022</tspan></text>
-<text class="sub" x="260.0" y="399">approved strategies · the backtest&#x27;s evaluator</text>
-<text class="sub" x="260.0" y="413">one decision per closed bar, kept in Postgres</text>
-</g>
-<g class="box critical"><rect x="110" y="450" width="300" height="58" rx="8"/>
-<text class="title" x="260.0" y="472">risk-engine-svc<tspan class="port"> :8006</tspan></text>
-<text class="sub" x="260.0" y="489">synchronous gate, fails closed</text>
-<text class="sub" x="260.0" y="503">limits · drawdown · kill switch</text>
-</g>
-<g class="box "><rect x="110" y="540" width="300" height="58" rx="8"/>
-<text class="title" x="260.0" y="562">paper-execution-svc<tspan class="port"> :8008</tspan></text>
-<text class="sub" x="260.0" y="579">simulated fills, fees and slippage</text>
-</g>
-<g class="box "><rect x="110" y="630" width="300" height="58" rx="8"/>
-<text class="title" x="260.0" y="652">portfolio-state-svc<tspan class="port"> :8017</tspan></text>
-<text class="sub" x="260.0" y="669">positions · balances · protective watchdog</text>
-</g>
-<path class="edge event" d="M260 328 L260 358" marker-end="url(#a-event)"/>
-<text class="edge-label" x="268" y="347" text-anchor="start">candle.closed</text>
-<path class="edge sync" d="M260 418 L260 448" marker-end="url(#a-sync)"/>
-<text class="edge-label" x="268" y="437" text-anchor="start">POST /risk/evaluate</text>
-<path class="edge event" d="M260 508 L260 538" marker-end="url(#a-event)"/>
-<text class="edge-label" x="268" y="527" text-anchor="start">intent.approved</text>
-<path class="edge event" d="M260 598 L260 628" marker-end="url(#a-event)"/>
-<text class="edge-label" x="268" y="617" text-anchor="start">orders · fills · positions</text>
-<path class="edge sync" d="M110 659 L78 659 L78 479 L108 479" marker-end="url(#a-sync)"/>
-<text class="edge-label" x="72" y="569" text-anchor="middle" transform="rotate(-90 72 569)">watchdog closes</text>
-<path class="edge sync" d="M455 212 L455 479 L412 479" marker-end="url(#a-sync)"/>
-<g class="box "><rect x="520" y="270" width="280" height="58" rx="8"/>
-<text class="title" x="660.0" y="292">strategy-registry-svc<tspan class="port"> :8012</tspan></text>
-<text class="sub" x="660.0" y="309">definitions from family templates</text>
-<text class="sub" x="660.0" y="323">fixed once past proposed</text>
-</g>
-<g class="box "><rect x="520" y="360" width="280" height="58" rx="8"/>
-<text class="title" x="660.0" y="382">backtest-engine-svc<tspan class="port"> :8013</tspan></text>
-<text class="sub" x="660.0" y="399">replay on an injected clock · walk-forward</text>
-</g>
-<g class="box "><rect x="520" y="450" width="280" height="58" rx="8"/>
-<text class="title" x="660.0" y="472">evaluation-svc<tspan class="port"> :8009</tspan></text>
-<text class="sub" x="660.0" y="489">Sharpe · PSR · DSR gates</text>
-</g>
-<g class="box "><rect x="520" y="540" width="280" height="58" rx="8"/>
-<text class="title" x="660.0" y="562">promotion-svc<tspan class="port"> :8011</tspan></text>
-<text class="sub" x="660.0" y="579">reads the backtest run itself</text>
-<text class="sub" x="660.0" y="593">runs the gates · sole stage writer</text>
-</g>
-<g class="box human"><rect x="520" y="630" width="280" height="58" rx="8"/>
-<text class="title" x="660.0" y="652">Operator approves</text>
-<text class="sub" x="660.0" y="669">from the dashboard, after backtested</text>
-<text class="sub" x="660.0" y="683">or skips the gates · paper only</text>
-</g>
-<path class="edge sync" d="M760 212 L760 268" marker-end="url(#a-sync)"/>
-<path class="edge sync" d="M660 328 L660 358" marker-end="url(#a-sync)"/>
-<path class="edge sync" d="M660 418 L660 448" marker-end="url(#a-sync)"/>
-<path class="edge sync" d="M660 508 L660 538" marker-end="url(#a-sync)"/>
-<path class="edge sync" d="M660 598 L660 628" marker-end="url(#a-sync)"/>
-<path class="edge sync" d="M520 659 L505 659 L505 299 L518 299" marker-end="url(#a-sync)"/>
-<text class="edge-label" x="516" y="480" text-anchor="middle" transform="rotate(-90 516 480)">stage recorded</text>
-<line class="wall" x1="871" y1="236" x2="871" y2="706"/>
-<text class="wall-label" x="885" y="520" text-anchor="middle" transform="rotate(-90 885 520)">advisory boundary · LLM output enters trading only as rules a person adds</text>
-<g class="box built"><rect x="910" y="262" width="440" height="216" rx="8"/></g>
-<text class="title" x="1130" y="284">advisor-agent<tspan class="port"> :8021</tspan></text>
-<text class="sub" x="1130" y="300">a LangGraph state graph · answers in EN/TR with its sources</text>
-<g class="pill guard"><rect x="930" y="314" width="84" height="24" rx="12"/><text x="972.0" y="330">guard in</text></g>
-<g class="pill "><rect x="1046" y="314" width="84" height="24" rx="12"/><text x="1088.0" y="330">rewrite</text></g>
-<g class="pill "><rect x="1162" y="314" width="84" height="24" rx="12"/><text x="1204.0" y="330">router</text></g>
-<path class="edge inner" d="M1014 326 L1044 326" marker-end="url(#a-inner)"/>
-<path class="edge inner" d="M1130 326 L1160 326" marker-end="url(#a-inner)"/>
-<g class="pill "><rect x="926" y="366" width="98" height="24" rx="12"/><text x="975.0" y="382">retrieve docs</text></g>
-<g class="pill "><rect x="1034" y="366" width="98" height="24" rx="12"/><text x="1083.0" y="382">read status</text></g>
-<g class="pill alt"><rect x="1142" y="366" width="98" height="24" rx="12"/><text x="1191.0" y="382">clarify</text></g>
-<g class="pill alt"><rect x="1250" y="366" width="86" height="24" rx="12"/><text x="1293.0" y="382">decline</text></g>
-<path class="edge inner" d="M1204 338 L975 364" marker-end="url(#a-inner)"/>
-<path class="edge inner" d="M1204 338 L1083 364" marker-end="url(#a-inner)"/>
-<path class="edge inner" d="M1204 338 L1191 364" marker-end="url(#a-inner)"/>
-<path class="edge inner" d="M1204 338 L1293 364" marker-end="url(#a-inner)"/>
-<g class="pill "><rect x="970" y="414" width="130" height="24" rx="12"/><text x="1035.0" y="430">answer + sources</text></g>
-<g class="pill guard"><rect x="1134" y="414" width="92" height="24" rx="12"/><text x="1180.0" y="430">guard out</text></g>
-<path class="edge inner" d="M975 390 L1010 412" marker-end="url(#a-inner)"/>
-<path class="edge inner" d="M1083 390 L1060 412" marker-end="url(#a-inner)"/>
-<path class="edge inner" d="M1100 426 L1132 426" marker-end="url(#a-inner)"/>
-<text class="sub" x="1260" y="430">→ reply</text>
-<text class="sub" x="1130" y="458">guards on what comes in, from sources, from tools and what goes out</text>
-<text class="sub" x="1130" y="472">viewer token · GET-only client · a trace and the cost of every answer</text>
-<path class="edge sync" d="M1300 174 L1300 260" marker-end="url(#a-sync)"/>
-<path class="edge sync" d="M1130 212 L1130 260" marker-end="url(#a-sync)"/>
-<path class="edge read" d="M908 299 L804 299" marker-end="url(#a-read)"/>
-<text class="edge-label" x="838" y="291" text-anchor="middle">GET only</text>
-<text class="edge-label" x="838" y="314" text-anchor="middle">403 on writes</text>
-<g class="box built"><rect x="910" y="500" width="210" height="60" rx="8"/>
-<text class="title" x="1015.0" y="522">platform-rag</text>
-<text class="sub" x="1015.0" y="539">git-pinned corpus · bge-m3 dense</text>
-<text class="sub" x="1015.0" y="553">pgvector index in PostgreSQL</text>
-</g>
-<g class="box built"><rect x="1140" y="500" width="210" height="60" rx="8"/>
-<text class="title" x="1245.0" y="522">platform-llm</text>
-<text class="sub" x="1245.0" y="539">one client · 5 backends + your APIs</text>
-<text class="sub" x="1245.0" y="553">schema output · cost per call</text>
-</g>
-<path class="edge sync" d="M1015 478 L1015 498" marker-end="url(#a-sync)"/>
-<path class="edge sync" d="M1245 478 L1245 498" marker-end="url(#a-sync)"/>
-<g class="box "><rect x="910" y="580" width="210" height="56" rx="8"/>
-<text class="title" x="1015.0" y="602">llm-research-svc<tspan class="port"> :8020</tspan></text>
-<text class="sub" x="1015.0" y="619">analyses · drafts · a model per AI job</text>
-</g>
-<g class="box "><rect x="1140" y="580" width="210" height="56" rx="8"/>
-<text class="title" x="1245.0" y="602">narrative-svc<tspan class="port"> :8080</tspan></text>
-<text class="sub" x="1245.0" y="619">collects daily · narratives · flows</text>
-</g>
-<path class="edge sync" d="M1100 580 L1160 562" marker-end="url(#a-sync)"/>
-<path class="edge read" d="M912 470 L900 470 L900 608 L908 608" marker-end="url(#a-read)"/>
-<g class="box store"><rect x="1140" y="654" width="210" height="46" rx="8"/>
-<text class="title" x="1245.0" y="676">Ollama (local)</text>
-<text class="sub" x="1245.0" y="693">qwen2.5:14b · bge-m3</text>
-</g>
-<path class="edge sync" d="M1350 528 L1362 528 L1362 677 L1352 677" marker-end="url(#a-sync)"/>
-<rect class="bus" x="30" y="740" width="1340" height="40" rx="10"/>
-<text class="bus-title" x="50" y="765">NATS JetStream</text>
-<text class="bus-sub" x="180" y="765">the event bus · a state change and its event are written in one transaction (outbox) · deduplicated</text>
-<path class="edge event" d="M330 688 L330 738" marker-end="url(#a-event)"/>
-<text class="edge-label" x="338" y="718" text-anchor="start">orders · fills · positions · verdicts</text>
-<path class="edge event" d="M760 688 L760 738" marker-end="url(#a-event)"/>
-<text class="edge-label" x="768" y="718" text-anchor="start">strategy promoted</text>
-<path class="edge event" d="M1015 636 L1015 738" marker-end="url(#a-event)"/>
-<text class="edge-label" x="1007" y="668" text-anchor="end">research signals</text>
-<text class="edge-label" x="1007" y="682" text-anchor="end">own subjects, never</text>
-<text class="edge-label" x="1007" y="696" text-anchor="end">read by execution</text>
-<text class="zone-title" x="30" y="812">Shared</text>
-<g class="box "><rect x="100" y="796" width="200" height="58" rx="8"/>
-<text class="title" x="200.0" y="818">audit-svc<tspan class="port"> :8014</tspan></text>
-<text class="sub" x="200.0" y="835">append-only record of every event</text>
-</g>
-<g class="box "><rect x="320" y="796" width="200" height="58" rx="8"/>
-<text class="title" x="420.0" y="818">notification-svc<tspan class="port"> :8019</tspan></text>
-<text class="sub" x="420.0" y="835">kill switch · promotions · alerts</text>
-</g>
-<g class="box store"><rect x="560" y="796" width="270" height="58" rx="8"/>
-<text class="title" x="695.0" y="818">PostgreSQL 16</text>
-<text class="sub" x="695.0" y="835">TimescaleDB · a schema per service</text>
-<text class="sub" x="695.0" y="849">pgvector for the advisor&#x27;s index</text>
-</g>
-<g class="box store"><rect x="850" y="796" width="160" height="58" rx="8"/>
-<text class="title" x="930.0" y="818">Redis</text>
-<text class="sub" x="930.0" y="835">risk fast path</text>
-<text class="sub" x="930.0" y="849">idempotency keys</text>
-</g>
-<g class="box store"><rect x="1030" y="796" width="340" height="58" rx="8"/>
-<text class="title" x="1200.0" y="818">Observability</text>
-<text class="sub" x="1200.0" y="835">Prometheus · Grafana · Loki · Jaeger (OTLP)</text>
-<text class="sub" x="1200.0" y="849">every service: metrics, logs, traces</text>
-</g>
-<path class="edge event" d="M200 780 L200 794" marker-end="url(#a-event)"/>
-<path class="edge event" d="M420 780 L420 794" marker-end="url(#a-event)"/>
-<path class="edge sync" d="M30 892 L80 892" marker-end="url(#a-sync)"/><text class="legend" x="90" y="896">synchronous HTTP</text>
-<path class="edge event" d="M220 892 L270 892" marker-end="url(#a-event)"/><text class="legend" x="280" y="896">NATS event</text>
-<path class="edge read" d="M370 892 L420 892" marker-end="url(#a-read)"/><text class="legend" x="430" y="896">read-only call</text>
-<g class="box critical"><rect x="540" y="882" width="34" height="20" rx="5"/></g><text class="legend" x="582" y="896">fail-closed gate</text>
-<g class="box human"><rect x="690" y="882" width="34" height="20" rx="5"/></g><text class="legend" x="732" y="896">a person decides</text>
-<g class="box built"><rect x="852" y="882" width="34" height="20" rx="5"/></g><text class="legend" x="894" y="896">built for the advisor (M0–M7)</text>
-<g class="pill guard"><rect x="1100" y="882" width="34" height="20" rx="10"/></g><text class="legend" x="1142" y="896">deterministic guard</text>
-<text class="note" x="30" y="932">Paper only: `live` is not a valid environment anywhere, so a live order cannot be expressed. The gateway serves every dashboard read and proxies the AI analyses and strategy drafts; a draft is stored only when a person adds it, then passes the same gates.</text>
-<text class="note" x="30" y="952">The advisor reads risk-engine, paper-execution, promotion and strategy-registry the same way (GET, viewer token); CI proves each of their write routes refuses it.</text>
-<text class="note" x="30" y="972">Settings picks a source and model for each AI job, the advisor included; the advisor reads its pick from llm-research-svc before a question.</text>
-<text class="note" x="30" y="992">Source of truth for event subjects: platform_events.subjects. Services and ports: docs/architecture/README.md.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 1090" width="1280" height="1090" role="img" aria-labelledby="t d" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif'>
+<title id="t">agentic-trading-platform: system design</title><desc id="d">The operator works through the dashboard and the API gateway. Three lanes sit below: paper trading, where every intent passes the risk gate; the strategy lifecycle, where a strategy earns its way to paper through backtests, gates and a person&#x27;s approval; and the advisory AI layer, which reads but never trades. Every state change becomes an event on NATS JetStream; PostgreSQL, Redis, audit, notifications and observability are shared.</desc>
+<defs><marker id="m-sync" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L9 5L1 8.5z" fill="#475569"/></marker><marker id="m-event" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L9 5L1 8.5z" fill="#7c3aed"/></marker><marker id="m-read" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L9 5L1 8.5z" fill="#2563eb"/></marker><marker id="m-flow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L9 5L1 8.5z" fill="#94a3b8"/></marker></defs>
+<rect x="0.5" y="0.5" width="1279" height="1089" rx="20" fill="#ffffff" stroke="#e2e8f0"/>
+<text x="32" y="54" font-size="27" fill="#0f172a" font-weight="750" text-anchor="start">How the platform fits together</text>
+<text x="32" y="80" font-size="14.5" fill="#64748b" font-weight="400" text-anchor="start">Crypto only · paper only · AI reads and advises, it never places an order</text>
+<rect x="32" y="104" width="184" height="64" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="2.0"/>
+<rect x="44" y="118.0" width="36" height="36" rx="10.1" fill="#fffbeb"/>
+<g transform="translate(51.92 125.92) scale(0.8400)" fill="none" stroke="#d97706" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></g>
+<text x="92" y="135.0" font-size="16" font-weight="650" fill="#0f172a">You</text>
+<text x="92" y="154.0" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">one operator</text>
+<rect x="256" y="104" width="296" height="64" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+<rect x="268" y="118.0" width="36" height="36" rx="10.1" fill="#f8fafc"/>
+<g transform="translate(275.92 125.92) scale(0.8400)" fill="none" stroke="#475569" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></g>
+<text x="316" y="135.0" font-size="16" font-weight="650" fill="#0f172a">Dashboard<tspan font-size="12.5" font-weight="400" fill="#64748b">  :3000</tspan></text>
+<text x="316" y="154.0" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">React · English and Turkish</text>
+<rect x="592" y="104" width="352" height="64" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+<rect x="604" y="118.0" width="36" height="36" rx="10.1" fill="#f8fafc"/>
+<g transform="translate(611.92 125.92) scale(0.8400)" fill="none" stroke="#475569" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/></g>
+<text x="652" y="135.0" font-size="16" font-weight="650" fill="#0f172a">API gateway<tspan font-size="12.5" font-weight="400" fill="#64748b">  :8016</tspan></text>
+<text x="652" y="154.0" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">the dashboard&#x27;s only backend</text>
+<rect x="984" y="104" width="264" height="64" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="5 4"/>
+<rect x="996" y="118.0" width="36" height="36" rx="10.1" fill="#f8fafc"/>
+<g transform="translate(1003.92 125.92) scale(0.8400)" fill="none" stroke="#475569" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></g>
+<text x="1044" y="135.0" font-size="16" font-weight="650" fill="#0f172a">Terminal</text>
+<text x="1044" y="154.0" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">uv run advisor ask · chat</text>
+<path d="M218 136 L253 136" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-sync)"/>
+<path d="M554 136 L589 136" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-sync)"/>
+<path d="M768.0 168 L768.0 204" stroke="#475569" stroke-width="1.8"/>
+<path d="M228.0 204 L1052.0 204" stroke="#475569" stroke-width="1.8" fill="none"/>
+<path d="M228.0 204 L228.0 233" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-sync)"/>
+<path d="M640.0 204 L640.0 233" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-sync)"/>
+<path d="M1052.0 204 L1052.0 233" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-sync)"/>
+<rect x="217.0" y="192" width="214" height="24" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
+<text x="324.0" y="208.5" font-size="12.5" fill="#475569" font-weight="500" text-anchor="middle">kill switch · close a position</text>
+<rect x="464.0" y="192" width="196" height="24" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
+<text x="562.0" y="208.5" font-size="12.5" fill="#475569" font-weight="500" text-anchor="middle">create · backtest · approve</text>
+<rect x="914.0" y="192" width="196" height="24" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
+<text x="1012.0" y="208.5" font-size="12.5" fill="#475569" font-weight="500" text-anchor="middle">analyses · drafts · Advisor</text>
+<path d="M1216 170 L1216 233" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-sync)"/>
+<rect x="32" y="236" width="392" height="548" rx="18" fill="#fff1f2" stroke="#fecdd3"/>
+<circle cx="62" cy="268" r="14" fill="#e11d48"/>
+<text x="62" y="273" font-size="14" fill="#ffffff" font-weight="700" text-anchor="middle">1</text>
+<text x="86" y="267" font-size="17.5" fill="#0f172a" font-weight="700" text-anchor="start">Paper trading</text>
+<text x="86" y="286" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">every order passes the risk gate</text>
+<rect x="48" y="308" width="360" height="56" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="5 4"/>
+<rect x="60" y="318.0" width="36" height="36" rx="10.1" fill="#fff1f2"/>
+<g transform="translate(67.92 325.92) scale(0.8400)" fill="none" stroke="#e11d48" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></g>
+<text x="108" y="335.0" font-size="16" font-weight="650" fill="#0f172a">Exchanges</text>
+<text x="108" y="354.0" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">public market data only</text>
+<rect x="48" y="388" width="360" height="56" rx="12" fill="#ffffff" stroke="#fecdd3" stroke-width="1.4"/>
+<rect x="60" y="398.0" width="36" height="36" rx="10.1" fill="#fff1f2"/>
+<g transform="translate(67.92 405.92) scale(0.8400)" fill="none" stroke="#e11d48" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v4M7 15v6M17 3v8M17 17v4"/><rect x="5" y="7" width="4" height="8" rx="1"/><rect x="15" y="11" width="4" height="6" rx="1"/></g>
+<text x="108" y="415.0" font-size="16" font-weight="650" fill="#0f172a">market-data-svc<tspan font-size="12.5" font-weight="400" fill="#64748b">  :8001</tspan></text>
+<text x="108" y="434.0" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">candles · funding · open interest</text>
+<rect x="48" y="468" width="360" height="56" rx="12" fill="#ffffff" stroke="#fecdd3" stroke-width="1.4"/>
+<rect x="60" y="478.0" width="36" height="36" rx="10.1" fill="#fff1f2"/>
+<g transform="translate(67.92 485.92) scale(0.8400)" fill="none" stroke="#e11d48" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g>
+<text x="108" y="495.0" font-size="16" font-weight="650" fill="#0f172a">strategy-runner-svc<tspan font-size="12.5" font-weight="400" fill="#64748b">  :8022</tspan></text>
+<text x="108" y="514.0" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">runs what you approved, bar by bar</text>
+<rect x="48" y="548" width="360" height="56" rx="12" fill="#ffffff" stroke="#e11d48" stroke-width="2.4"/>
+<rect x="60" y="558.0" width="36" height="36" rx="10.1" fill="#fff1f2"/>
+<g transform="translate(67.92 565.92) scale(0.8400)" fill="none" stroke="#e11d48" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></g>
+<text x="108" y="575.0" font-size="16" font-weight="650" fill="#0f172a">risk-engine-svc<tspan font-size="12.5" font-weight="400" fill="#64748b">  :8006</tspan></text>
+<text x="108" y="594.0" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">checks every intent · fails closed</text>
+<rect x="48" y="628" width="360" height="56" rx="12" fill="#ffffff" stroke="#fecdd3" stroke-width="1.4"/>
+<rect x="60" y="638.0" width="36" height="36" rx="10.1" fill="#fff1f2"/>
+<g transform="translate(67.92 645.92) scale(0.8400)" fill="none" stroke="#e11d48" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-3-3M20 16H6l3 3"/></g>
+<text x="108" y="655.0" font-size="16" font-weight="650" fill="#0f172a">paper-execution-svc<tspan font-size="12.5" font-weight="400" fill="#64748b">  :8008</tspan></text>
+<text x="108" y="674.0" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">simulated fills, fees and slippage</text>
+<rect x="48" y="708" width="360" height="56" rx="12" fill="#ffffff" stroke="#fecdd3" stroke-width="1.4"/>
+<rect x="60" y="718.0" width="36" height="36" rx="10.1" fill="#fff1f2"/>
+<g transform="translate(67.92 725.92) scale(0.8400)" fill="none" stroke="#e11d48" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M15 15h3"/></g>
+<text x="108" y="735.0" font-size="16" font-weight="650" fill="#0f172a">portfolio-state-svc<tspan font-size="12.5" font-weight="400" fill="#64748b">  :8017</tspan></text>
+<text x="108" y="754.0" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">positions · balance · stop watchdog</text>
+<path d="M228.0 366 L228.0 385" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-sync)"/>
+<path d="M228.0 446 L228.0 465" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-dasharray="7 5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-event)"/>
+<text x="240.0" y="460" font-size="12.5" fill="#7c3aed" font-weight="500" text-anchor="start" paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">candle closed</text>
+<path d="M228.0 526 L228.0 545" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-sync)"/>
+<text x="240.0" y="540" font-size="12.5" fill="#475569" font-weight="500" text-anchor="start" paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">every intent</text>
+<path d="M228.0 606 L228.0 625" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-dasharray="7 5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-event)"/>
+<text x="240.0" y="620" font-size="12.5" fill="#7c3aed" font-weight="500" text-anchor="start" paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">approved</text>
+<path d="M228.0 686 L228.0 705" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-dasharray="7 5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-event)"/>
+<text x="240.0" y="700" font-size="12.5" fill="#7c3aed" font-weight="500" text-anchor="start" paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">fills</text>
+<rect x="444" y="236" width="392" height="548" rx="18" fill="#ecfdf5" stroke="#a7f3d0"/>
+<circle cx="474" cy="268" r="14" fill="#059669"/>
+<text x="474" y="273" font-size="14" fill="#ffffff" font-weight="700" text-anchor="middle">2</text>
+<text x="498" y="267" font-size="17.5" fill="#0f172a" font-weight="700" text-anchor="start">Strategy lifecycle</text>
+<text x="498" y="286" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">a strategy earns its way to paper</text>
+<rect x="460" y="308" width="360" height="56" rx="12" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.4"/>
+<rect x="472" y="318.0" width="36" height="36" rx="10.1" fill="#ecfdf5"/>
+<g transform="translate(479.92 325.92) scale(0.8400)" fill="none" stroke="#059669" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></g>
+<text x="520" y="335.0" font-size="16" font-weight="650" fill="#0f172a">strategy-registry-svc<tspan font-size="12.5" font-weight="400" fill="#64748b">  :8012</tspan></text>
+<text x="520" y="354.0" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">definitions, fixed once past proposed</text>
+<rect x="460" y="388" width="360" height="56" rx="12" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.4"/>
+<rect x="472" y="398.0" width="36" height="36" rx="10.1" fill="#ecfdf5"/>
+<g transform="translate(479.92 405.92) scale(0.8400)" fill="none" stroke="#059669" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4v5h5M12 8v4l3 2"/></g>
+<text x="520" y="415.0" font-size="16" font-weight="650" fill="#0f172a">backtest-engine-svc<tspan font-size="12.5" font-weight="400" fill="#64748b">  :8013</tspan></text>
+<text x="520" y="434.0" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">replays history, no lookahead</text>
+<rect x="460" y="468" width="360" height="56" rx="12" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.4"/>
+<rect x="472" y="478.0" width="36" height="36" rx="10.1" fill="#ecfdf5"/>
+<g transform="translate(479.92 485.92) scale(0.8400)" fill="none" stroke="#059669" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20v-8M11 20V5M17 20v-5M3 20h18"/></g>
+<text x="520" y="495.0" font-size="16" font-weight="650" fill="#0f172a">evaluation-svc<tspan font-size="12.5" font-weight="400" fill="#64748b">  :8009</tspan></text>
+<text x="520" y="514.0" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">Sharpe · PSR · DSR · drawdown</text>
+<rect x="460" y="548" width="360" height="56" rx="12" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.4"/>
+<rect x="472" y="558.0" width="36" height="36" rx="10.1" fill="#ecfdf5"/>
+<g transform="translate(479.92 565.92) scale(0.8400)" fill="none" stroke="#059669" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h5v-5h5v-5h5V5h3"/></g>
+<text x="520" y="575.0" font-size="16" font-weight="650" fill="#0f172a">promotion-svc<tspan font-size="12.5" font-weight="400" fill="#64748b">  :8011</tspan></text>
+<text x="520" y="594.0" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">one stage at a time, gates first</text>
+<rect x="460" y="628" width="360" height="56" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="2.0"/>
+<rect x="472" y="638.0" width="36" height="36" rx="10.1" fill="#fffbeb"/>
+<g transform="translate(479.92 645.92) scale(0.8400)" fill="none" stroke="#d97706" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6.5 7-6.5M15 17l2 2 4-4"/></g>
+<text x="520" y="655.0" font-size="16" font-weight="650" fill="#0f172a">You approve</text>
+<text x="520" y="674.0" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">with a note, or skip the gates</text>
+<path d="M640.0 366 L640.0 385" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-sync)"/>
+<text x="652.0" y="380" font-size="12.5" fill="#475569" font-weight="500" text-anchor="start" paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">run</text>
+<path d="M640.0 446 L640.0 465" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-sync)"/>
+<text x="652.0" y="460" font-size="12.5" fill="#475569" font-weight="500" text-anchor="start" paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">trades</text>
+<path d="M640.0 526 L640.0 545" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-sync)"/>
+<text x="652.0" y="540" font-size="12.5" fill="#475569" font-weight="500" text-anchor="start" paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">metrics</text>
+<path d="M640.0 606 L640.0 625" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-sync)"/>
+<path d="M458 656.0 L434 656.0 L434 496.0 L411 496" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-sync)"/>
+<text x="468" y="710" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">Approved strategies go to strategy-runner-svc,</text>
+<text x="468" y="727" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">which trades them with the backtest&#x27;s own code.</text>
+<rect x="856" y="236" width="392" height="548" rx="18" fill="#eff6ff" stroke="#bfdbfe"/>
+<circle cx="886" cy="268" r="14" fill="#2563eb"/>
+<text x="886" y="273" font-size="14" fill="#ffffff" font-weight="700" text-anchor="middle">3</text>
+<text x="910" y="267" font-size="17.5" fill="#0f172a" font-weight="700" text-anchor="start">AI layer</text>
+<text x="910" y="286" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">reads and advises · never trades</text>
+<rect x="872" y="308" width="360" height="148" rx="12" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.4"/>
+<rect x="884" y="320" width="36" height="36" rx="10.1" fill="#eff6ff"/>
+<g transform="translate(891.92 327.92) scale(0.8400)" fill="none" stroke="#2563eb" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H10l-6 4z"/><path d="M8 9.5h8M8 12.5h5"/></g>
+<text x="932" y="337" font-size="16" font-weight="650" fill="#0f172a">advisor-agent<tspan font-size="12.5" font-weight="400" fill="#64748b">  :8021</tspan></text>
+<text x="932" y="356" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">answers questions with its sources</text>
+<rect x="886" y="380" width="48" height="24" rx="12" fill="#fff1f2" stroke="#fecdd3"/>
+<text x="910.0" y="396.5" font-size="12" fill="#0f172a" font-weight="500" text-anchor="middle">guard</text>
+<path d="M935 392 L943 392" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-flow)"/>
+<rect x="946" y="380" width="48" height="24" rx="12" fill="#eff6ff" stroke="#bfdbfe"/>
+<text x="970.0" y="396.5" font-size="12" fill="#0f172a" font-weight="500" text-anchor="middle">route</text>
+<path d="M995 392 L1003 392" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-flow)"/>
+<rect x="1006" y="380" width="70" height="24" rx="12" fill="#eff6ff" stroke="#bfdbfe"/>
+<text x="1041.0" y="396.5" font-size="12" fill="#0f172a" font-weight="500" text-anchor="middle">retrieve</text>
+<path d="M1077 392 L1085 392" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-flow)"/>
+<rect x="1088" y="380" width="58" height="24" rx="12" fill="#eff6ff" stroke="#bfdbfe"/>
+<text x="1117.0" y="396.5" font-size="12" fill="#0f172a" font-weight="500" text-anchor="middle">answer</text>
+<path d="M1147 392 L1155 392" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-flow)"/>
+<rect x="1158" y="380" width="48" height="24" rx="12" fill="#fff1f2" stroke="#fecdd3"/>
+<text x="1182.0" y="396.5" font-size="12" fill="#0f172a" font-weight="500" text-anchor="middle">guard</text>
+<text x="886" y="436" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">viewer token · GET only · a trace and cost per answer</text>
+<rect x="872" y="478" width="360" height="56" rx="12" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.4"/>
+<rect x="884" y="488.0" width="36" height="36" rx="10.1" fill="#eff6ff"/>
+<g transform="translate(891.92 495.92) scale(0.8400)" fill="none" stroke="#2563eb" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></g>
+<text x="932" y="505.0" font-size="16" font-weight="650" fill="#0f172a">llm-research-svc<tspan font-size="12.5" font-weight="400" fill="#64748b">  :8020</tspan></text>
+<text x="932" y="524.0" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">analyses · news · strategy drafts</text>
+<rect x="872" y="556" width="360" height="56" rx="12" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.4"/>
+<rect x="884" y="566.0" width="36" height="36" rx="10.1" fill="#eff6ff"/>
+<g transform="translate(891.92 573.92) scale(0.8400)" fill="none" stroke="#2563eb" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6-6"/></g>
+<text x="932" y="583.0" font-size="16" font-weight="650" fill="#0f172a">narrative-svc<tspan font-size="12.5" font-weight="400" fill="#64748b">  :8080</tspan></text>
+<text x="932" y="602.0" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">narratives · flows · opportunities</text>
+<rect x="872" y="634" width="174.0" height="56" rx="12" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.4"/>
+<rect x="884" y="644.0" width="36" height="36" rx="10.1" fill="#eff6ff"/>
+<g transform="translate(891.92 651.92) scale(0.8400)" fill="none" stroke="#2563eb" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.5-4.5"/></g>
+<text x="932" y="661.0" font-size="16" font-weight="650" fill="#0f172a">platform-rag</text>
+<text x="932" y="680.0" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">retrieval index</text>
+<rect x="1058.0" y="634" width="174.0" height="56" rx="12" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.4"/>
+<rect x="1070.0" y="644.0" width="36" height="36" rx="10.1" fill="#eff6ff"/>
+<g transform="translate(1077.92 651.92) scale(0.8400)" fill="none" stroke="#2563eb" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9.5 2v4M14.5 2v4M9.5 18v4M14.5 18v4M2 9.5h4M2 14.5h4M18 9.5h4M18 14.5h4"/></g>
+<text x="1118.0" y="661.0" font-size="16" font-weight="650" fill="#0f172a">platform-llm</text>
+<text x="1118.0" y="680.0" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">one LLM client</text>
+<rect x="872" y="712" width="360" height="56" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="5 4"/>
+<rect x="884" y="722.0" width="36" height="36" rx="10.1" fill="#eff6ff"/>
+<g transform="translate(891.92 729.92) scale(0.8400)" fill="none" stroke="#2563eb" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></g>
+<text x="932" y="739.0" font-size="16" font-weight="650" fill="#0f172a">AI sources</text>
+<text x="932" y="758.0" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">Ollama · Claude / Codex CLI · your APIs</text>
+<path d="M1145.0 692 L1145.0 709" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-sync)"/>
+<path d="M870 336.0 L823 336.0" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-dasharray="1.5 5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-read)"/>
+<path d="M846.0 326 L846.0 774" stroke="#e11d48" stroke-width="2" stroke-dasharray="8 6"/>
+<circle cx="846.0" cy="536" r="17" fill="#ffffff" stroke="#e11d48" stroke-width="2"/>
+<g transform="translate(837.0 527.0) scale(0.7500)" fill="none" stroke="#e11d48" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></g>
+<rect x="32" y="814" width="1216" height="62" rx="16" fill="#f5f3ff" stroke="#ddd6fe"/>
+<rect x="46" y="827" width="36" height="36" rx="10.1" fill="#f5f3ff"/>
+<g transform="translate(53.92 834.92) scale(0.8400)" fill="none" stroke="#7c3aed" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9c3-3 6 3 9 0s6 3 9 0M3 15c3-3 6 3 9 0s6 3 9 0"/></g>
+<text x="94" y="842" font-size="16" fill="#0f172a" font-weight="650" text-anchor="start">NATS JetStream</text>
+<text x="94" y="860" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">the event bus · a change and its event are saved together (outbox)</text>
+<rect x="736" y="833" width="84" height="24" rx="12" fill="#f5f3ff" stroke="#ddd6fe"/>
+<text x="778.0" y="849.5" font-size="12" fill="#0f172a" font-weight="500" text-anchor="middle">candles</text>
+<rect x="828" y="833" width="78" height="24" rx="12" fill="#f5f3ff" stroke="#ddd6fe"/>
+<text x="867.0" y="849.5" font-size="12" fill="#0f172a" font-weight="500" text-anchor="middle">intents</text>
+<rect x="914" y="833" width="112" height="24" rx="12" fill="#f5f3ff" stroke="#ddd6fe"/>
+<text x="970.0" y="849.5" font-size="12" fill="#0f172a" font-weight="500" text-anchor="middle">orders · fills</text>
+<rect x="1034" y="833" width="90" height="24" rx="12" fill="#f5f3ff" stroke="#ddd6fe"/>
+<text x="1079.0" y="849.5" font-size="12" fill="#0f172a" font-weight="500" text-anchor="middle">positions</text>
+<rect x="1132" y="833" width="100" height="24" rx="12" fill="#f5f3ff" stroke="#ddd6fe"/>
+<text x="1182.0" y="849.5" font-size="12" fill="#0f172a" font-weight="500" text-anchor="middle">promotions</text>
+<path d="M228.0 786 L228.0 811" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-dasharray="7 5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-event)"/>
+<path d="M640.0 786 L640.0 811" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-dasharray="7 5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-event)"/>
+<path d="M1052.0 786 L1052.0 811" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-dasharray="7 5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-event)"/>
+<text x="1040.0" y="803" font-size="12.5" fill="#7c3aed" font-weight="500" text-anchor="end" paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">research signals, never read by execution</text>
+<rect x="32.0" y="902" width="230.4" height="60" rx="12" fill="#ffffff" stroke="#a5f3fc" stroke-width="1.4"/>
+<rect x="44.0" y="914.0" width="36" height="36" rx="10.1" fill="#ecfeff"/>
+<g transform="translate(51.92 921.92) scale(0.8400)" fill="none" stroke="#0891b2" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></g>
+<text x="92.0" y="931.0" font-size="16" font-weight="650" fill="#0f172a">PostgreSQL 16</text>
+<text x="92.0" y="950.0" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">TimescaleDB · pgvector</text>
+<rect x="278.4" y="902" width="230.4" height="60" rx="12" fill="#ffffff" stroke="#a5f3fc" stroke-width="1.4"/>
+<rect x="290.4" y="914.0" width="36" height="36" rx="10.1" fill="#ecfeff"/>
+<g transform="translate(298.32 921.92) scale(0.8400)" fill="none" stroke="#0891b2" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></g>
+<text x="338.4" y="931.0" font-size="16" font-weight="650" fill="#0f172a">Redis</text>
+<text x="338.4" y="950.0" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">risk fast path · dedupe</text>
+<rect x="524.8" y="902" width="230.4" height="60" rx="12" fill="#ffffff" stroke="#a5f3fc" stroke-width="1.4"/>
+<rect x="536.8" y="914.0" width="36" height="36" rx="10.1" fill="#ecfeff"/>
+<g transform="translate(544.7199999999999 921.92) scale(0.8400)" fill="none" stroke="#0891b2" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></g>
+<text x="584.8" y="931.0" font-size="16" font-weight="650" fill="#0f172a">audit-svc</text>
+<text x="584.8" y="950.0" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">append-only record</text>
+<rect x="771.2" y="902" width="230.4" height="60" rx="12" fill="#ffffff" stroke="#a5f3fc" stroke-width="1.4"/>
+<rect x="783.2" y="914.0" width="36" height="36" rx="10.1" fill="#ecfeff"/>
+<g transform="translate(791.12 921.92) scale(0.8400)" fill="none" stroke="#0891b2" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></g>
+<text x="831.2" y="931.0" font-size="16" font-weight="650" fill="#0f172a">notification-svc</text>
+<text x="831.2" y="950.0" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">kill switch · alerts</text>
+<rect x="1017.6" y="902" width="230.4" height="60" rx="12" fill="#ffffff" stroke="#a5f3fc" stroke-width="1.4"/>
+<rect x="1029.6" y="914.0" width="36" height="36" rx="10.1" fill="#ecfeff"/>
+<g transform="translate(1037.52 921.92) scale(0.8400)" fill="none" stroke="#0891b2" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></g>
+<text x="1077.6" y="931.0" font-size="16" font-weight="650" fill="#0f172a">Observability</text>
+<text x="1077.6" y="950.0" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">metrics · logs · traces</text>
+<path d="M32 1038 L78 1038" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-sync)"/>
+<text x="88" y="1042.5" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">request</text>
+<path d="M170 1038 L216 1038" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-dasharray="7 5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-event)"/>
+<text x="226" y="1042.5" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">event</text>
+<path d="M296 1038 L342 1038" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-dasharray="1.5 5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-read)"/>
+<text x="352" y="1042.5" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">read-only call</text>
+<rect x="468" y="1029" width="30" height="18" rx="5" fill="#ffffff" stroke="#e11d48" stroke-width="2"/>
+<text x="506" y="1042.5" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">fail-closed gate</text>
+<rect x="610" y="1029" width="30" height="18" rx="5" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+<text x="648" y="1042.5" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">a person decides</text>
+<rect x="762" y="1029" width="30" height="18" rx="5" fill="#ffffff" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="800" y="1042.5" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">outside the platform</text>
+<circle cx="940" cy="1038" r="11" fill="#ffffff" stroke="#e11d48" stroke-width="2"/>
+<g transform="translate(934.0 1032.0) scale(0.5000)" fill="none" stroke="#e11d48" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></g>
+<text x="958" y="1042.5" font-size="13" fill="#64748b" font-weight="400" text-anchor="start">advisory boundary</text>
+<text x="32" y="1072" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">The advisory boundary: AI output reaches trading only as rules a person adds. Ports are base ports (PORT_OFFSET shifts them all). Event subjects: platform_events.subjects.</text>
 </svg>

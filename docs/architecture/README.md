@@ -41,12 +41,17 @@ These hold everywhere in the codebase and are enforced by types or tests:
 
 ![System design](./system-design.svg)
 
-[`system-design.svg`](./system-design.svg) reads top to bottom: the operator
-reaches everything through the dashboard and the api-gateway; below sit three
-columns, (1) the paper trading path, (2) the gated strategy lifecycle and (3)
-the advisory AI layer, with the advisory boundary between them that only
-read-only calls cross; every state change lands on NATS, and PostgreSQL, Redis
-and the observability stack are shared. It is updated in the same commit as any
+[`system-design.svg`](./system-design.svg) reads top to bottom: you reach
+everything through the dashboard and the API gateway (the advisor also from a
+terminal); below sit three lanes, (1) the paper trading path, where every
+intent passes the fail-closed risk gate, (2) the strategy lifecycle, where a
+strategy earns its way to paper and a person approves it, and (3) the advisory
+AI layer, which reads but never trades. The lock between lanes 2 and 3 marks
+the advisory boundary: only read-only calls cross it, and AI output reaches
+trading only as rules a person adds. Every state change lands on NATS, and
+PostgreSQL, Redis, audit, notifications and observability are shared.
+`scripts/diagrams.py` draws it (`make diagrams`), together with the README's
+idea-to-paper picture, and it is redrawn in the same commit as any
 architecture change. The flow below is the trading core only.
 
 ```mermaid
