@@ -112,6 +112,7 @@
       "llm_source_deleted": "AI source deleted",
       "risk_multiplier_set": "Risk multiplier set",
       "research_control_set": "Research setting changed",
+      "research_task_llm_set": "AI job's source changed",
       "symbol_disabled": "Symbol disabled",
       "symbol_enabled": "Symbol enabled",
       "kill_switch_activated": "Kill switch engaged",

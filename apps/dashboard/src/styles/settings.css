@@ -214,3 +214,46 @@
   padding: 0 var(--space-1);
   color: var(--text-primary);
 }
+
+.settings-card--wide {
+  grid-column: 1 / -1;
+}
+
+.ai-tasks {
+  display: flex;
+  flex-direction: column;
+}
+
+.ai-tasks__row {
+  display: grid;
+  grid-template-columns: minmax(14rem, 1.4fr) minmax(10rem, 1fr) minmax(10rem, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ai-tasks__row:last-child {
+  border-bottom: none;
+}
+
+.ai-tasks__job {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ai-tasks__error {
+  grid-column: 1 / -1;
+  color: var(--color-red);
+}
+
+@media (max-width: 760px) {
+  .ai-tasks__row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ai-tasks__job {
+    grid-column: 1 / -1;
+  }
+}

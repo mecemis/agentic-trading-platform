@@ -104,3 +104,37 @@ def test_the_service_runner_builds_the_app_from_the_environment(monkeypatch: pyt
 
     assert seen["model"] == "qwen2.5:7b"
     assert "/api/v1/advisor/ask" in {getattr(r, "path", "") for r in app.routes}
+
+
+def test_the_service_follows_the_pick_from_settings_when_the_research_service_is_known(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from advisor_agent import api, cli
+
+    seen: dict[str, object] = {}
+    monkeypatch.setattr(cli, "build_deps", lambda args, *, services: (object(), "x"))
+    monkeypatch.setattr(cli, "Advisor", lambda deps: ("fixed", deps))
+    monkeypatch.setattr(cli, "SwitchingAdvisor", lambda deps, choice: ("switching", choice))
+    monkeypatch.setattr(api, "build_app", lambda advisor, **kwargs: seen.setdefault("advisor", advisor))
+    monkeypatch.setenv("SERVICE_URL_LLM_RESEARCH", "http://localhost:18020")
+
+    cli.build_app_from_env()
+
+    kind, choice = seen["advisor"]  # type: ignore[misc]
+    assert kind == "switching"
+    assert choice._url == "http://localhost:18020/control/tasks/advisor"
+
+
+def test_without_the_research_service_the_service_keeps_its_own_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    from advisor_agent import api, cli
+
+    deps = object()
+    seen: dict[str, object] = {}
+    monkeypatch.setattr(cli, "build_deps", lambda args, *, services: (deps, "x"))
+    monkeypatch.setattr(cli, "Advisor", lambda d: ("fixed", d))
+    monkeypatch.setattr(api, "build_app", lambda advisor, **kwargs: seen.setdefault("advisor", advisor))
+    monkeypatch.delenv("SERVICE_URL_LLM_RESEARCH", raising=False)
+
+    cli.build_app_from_env()
+
+    assert seen["advisor"] == ("fixed", deps)

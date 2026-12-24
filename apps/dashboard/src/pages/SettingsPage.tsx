@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { SectionHeader } from '@/components/ui';
 import { AiAnalysisCard } from '@/components/settings/AiAnalysisCard';
+import { AiTasksCard } from '@/components/settings/AiTasksCard';
 import { AnalysisCacheCard } from '@/components/settings/AnalysisCacheCard';
 import { LlmSourcesCard } from '@/components/settings/LlmSourcesCard';
 import { OutlookSettingsCard } from '@/components/settings/OutlookSettingsCard';
@@ -20,6 +21,7 @@ export function SettingsPage() {
       <SectionHeader title={t('page.title')} subtitle={t('page.subtitle')} />
       <div className="settings-page__grid">
         <AiAnalysisCard />
+        <AiTasksCard />
         <LlmSourcesCard />
         <OutlookSettingsCard />
         <AnalysisCacheCard />

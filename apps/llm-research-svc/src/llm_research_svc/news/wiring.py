@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from platform_llm.base import LLMClient
 from platform_llm.registry import LLMBackendRegistry
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -29,6 +28,7 @@ from llm_research_svc.news.sources.rss import RssNewsSource
 from llm_research_svc.news.store import PostgresNewsStore
 from llm_research_svc.news.synthesis import NewsSynthesizer
 from llm_research_svc.news.worker import NewsIngestWorker
+from llm_research_svc.task_llm import TaskRouting, routing_for
 from platform_observability import get_logger
 
 logger = get_logger(__name__)
@@ -52,6 +52,7 @@ def build_news(
     session_factory: async_sessionmaker[AsyncSession],
     registry: LLMBackendRegistry | None = None,
     control: ResearchControl | None = None,
+    routing: TaskRouting | None = None,
 ) -> NewsComponents:
     """Assemble the news feature from settings.
 
@@ -84,21 +85,10 @@ def build_news(
     analysis_worker: NewsAnalysisWorker | None = None
     synthesizer: NewsSynthesizer | None = None
     if registry is not None and control is not None:
-
-        async def _resolve_backend(requested: str | None) -> tuple[LLMClient, str, str]:
-            state = await control.get_state()
-            available = registry.available()
-            backend = requested if requested in available else state.backend
-            if backend not in available:
-                backend = registry.default_backend
-            # The control's model choice applies only to the control's own
-            # backend; other backends use their configured defaults.
-            model = state.model if backend == state.backend else None
-            return registry.resolve(backend, model)
-
+        jobs = routing_for(routing, registry, control)
         analysis_worker = NewsAnalysisWorker(
             store=store,
-            resolve_backend=_resolve_backend,
+            resolve_backend=jobs.resolver("news_analysis"),
             prompt_version=f"news-{settings.prompt_version}",
             universe=settings.symbol_list,
             max_attempts=settings.news_analysis_max_attempts,
@@ -106,7 +96,7 @@ def build_news(
             stale_running_after_s=settings.news_analysis_stale_running_s,
         )
         synthesizer = NewsSynthesizer(
-            resolve_backend=_resolve_backend,
+            resolve_backend=jobs.resolver("news_synthesis"),
             prompt_version=f"news-synthesis-{settings.prompt_version}",
         )
     else:

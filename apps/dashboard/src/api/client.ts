@@ -34,6 +34,33 @@ export interface ResearchControl {
   readonly backends: Readonly<Record<string, ResearchBackendInfo>>;
 }
 
+/** Every AI job that can have its own source and model (llm-research-svc ``task_llm.TASKS``). */
+export const AI_TASKS = [
+  'classify',
+  'news_analysis',
+  'news_synthesis',
+  'market_analysis',
+  'narrative_analysis',
+  'squeeze_analysis',
+  'strategy_draft',
+  'advisor',
+] as const;
+
+export type AiTask = (typeof AI_TASKS)[number];
+
+/** One AI job: its own pick (null = the general choice) and what it runs on now. */
+export interface AiTaskRow {
+  readonly task: AiTask;
+  readonly backend: string | null;
+  readonly model: string | null;
+  readonly effective_backend: string;
+  readonly effective_model: string;
+}
+
+export interface AiTasksResponse {
+  readonly tasks: readonly AiTaskRow[];
+}
+
 /** An OpenAI-compatible API the operator added. The key is never sent here. */
 export interface LlmSource {
   readonly name: string;
@@ -252,6 +279,12 @@ export const api = {
     }),
 
   // Operator-added LLM sources (OpenAI-compatible APIs; keys stay in the service env)
+  getAiTasks: () => request<AiTasksResponse>("/admin/research/tasks"),
+  setAiTask: (task: AiTask, body: { backend: string | null; model: string | null }) =>
+    request<AiTasksResponse>(`/admin/research/tasks/${encodeURIComponent(task)}`, {
+      method: "PUT",
+      body: JSON.stringify(body),
+    }),
   getLlmSources: () => request<LlmSourcesResponse>("/admin/research/sources"),
   putLlmSource: (name: string, body: LlmSourceInput) =>
     request<LlmSourcesResponse>(`/admin/research/sources/${encodeURIComponent(name)}`, {

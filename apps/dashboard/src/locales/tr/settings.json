@@ -4,7 +4,7 @@
     "subtitle": "Çalışma zamanı anahtarları — denetlenen servis kontrol yollarıyla uygulanır, restart gerekmez"
   },
   "ai": {
-    "title": "AI Analizi",
+    "title": "Genel AI kaynağı",
     "on": "AÇIK",
     "off": "KAPALI",
     "failedToLoad": "yüklenemedi",
@@ -20,7 +20,38 @@
     "backendCodex": "OpenAI Codex CLI · operatör oturumu",
     "backendAnthropic": "Anthropic API · bulut",
     "backendOpenai": "OpenAI uyumlu API · bulut veya yerel",
-    "note": "Haberlerdeki \"AI ile analiz et\" akışını ve gölge araştırma hattını besler. Yalnızca bu ortamda erişilebilir backend'ler listelenir; kaynak değişince model o backend'in varsayılanına döner. Değişiklikler kalıcıdır ve denetlenir."
+    "note": "Aşağıdaki Yapay zekâ işleri kartında kendi seçimi olmayan her iş bu kaynak ve modelle çalışır: haber etiketleme, analizler, strateji taslakları ve danışman. Yalnızca bu ortamda erişilebilir kaynaklar listelenir; kaynak değişince model o kaynağın varsayılanına döner. Değişiklikler kaydedilir ve denetim kaydına düşer."
+  },
+  "tasks": {
+    "title": "Yapay zekâ işleri",
+    "failedToLoad": "yüklenemedi",
+    "source": "Kaynak",
+    "model": "Model",
+    "general": "Genel ayar ({{backend}} · {{model}})",
+    "save": "Kaydet",
+    "saving": "Kaydediliyor…",
+    "saveFailed": "kaydedilemedi",
+    "job": {
+      "classify": "Haber etiketleme",
+      "news_analysis": "Haber analizi",
+      "news_synthesis": "Haber özeti",
+      "market_analysis": "Piyasa analizi",
+      "narrative_analysis": "Anlatı / fırsat analizi",
+      "squeeze_analysis": "Squeeze analizi",
+      "strategy_draft": "Strateji taslağı",
+      "advisor": "Danışman"
+    },
+    "hint": {
+      "classify": "arka planda, her yeni başlıkta çalışır",
+      "news_analysis": "bir haberde \"AI ile analiz et\"",
+      "news_synthesis": "haber penceresindeki özet",
+      "market_analysis": "Piyasalar sayfasındaki grafik analizi",
+      "narrative_analysis": "Fırsatlar ve Radar pencereleri",
+      "squeeze_analysis": "Squeeze sayfasındaki pencereler",
+      "strategy_draft": "anlatılan stratejiyi kurala çevirir",
+      "advisor": "Danışman sayfasındaki sorular"
+    },
+    "note": "Genel ayar, üstteki kartta seçilen kaynak ve modeldir. Analiz pencerelerinde yapılan tek seferlik seçim, işin buradaki seçiminin önüne geçer. Codex ve Claude CLI senin kotandan harcar; haber etiketleme sürekli çalıştığı için ona yerel bir model daha uygundur. Değişiklikler kaydedilir, denetim kaydına düşer ve işin bir sonraki çağrısında geçerli olur."
   },
   "cache": {
     "title": "AI Analiz Önbelleği",

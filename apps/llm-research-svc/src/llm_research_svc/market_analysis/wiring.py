@@ -9,7 +9,6 @@ narrative features. The analyzer is ``None`` when no LLM backend is reachable
 
 from __future__ import annotations
 
-from platform_llm.base import LLMClient
 from platform_llm.registry import LLMBackendRegistry
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -19,6 +18,7 @@ from llm_research_svc.market_analysis.analyzer import MarketPairAnalyzer
 from llm_research_svc.market_analysis.api import MarketAnalysisContext
 from llm_research_svc.market_analysis.context import PairContextBuilder
 from llm_research_svc.news.store import PostgresNewsStore
+from llm_research_svc.task_llm import TaskRouting, routing_for
 from platform_observability import get_logger
 
 logger = get_logger(__name__)
@@ -30,6 +30,7 @@ def build_market_analysis(
     session_factory: async_sessionmaker[AsyncSession],
     registry: LLMBackendRegistry | None = None,
     control: ResearchControl | None = None,
+    routing: TaskRouting | None = None,
 ) -> MarketAnalysisContext:
     """Assemble the market-analysis context.
 
@@ -49,19 +50,8 @@ def build_market_analysis(
         allowed = tuple(registry.available())
         default_backend = registry.default_backend
 
-        async def _resolve_backend(requested: str | None) -> tuple[LLMClient, str, str]:
-            state = await control.get_state()
-            available = registry.available()
-            backend = requested if requested in available else state.backend
-            if backend not in available:
-                backend = registry.default_backend
-            # The control's model choice applies only to the control's own backend;
-            # other backends use their configured defaults.
-            model = state.model if backend == state.backend else None
-            return registry.resolve(backend, model)
-
         analyzer = MarketPairAnalyzer(
-            resolve_backend=_resolve_backend,
+            resolve_backend=routing_for(routing, registry, control).resolver("market_analysis"),
             prompt_version=f"market-pair-{settings.prompt_version}",
             max_tokens=settings.market_analysis_max_tokens,
         )

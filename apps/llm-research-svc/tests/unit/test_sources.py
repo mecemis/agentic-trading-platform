@@ -12,6 +12,7 @@ from llm_research_svc.sources import (
     SourceManager,
     SourceNotFoundError,
 )
+from llm_research_svc.task_llm import InMemoryTaskStore, TaskRouting
 from platform_llm.base import MockLLMClient
 from platform_llm.custom_sources import CustomSource
 from platform_llm.metrics import llm_metrics
@@ -37,10 +38,14 @@ def _control(registry: LLMBackendRegistry) -> ResearchControl:
     )
 
 
-def _manager(store: InMemorySourceStore | None = None) -> tuple[SourceManager, LLMBackendRegistry, ResearchControl]:
+def _manager(
+    store: InMemorySourceStore | None = None, tasks: InMemoryTaskStore | None = None
+) -> tuple[SourceManager, LLMBackendRegistry, ResearchControl]:
     registry = _registry()
     control = _control(registry)
+    routing = TaskRouting(registry=registry, control=control, store=tasks or InMemoryTaskStore())
     manager = SourceManager(
+        tasks=routing,
         store=store or InMemorySourceStore(),
         registry=registry,
         control=control,
@@ -186,3 +191,20 @@ def test_sources_answer_503_before_the_service_has_started(monkeypatch: pytest.M
     monkeypatch.setattr(research_main, "_sources", None)
 
     assert TestClient(research_main.create_app()).get("/sources").status_code == 503
+
+
+async def test_a_source_an_ai_job_runs_on_cannot_be_deleted() -> None:
+    manager, _, _ = _manager()
+    await manager.upsert(_groq())
+    await manager.tasks.set("advisor", backend="groq", model="g2")
+
+    with pytest.raises(SourceInUseError, match="advisor"):
+        await manager.delete("groq")
+
+
+async def test_a_sources_definition_is_looked_up_by_name() -> None:
+    manager, _, _ = _manager()
+    await manager.upsert(_groq())
+
+    assert manager.source("groq") == _groq()
+    assert manager.source("ollama") is None

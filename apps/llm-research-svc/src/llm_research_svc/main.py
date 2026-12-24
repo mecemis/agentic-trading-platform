@@ -18,7 +18,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException
 from platform_llm.custom_sources import KEY_ENV_PREFIX, CustomSource
 from platform_llm.registry import LLMBackendRegistry, build_registry
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from llm_research_svc.config import LLMResearchSettings
@@ -50,11 +50,12 @@ from llm_research_svc.squeeze_analysis.wiring import build_squeeze_analysis
 from llm_research_svc.strategy_draft import init_strategy_draft_api
 from llm_research_svc.strategy_draft import router as strategy_draft_router
 from llm_research_svc.strategy_draft.wiring import build_strategy_draft
+from llm_research_svc.task_llm import PostgresTaskStore, TaskRouting, UnknownTaskError
 from llm_research_svc.wiring import (
-    build_classifier,
     build_control,
     build_outcome_worker,
     build_runner,
+    classifier_for_job,
     classifier_models,
 )
 from platform_config import get_clock, get_nats
@@ -80,6 +81,7 @@ _ready: bool = False
 _control: ResearchControl | None = None
 _registry: LLMBackendRegistry | None = None
 _sources: SourceManager | None = None
+_tasks: TaskRouting | None = None
 
 
 async def ensure_research_stream() -> None:
@@ -92,26 +94,27 @@ async def ensure_research_stream() -> None:
         logger.warning("research_stream_ensure_failed", error=str(exc), error_type=type(exc).__name__)
 
 
-async def _cycle_loop(runner: ResearchRunner, control: ResearchControl, settings: LLMResearchSettings) -> None:
+async def _cycle_loop(
+    runner: ResearchRunner, control: ResearchControl, jobs: TaskRouting, settings: LLMResearchSettings
+) -> None:
     """Run cycles when enabled + due, polling control frequently.
 
     Gates on ``control.enabled`` (pause = skip cycles, zero LLM calls) and swaps
-    the classifier when the controlled model changes — both take effect within
-    ``_CONTROL_POLL_S`` rather than a full cycle interval.
+    the classifier when the ``classify`` job's source or model changes — both
+    take effect within ``_CONTROL_POLL_S`` rather than a full cycle interval.
     """
     loop = asyncio.get_running_loop()
     next_due = loop.time()
-    active_backend: str = settings.llm_backend
+    active: tuple[str, str] | None = None
     while True:
         try:
             state = await control.get_state()
             if state.enabled and loop.time() >= next_due:
-                if state.model != runner.classify_model or state.backend != active_backend:
-                    new_clf = build_classifier(settings, model=state.model, backend=state.backend)
-                    if new_clf is not None:
-                        runner.set_classifier(new_clf)
-                        active_backend = state.backend
-                        logger.info("research_model_switched", model=state.model, backend=state.backend)
+                if await jobs.effective("classify") != active:
+                    classifier, backend, model = await classifier_for_job(settings, jobs)
+                    runner.set_classifier(classifier)
+                    active = (backend, model)
+                    logger.info("research_model_switched", model=model, backend=backend)
                 await runner.run_cycle()
                 next_due = loop.time() + settings.cycle_interval_s
         except asyncio.CancelledError:
@@ -174,7 +177,7 @@ async def _news_calibration_loop(worker: NewsCalibrationWorker, interval_s: int)
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Startup + shutdown: infra, control, background loops. Own DB engine."""
-    global _ready, _control, _registry, _sources  # noqa: PLW0603 — liveness + control/registry/source singletons
+    global _ready, _control, _registry, _sources, _tasks  # noqa: PLW0603 — liveness + control/registry/source/job singletons
 
     settings = LLMResearchSettings()
     # Prefer the platform-common infra vars (DATABASE_URL / NATS_URL) when set,
@@ -199,12 +202,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         control = build_control(settings, session_factory=session_factory, registry=registry)
         # Operator-added sources join the registry before the control loads,
         # so a stored choice of one of them is still valid after a restart.
+        jobs = TaskRouting(registry=registry, control=control, store=PostgresTaskStore(session_factory))
         sources = SourceManager(
             store=PostgresSourceStore(session_factory),
             registry=registry,
             control=control,
             timeout_s=float(settings.llm_timeout_s),
             metrics=LLM_METRICS,
+            tasks=jobs,
         )
         try:
             await sources.load()
@@ -216,23 +221,34 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         except Exception as exc:  # noqa: BLE001 — fall back to env defaults if DB unavailable
             logger.warning("research_control_load_failed", error=str(exc), error_type=type(exc).__name__)
         _control = control
+        try:
+            await jobs.load()
+        except Exception as exc:  # noqa: BLE001 — every job then follows the general choice
+            logger.warning("task_llm_load_failed", error=str(exc), error_type=type(exc).__name__)
+        _tasks = jobs
 
         # Narrative Intel → Opportunities AI analysis (operator tooling; reads the
         # materialized narrative snapshots, DB + HTTP only, no NATS, no persistence).
         init_narrative_analysis_api(
-            build_narrative_analysis(settings, session_factory=session_factory, registry=registry, control=control)
+            build_narrative_analysis(
+                settings, session_factory=session_factory, registry=registry, control=control, routing=jobs
+            )
         )
 
         # Markets → per-pair chart AI analysis (operator tooling; candles from the
         # DB, levels from market-data-svc over HTTP, news from the news store —
         # DB + HTTP only, no NATS, no persistence).
         init_market_analysis_api(
-            build_market_analysis(settings, session_factory=session_factory, registry=registry, control=control)
+            build_market_analysis(
+                settings, session_factory=session_factory, registry=registry, control=control, routing=jobs
+            )
         )
         # Strategies → draft a rules strategy from a description (no persistence).
-        init_strategy_draft_api(build_strategy_draft(registry=registry, control=control))
+        init_strategy_draft_api(build_strategy_draft(registry=registry, control=control, routing=jobs))
         init_squeeze_analysis_api(
-            build_squeeze_analysis(settings, session_factory=session_factory, registry=registry, control=control)
+            build_squeeze_analysis(
+                settings, session_factory=session_factory, registry=registry, control=control, routing=jobs
+            )
         )
 
         # Always start the loop (if the LLM backend is available); on/off is now a
@@ -240,14 +256,16 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         tasks: list[asyncio.Task[None]] = []
         runner = build_runner(settings, nats=get_nats(), session_factory=session_factory)
         if runner is not None:
-            tasks.append(asyncio.create_task(_cycle_loop(runner, control, settings), name="research-cycle"))
+            tasks.append(asyncio.create_task(_cycle_loop(runner, control, jobs, settings), name="research-cycle"))
             worker = build_outcome_worker(settings, session_factory=session_factory)
             tasks.append(asyncio.create_task(_outcome_loop(worker, _OUTCOME_INTERVAL_S), name="research-outcome"))
 
         # News feature (research/operator tooling; DB + HTTP only, no NATS).
         news: NewsComponents | None = None
         if settings.news_enabled:
-            news = build_news(settings, session_factory=session_factory, registry=registry, control=control)
+            news = build_news(
+                settings, session_factory=session_factory, registry=registry, control=control, routing=jobs
+            )
             init_news_api(news.api_context)
             tasks.append(
                 asyncio.create_task(
@@ -333,6 +351,29 @@ class SourceBody(BaseModel):
     structured_output: str = "json_schema"
 
 
+class TaskUpdate(BaseModel):
+    """A job's own pick; ``backend: null`` returns the job to the general choice."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    backend: str | None = Field(default=None, max_length=32)
+    model: str | None = Field(default=None, max_length=200)
+
+
+def _require_tasks() -> TaskRouting:
+    if _tasks is None:
+        raise HTTPException(status_code=503, detail="AI jobs not initialized")
+    return _tasks
+
+
+async def _task_row(jobs: TaskRouting, task: str) -> dict[str, Any]:
+    try:
+        rows = {row["task"]: row for row in await jobs.view()}
+        return rows[task]
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=f"no AI job named {task!r}") from exc
+
+
 def _require_sources() -> SourceManager:
     if _sources is None:
         raise HTTPException(status_code=503, detail="sources not initialized")
@@ -392,6 +433,28 @@ def create_app(settings: LLMResearchSettings | None = None) -> FastAPI:
         except (ModelNotAllowedError, BackendNotAllowedError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return _control_view(cfg, state)
+
+    @app.get("/control/tasks")
+    async def list_tasks() -> dict[str, Any]:
+        return {"tasks": await _require_tasks().view()}
+
+    @app.get("/control/tasks/{task}")
+    async def get_task(task: str) -> dict[str, Any]:
+        """One job's pick and what it runs on; an added source comes with its definition (never a key)."""
+        row = await _task_row(_require_tasks(), task)
+        source = _sources.source(row["effective_backend"]) if _sources is not None else None
+        return {**row, "source": source.model_dump(mode="json") if source is not None else None}
+
+    @app.put("/control/tasks/{task}")
+    async def set_task(task: str, update: TaskUpdate) -> dict[str, Any]:
+        jobs = _require_tasks()
+        try:
+            await jobs.set(task, backend=update.backend, model=update.model)
+        except UnknownTaskError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except (ModelNotAllowedError, BackendNotAllowedError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"tasks": await jobs.view()}
 
     @app.get("/sources")
     async def list_sources() -> dict[str, Any]:

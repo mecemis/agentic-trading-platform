@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
-import type { LlmSourceInput, LlmSourcesResponse } from '@/api/client';
+import type { AiTask, LlmSourceInput, LlmSourcesResponse } from '@/api/client';
 import type { TradingEnvironment } from '@/types/settings';
 
 const CONTROL_STALE_MS = 30_000;
@@ -23,6 +23,24 @@ export function useUpdateResearchControl() {
       api.setResearchControl(body),
     onSuccess: (control) => {
       queryClient.setQueryData(['research-control'], control);
+      // Jobs on the general choice now run on the new one.
+      void queryClient.invalidateQueries({ queryKey: ['ai-tasks'] });
+    },
+  });
+}
+
+/** Each AI job's own source and model, and what it runs on now. */
+export function useAiTasks() {
+  return useQuery({ queryKey: ['ai-tasks'], queryFn: api.getAiTasks, staleTime: CONTROL_STALE_MS });
+}
+
+export function useSetAiTask() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ task, backend, model }: { task: AiTask; backend: string | null; model: string | null }) =>
+      api.setAiTask(task, { backend, model }),
+    onSuccess: (tasks) => {
+      queryClient.setQueryData(['ai-tasks'], tasks);
     },
   });
 }
@@ -39,6 +57,7 @@ function useSourceMutation<T extends unknown[]>(mutationFn: (...args: T) => Prom
     onSuccess: (sources) => {
       queryClient.setQueryData(['llm-sources'], sources);
       void queryClient.invalidateQueries({ queryKey: ['research-control'] });
+      void queryClient.invalidateQueries({ queryKey: ['ai-tasks'] });
     },
   });
 }

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { SettingsPage } from './SettingsPage';
 import type { ResearchControl } from '@/api/client';
@@ -10,6 +10,8 @@ vi.mock('@/api/client', () => ({
     getResearchControl: vi.fn(),
     setResearchControl: vi.fn(),
     getLlmSources: vi.fn(),
+    getAiTasks: vi.fn(),
+    setAiTask: vi.fn(),
     putLlmSource: vi.fn(),
     deleteLlmSource: vi.fn(),
     getDashboardOverview: vi.fn(),
@@ -81,6 +83,9 @@ beforeEach(() => {
   vi.mocked(api.getResearchControl).mockResolvedValue(control);
   vi.mocked(api.setResearchControl).mockResolvedValue(control);
   vi.mocked(api.getLlmSources).mockResolvedValue({ sources: [], key_env_prefix: 'LLM_KEY_' });
+  vi.mocked(api.getAiTasks).mockResolvedValue({
+    tasks: [{ task: 'advisor', backend: null, model: null, effective_backend: 'ollama', effective_model: 'qwen2.5:7b' }],
+  });
   vi.mocked(api.getDashboardOverview).mockResolvedValue(overview);
   vi.mocked(api.getPlatformStatus).mockResolvedValue(platformStatus);
   vi.mocked(api.setMaintenanceMode).mockReset();
@@ -92,20 +97,22 @@ describe('SettingsPage — AI analysis card', () => {
   test('renders available backends and the active model', async () => {
     renderPage();
 
-    const backendSelect = (await screen.findByLabelText('Source')) as HTMLSelectElement;
+    const card = await screen.findByTestId('ai-analysis-card');
+    const backendSelect = (await within(card).findByLabelText('Source')) as HTMLSelectElement;
     expect(backendSelect.value).toBe('ollama');
-    expect(screen.getByRole('option', { name: 'anthropic' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'openai' })).toBeInTheDocument();
-    expect((screen.getByLabelText('Model') as HTMLSelectElement).value).toBe('qwen2.5:7b');
+    expect(within(card).getByRole('option', { name: 'anthropic' })).toBeInTheDocument();
+    expect(within(card).getByRole('option', { name: 'openai' })).toBeInTheDocument();
+    expect((within(card).getByLabelText('Model') as HTMLSelectElement).value).toBe('qwen2.5:7b');
   });
 
   test('switching backend resets the model to its default and saves as one update', async () => {
     renderPage();
-    const backendSelect = await screen.findByLabelText('Source');
+    const card = await screen.findByTestId('ai-analysis-card');
+    const backendSelect = await within(card).findByLabelText('Source');
 
     fireEvent.change(backendSelect, { target: { value: 'openai' } });
 
-    const modelSelect = screen.getByLabelText('Model') as HTMLSelectElement;
+    const modelSelect = within(card).getByLabelText('Model') as HTMLSelectElement;
     expect(modelSelect.value).toBe('openai/gpt-oss-120b');
 
     fireEvent.click(screen.getByRole('button', { name: 'Apply source & model' }));
@@ -124,6 +131,14 @@ describe('SettingsPage — AI analysis card', () => {
     await waitFor(() => {
       expect(api.setResearchControl).toHaveBeenCalledWith({ enabled: false });
     });
+  });
+
+  test('each AI job, the advisor included, gets its own source and model below it', async () => {
+    renderPage();
+
+    const jobs = await screen.findByTestId('ai-tasks-card');
+    const advisor = await within(jobs).findByTestId('ai-task-advisor');
+    expect(within(advisor).getByText('Advisor')).toBeInTheDocument();
   });
 });
 

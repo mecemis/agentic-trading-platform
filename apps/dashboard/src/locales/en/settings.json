@@ -4,7 +4,7 @@
     "subtitle": "Runtime switches — applied through audited service control paths, no restarts"
   },
   "ai": {
-    "title": "AI Analysis",
+    "title": "General AI source",
     "on": "ON",
     "off": "OFF",
     "failedToLoad": "failed to load",
@@ -20,7 +20,38 @@
     "backendCodex": "OpenAI Codex CLI · operator auth",
     "backendAnthropic": "Anthropic API · cloud",
     "backendOpenai": "OpenAI-compatible API · cloud or local",
-    "note": "Drives news \"Analyze with AI\" and the shadow research pipeline. Only backends reachable in this environment are listed; switching resets the model to the backend's default. Changes persist and are audited."
+    "note": "The source and model every AI job runs on unless it has its own pick in AI jobs below: news labelling, the analyses, strategy drafts and the advisor. Only backends reachable here are listed; switching the source resets the model to that backend's default. Changes are saved and audited."
+  },
+  "tasks": {
+    "title": "AI jobs",
+    "failedToLoad": "could not be loaded",
+    "source": "Source",
+    "model": "Model",
+    "general": "General ({{backend}} · {{model}})",
+    "save": "Save",
+    "saving": "Saving…",
+    "saveFailed": "save failed",
+    "job": {
+      "classify": "News labelling",
+      "news_analysis": "News analysis",
+      "news_synthesis": "News summary",
+      "market_analysis": "Market analysis",
+      "narrative_analysis": "Narrative / opportunity analysis",
+      "squeeze_analysis": "Squeeze analysis",
+      "strategy_draft": "Strategy draft",
+      "advisor": "Advisor"
+    },
+    "hint": {
+      "classify": "runs in the background on every new headline",
+      "news_analysis": "\"Analyse with AI\" on an article",
+      "news_synthesis": "the summary in the news window",
+      "market_analysis": "the chart analysis on Markets",
+      "narrative_analysis": "the Opportunities and Radar windows",
+      "squeeze_analysis": "the Squeeze page windows",
+      "strategy_draft": "turns a described strategy into rules",
+      "advisor": "questions on the Advisor page"
+    },
+    "note": "General is the source and model chosen in the card above. A one-off choice in an analysis window wins over the job's pick. Codex and Claude CLI spend your own quota: news labelling runs all the time, so a local model suits it best. Changes are saved and audited, and apply from the job's next call."
   },
   "cache": {
     "title": "AI Analysis Cache",

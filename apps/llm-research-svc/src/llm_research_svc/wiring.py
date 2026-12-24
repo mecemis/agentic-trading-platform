@@ -26,6 +26,7 @@ from llm_research_svc.outcome_worker import OutcomeWorker, make_candle_price_fet
 from llm_research_svc.publisher import ShadowPublisher
 from llm_research_svc.runner import ResearchRunner
 from llm_research_svc.store.postgres import PostgresResearchStore
+from llm_research_svc.task_llm import TaskRouting
 from platform_config.nats_client import NatsBus
 from platform_observability import get_logger
 
@@ -77,9 +78,23 @@ def build_classifier(
     if llm is None:
         return None
     if model is not None:
-        classify_model = critique_model = model
-    else:
-        classify_model, critique_model = classifier_models(settings)
+        return _classifier(settings, llm, model, model)
+    return _classifier(settings, llm, *classifier_models(settings))
+
+
+async def classifier_for_job(settings: LLMResearchSettings, routing: TaskRouting) -> tuple[EventClassifier, str, str]:
+    """The classifier for the ``classify`` job's current pick: (classifier, backend, model).
+
+    The client comes from the registry, so an operator-added source can label
+    news as well as a built-in backend. One model serves both passes.
+    """
+    llm, model, backend = await routing.resolver("classify")()
+    return _classifier(settings, llm, model, model), backend, model
+
+
+def _classifier(
+    settings: LLMResearchSettings, llm: LLMClient, classify_model: str, critique_model: str
+) -> EventClassifier:
     return EventClassifier(
         llm=llm,
         # In-memory cache: single-process shadow service. The DB UNIQUE(dedup_key)

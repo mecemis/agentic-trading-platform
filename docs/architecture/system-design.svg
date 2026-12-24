@@ -193,13 +193,14 @@
 <path class="edge sync" d="M1245 478 L1245 498" marker-end="url(#a-sync)"/>
 <g class="box "><rect x="910" y="580" width="210" height="56" rx="8"/>
 <text class="title" x="1015.0" y="602">llm-research-svc<tspan class="port"> :8020</tspan></text>
-<text class="sub" x="1015.0" y="619">analyses · strategy rule drafts</text>
+<text class="sub" x="1015.0" y="619">analyses · drafts · a model per AI job</text>
 </g>
 <g class="box "><rect x="1140" y="580" width="210" height="56" rx="8"/>
 <text class="title" x="1245.0" y="602">narrative-svc<tspan class="port"> :8080</tspan></text>
 <text class="sub" x="1245.0" y="619">collects daily · narratives · flows</text>
 </g>
 <path class="edge sync" d="M1100 580 L1160 562" marker-end="url(#a-sync)"/>
+<path class="edge read" d="M912 470 L900 470 L900 608 L908 608" marker-end="url(#a-read)"/>
 <g class="box store"><rect x="1140" y="654" width="210" height="46" rx="8"/>
 <text class="title" x="1245.0" y="676">Ollama (local)</text>
 <text class="sub" x="1245.0" y="693">qwen2.5:14b · bge-m3</text>
@@ -251,5 +252,6 @@
 <g class="pill guard"><rect x="1100" y="882" width="34" height="20" rx="10"/></g><text class="legend" x="1142" y="896">deterministic guard</text>
 <text class="note" x="30" y="932">Paper only: `live` is not a valid environment anywhere, so a live order cannot be expressed. The gateway serves every dashboard read and proxies the AI analyses and strategy drafts; a draft is stored only when a person adds it, then passes the same gates.</text>
 <text class="note" x="30" y="952">The advisor reads risk-engine, paper-execution, promotion and strategy-registry the same way (GET, viewer token); CI proves each of their write routes refuses it.</text>
-<text class="note" x="30" y="972">Source of truth for event subjects: platform_events.subjects. Services and ports: docs/architecture/README.md.</text>
+<text class="note" x="30" y="972">Settings picks a source and model for each AI job, the advisor included; the advisor reads its pick from llm-research-svc before a question.</text>
+<text class="note" x="30" y="992">Source of truth for event subjects: platform_events.subjects. Services and ports: docs/architecture/README.md.</text>
 </svg>

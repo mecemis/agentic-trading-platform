@@ -34,9 +34,10 @@ from platform_rag.retrieval import DenseRetriever
 from platform_rag.snapshot import build_corpus
 from platform_security import JWTSettings
 
-from advisor_agent.conversation import Advisor, Conversation
+from advisor_agent.conversation import Advisor, Conversation, SwitchingAdvisor
 from advisor_agent.graph import AdvisorResult, Deps, ask
 from advisor_agent.live import Services
+from advisor_agent.model_choice import ResearchModelChoice
 from advisor_agent.tools import ReadOnlyServices, ServiceURLs, mint_viewer_token
 
 DEFAULT_MODEL = "qwen2.5:14b"
@@ -107,7 +108,8 @@ def build_app_from_env() -> Any:
 
     The runner passes no arguments, so the model settings come from the
     environment: ``ADVISOR_MODEL``, ``ADVISOR_ROUTER_MODEL``, ``ADVISOR_EMBED_MODEL``,
-    ``ADVISOR_BACKEND`` and ``ADVISOR_TRACING=1``. Live-status tools need
+    ``ADVISOR_BACKEND`` and ``ADVISOR_TRACING=1``. These are the fallback: a
+    source and model picked for the advisor in Settings win from the next question. Live-status tools need
     ``ADVISOR_SERVICE_TOKEN``; the runner exports the ``SERVICE_URL_*`` they call.
     """
     from advisor_agent.api import build_app
@@ -121,7 +123,19 @@ def build_app_from_env() -> Any:
     args.backend = os.environ.get("ADVISOR_BACKEND", args.backend)
     deps, _ = build_deps(args, services=services_from_env())
     tracing = os.environ.get("ADVISOR_TRACING", "") == "1"
-    return build_app(Advisor(deps), jwt_settings=JWTSettings(), tracing=tracing)
+    return build_app(_conversation(deps), jwt_settings=JWTSettings(), tracing=tracing)
+
+
+def _conversation(deps: Deps) -> Conversation:
+    """Follow the source and model Settings picks for the advisor, when the research service is known.
+
+    The runner exports ``SERVICE_URL_LLM_RESEARCH``; without it (a bare
+    ``serve``) the advisor runs on the models it was started with.
+    """
+    research = os.environ.get("SERVICE_URL_LLM_RESEARCH")
+    if not research:
+        return Advisor(deps)
+    return SwitchingAdvisor(deps, ResearchModelChoice(research))
 
 
 def main(argv: Sequence[str] | None = None) -> int:

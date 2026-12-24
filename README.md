@@ -141,15 +141,34 @@ family](docs/guides/new-strategy-family.md) (with a complete example).
 
 ## AI sources
 
-The AI analyses (news, chart, narrative and squeeze reads) run on whichever
-source is picked in **Settings → AI Analysis**. Local Ollama is the default and
-needs nothing. Two ways to add more:
+Every AI job runs on a source and a model you pick in **Settings**. **General
+AI source** sets the choice every job follows by default. **AI jobs** lets
+each job have its own:
+
+| Job | Where it runs |
+|---|---|
+| News labelling | in the background, on every new headline |
+| News analysis, news summary | the news windows |
+| Market, narrative and squeeze analysis | the analysis windows on those pages |
+| Strategy draft | Strategies → describe a strategy |
+| Advisor | the Advisor page |
+
+A job left on **General** follows the general choice. A one-off choice in an
+analysis window wins over the job's pick. Picks are stored in
+`research.task_llm`, audited, and apply from the job's next call, with no
+restart. The advisor reads its pick from the research service (cached for 10
+seconds). If it cannot reach the research service, it keeps the models in its
+`ADVISOR_*` settings.
+
+Codex and Claude CLI spend your own quota, and news labelling runs all the
+time, so a local model suits it best. Local Ollama is the default and needs
+nothing. Two ways to add more sources:
 
 **From the dashboard, no restart.** **Settings → AI Sources** adds any
 OpenAI-compatible API: a name, a base URL and its models. That covers hosted
 APIs such as OpenRouter, Groq, Together and DeepSeek, and local servers such
-as vLLM, LM Studio and llama.cpp. The source then appears in the AI Analysis
-picker.
+as vLLM, LM Studio and llama.cpp. The source then appears in every source
+picker, the advisor's included.
 
 | Field | Example |
 |---|---|
@@ -158,8 +177,8 @@ picker.
 | Models | `llama-3.3-70b-versatile, qwen-qwq-32b` |
 | Output | `json_schema`, or `prompt` for servers without schema support |
 
-The key is never typed into the dashboard. The research service reads it from
-`LLM_KEY_<NAME>` in `.env` (`groq` → `LLM_KEY_GROQ`, `my-vllm` →
+The key is never typed into the dashboard. The research service and the
+advisor read it from `LLM_KEY_<NAME>` in `.env` (`groq` → `LLM_KEY_GROQ`, `my-vllm` →
 `LLM_KEY_MY_VLLM`); add it there and restart the services (step 3 below). Local
 servers need no key. The card shows whether each key is set, never the key itself.
 
@@ -197,7 +216,7 @@ that account's plan.
    # LLM_RESEARCH_CODEX_REASONING_EFFORT=low          # minimal|low|medium|high|xhigh
    ```
 
-   Each `..._MODELS` list is what **Settings → AI Analysis** offers for that
+   Each `..._MODELS` list is what the **Settings** pickers offer for that
    source, first entry first. Claude Code takes its aliases (`sonnet`, `opus`,
    `haiku`) or full model ids. For Codex, list the names `/model` shows in
    the CLI, for example `LLM_RESEARCH_CODEX_CLI_MODELS=default,<model-a>,<model-b>`.
@@ -206,8 +225,8 @@ that account's plan.
    `launchctl kickstart -k gui/$(id -u)/<your services label>`. The supervisor
    reads `.env` once when it starts, so killing one service brings it back
    with the old values.
-4. Pick **claude** or **codex** in **Settings → AI Analysis**, with a model,
-   and apply.
+4. Pick **claude** or **codex** in **Settings → General AI source**, or for one
+   job in **AI jobs**, with a model, and apply.
 
 If the source does not appear, the service did not find the executable: at
 startup it offers a CLI only when the switch is on and the path resolves
@@ -244,8 +263,10 @@ Sources**.
    `llm_research_svc.config`.
 4. Turn it on in `.env` as above.
 
-The advisor uses the built-in backends (`ADVISOR_BACKEND`), not dashboard-added
-sources.
+The advisor follows its **AI jobs** pick, an added source included. Its
+`ADVISOR_BACKEND` and `ADVISOR_MODEL` settings are the fallback. The retrieval
+embedder (`ADVISOR_EMBED_MODEL`, `bge-m3`) is not a Settings pick: a different
+embedding model needs the search index rebuilt.
 
 ## Checks
 

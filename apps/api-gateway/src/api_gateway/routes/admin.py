@@ -122,6 +122,19 @@ class ResearchControlRequest(BaseModel):
 _SOURCE_NAME_PATTERN = r"^[a-z][a-z0-9-]{1,31}$"
 
 
+#: AI job names are lower-case words joined by underscores (``task_llm.TASKS``).
+_TASK_NAME_PATTERN = r"^[a-z][a-z_]{1,31}$"
+
+
+class TaskLlmRequest(BaseModel):
+    """One AI job's own source and model; ``backend: null`` returns it to the general choice."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    backend: str | None = Field(default=None, max_length=32, description="Source name, or null for the general choice")
+    model: str | None = Field(default=None, max_length=200, description="Model; null takes the source's default")
+
+
 class LlmSourceRequest(BaseModel):
     """An OpenAI-compatible API to offer as an AI source. No key: see below.
 
@@ -817,6 +830,34 @@ async def set_research_control(body: ResearchControlRequest) -> Any:
         environment="shadow",
     )
     logger.info("research_control_set", **payload)
+    return result
+
+
+@router.get(
+    "/research/tasks",
+    summary="List the AI jobs and the source and model each runs on",
+    description="News labelling, each analysis, strategy drafts and the advisor, with their own pick if any.",
+)
+async def list_research_tasks() -> Any:
+    return await _forward_request("GET", f"{_urls.llm_research}/control/tasks")
+
+
+@router.put(
+    "/research/tasks/{task}",
+    summary="Set or clear one AI job's source and model",
+    description="Give a job its own source and model, or send backend null to follow the general choice.",
+)
+async def set_research_task(body: TaskLlmRequest, task: str = PathParam(pattern=_TASK_NAME_PATTERN)) -> Any:
+    payload = body.model_dump()
+    result = await _forward_request("PUT", f"{_urls.llm_research}/control/tasks/{task}", json_body=payload)
+    _publish_audit(
+        action="research_task_llm_set",
+        actor=_operator,
+        target=task,
+        payload={"request": payload},
+        environment="shadow",
+    )
+    logger.info("research_task_llm_set", task=task, backend=body.backend, model=body.model)
     return result
 
 

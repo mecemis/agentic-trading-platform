@@ -112,6 +112,7 @@
       "llm_source_deleted": "AI kaynağı silindi",
       "risk_multiplier_set": "Risk çarpanı ayarlandı",
       "research_control_set": "Araştırma ayarı değişti",
+      "research_task_llm_set": "AI işinin kaynağı değişti",
       "symbol_disabled": "Sembol devre dışı bırakıldı",
       "symbol_enabled": "Sembol açıldı",
       "kill_switch_activated": "Kill switch devreye girdi",

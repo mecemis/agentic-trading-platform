@@ -133,8 +133,35 @@ control without a restart (`platform_llm.custom_sources`,
 command: the gateway authenticates no caller. No key is stored or sent through
 the dashboard; a source's key is read from `LLM_KEY_<NAME>` in the service's
 environment, a name derived from the source's so a caller cannot pick another
-secret. The source in use cannot be deleted (409). The advisor keeps to the
-built-in backends.
+secret. A source in use, as the general choice or by any job, cannot be
+deleted (409).
+
+**One source and model per AI job.** `llm_research_svc.task_llm` resolves the
+client for every model call in the platform. The jobs are `classify` (the
+background news labelling), `news_analysis`, `news_synthesis`,
+`market_analysis`, `narrative_analysis`, `squeeze_analysis`, `strategy_draft`
+and `advisor`. A job may have its own pick in `research.task_llm` (migration
+0008), set from Settings → AI jobs through the gateway
+(`/api/v1/admin/research/tasks`, audited as `audit.admin.research_task_llm_set`).
+The rule is the same for every job:
+
+1. The backend named in a request, if offered (a one-off choice in an analysis
+   window).
+2. Else the job's pick, if its backend is still offered.
+3. Else the general choice in `research.control`.
+
+The model is the request's if that backend serves it, else the pick that chose
+the backend, else that backend's default. A stored pick whose source has gone
+falls back instead of failing.
+
+The advisor is a separate process, so it reads its row from
+`GET /control/tasks/advisor` (cached for 10 s). For an added source the row
+carries the definition but never a key, and the advisor reads `LLM_KEY_<NAME>`
+from its own environment. It builds the client itself and rebuilds its graph
+when the pick changes, sharing one checkpointer, so a conversation carries on
+across a switch. If the research service cannot be reached, or the pick cannot
+be built there, it keeps its `ADVISOR_*` models. The embedder stays fixed,
+because the retrieval index depends on it.
 
 On top of the chat model the client validates every result against the JSON
 schema and retries once with the validation error fed back, raises on a
@@ -430,8 +457,10 @@ Because the gateway does not authenticate its callers, anyone who can reach
 it can use those permissions: it binds to `127.0.0.1`; put it behind your own
 authentication before exposing it beyond a private network.
 
-The advisor does not go through the gateway for its own reads. It calls the services directly
-with a `viewer` token (subject `advisor-agent`) that the operator mints once
+The advisor does not go through the gateway for its own reads. (Its AI-job pick
+comes from llm-research-svc's `/control/tasks/advisor`, which, like the rest of
+that service's control endpoints, is open on localhost only and carries no
+key.) It calls the services directly with a `viewer` token (subject `advisor-agent`) that the operator mints once
 with `advisor mint-token` and hands over as `ADVISOR_SERVICE_TOKEN`. The
 advisor never holds `SECURITY_JWT_SECRET`: with HS256, whoever has the secret
 can mint any role. A viewer holds only read permissions, and the advisor's

@@ -21,6 +21,7 @@ from sqlalchemy import RowMapping, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from llm_research_svc.control import ResearchControl
+from llm_research_svc.task_llm import TaskRouting
 from platform_observability import get_logger
 
 logger = get_logger(__name__)
@@ -31,7 +32,7 @@ class SourceNotFoundError(LookupError):
 
 
 class SourceInUseError(ValueError):
-    """The source is the active backend; switch away before deleting it."""
+    """The source is the active backend or an AI job's pick; switch away before deleting it."""
 
 
 class SourceStore(Protocol):
@@ -131,8 +132,10 @@ class SourceManager:
         timeout_s: float,
         metrics: LLMMetrics,
         environ: Mapping[str, str] | None = None,
+        tasks: TaskRouting | None = None,
     ) -> None:
         self._store = store
+        self._tasks = tasks
         self._registry = registry
         self._control = control
         self._timeout_s = timeout_s
@@ -155,9 +158,20 @@ class SourceManager:
             raise SourceNotFoundError(f"no source named {name!r}")
         if (await self._control.get_state()).backend == name:
             raise SourceInUseError(f"{name!r} is the active source; switch to another before deleting it")
+        jobs = self._tasks.tasks_using(name) if self._tasks is not None else []
+        if jobs:
+            raise SourceInUseError(f"{name!r} is picked for {', '.join(jobs)}; switch those jobs before deleting it")
         await self._store.delete(name)
         self._apply([s for s in self._sources if s.name != name])
         logger.info("llm_source_deleted", name=name)
+
+    @property
+    def tasks(self) -> TaskRouting | None:
+        return self._tasks
+
+    def source(self, name: str) -> CustomSource | None:
+        """An added source's definition (never its key), or None for a built-in backend."""
+        return next((s for s in self._sources if s.name == name), None)
 
     def view(self) -> list[dict[str, Any]]:
         """What the dashboard shows: never the key, only where it is read from."""
