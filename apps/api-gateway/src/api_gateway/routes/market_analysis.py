@@ -73,6 +73,8 @@ class AnalyzeProxyRequest(BaseModel):
     requested_by: str = Field(default="operator", min_length=1, max_length=64)
     #: Per-analysis AI source override (dashboard dropdown); None = runtime default.
     backend: str | None = Field(default=None, max_length=24)
+    #: Model within that backend; None = the job's pick or the backend's default.
+    model: str | None = Field(default=None, max_length=64)
     exchange: str = Field(default="binance", min_length=1, max_length=32)
     #: Chart interval whose computed levels anchor the read (chart parity).
     interval: str = Field(default="1h", max_length=8)
@@ -97,6 +99,8 @@ class FuseProxyRequest(BaseModel):
 
     requested_by: str = Field(default="operator", min_length=1, max_length=64)
     backend: str | None = Field(default=None, max_length=24)
+    #: Model within that backend; None = the job's pick or the backend's default.
+    model: str | None = Field(default=None, max_length=64)
     #: Venue of the fused symbol — decides the accepted symbol shape downstream.
     exchange: str = Field(default="binance", min_length=1, max_length=32)
     technical: dict[str, Any] | None = None

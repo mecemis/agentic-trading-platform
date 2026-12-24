@@ -53,7 +53,7 @@ _ANALYSIS_TOOL = "analyze_news_impact"
 
 #: Resolves the (client, model, backend_name) to use for one analysis.
 #: ``requested_backend`` is the row's per-analysis override (None = control).
-BackendResolver = Callable[[str | None], Awaitable[tuple[LLMClient, str, str]]]
+BackendResolver = Callable[[str | None, str | None], Awaitable[tuple[LLMClient, str, str]]]
 
 _SYSTEM = (
     "You are a skeptical crypto market research analyst. Assess the likely market "
@@ -228,11 +228,12 @@ class NewsAnalysisWorker:
         analysis_id = str(claim["analysis_id"])
         article_id = str(claim["article_id"])
         requested_backend = claim.get("backend")
+        requested_model = claim.get("requested_model")
         # The queue's prompt_version carries the requested output language
         # (written at queue time; legacy/empty rows → en).
         language = language_of_prompt_version(str(claim.get("prompt_version") or ""))
         try:
-            await self._process(analysis_id, article_id, requested_backend, language)
+            await self._process(analysis_id, article_id, requested_backend, requested_model, language)
         except Exception as exc:  # noqa: BLE001 — failure is a recorded outcome
             status = await self._store.fail_or_requeue_analysis(
                 analysis_id, error=f"{type(exc).__name__}: {exc}", max_attempts=self._max_attempts
@@ -248,7 +249,12 @@ class NewsAnalysisWorker:
         return True
 
     async def _process(
-        self, analysis_id: str, article_id: str, requested_backend: str | None, language: Language
+        self,
+        analysis_id: str,
+        article_id: str,
+        requested_backend: str | None,
+        requested_model: str | None,
+        language: Language,
     ) -> None:
         article = await self._store.get_article(article_id)
         if article is None:
@@ -256,7 +262,7 @@ class NewsAnalysisWorker:
         headline_only = not (article.get("body") or "").strip()
         required = required_impact_assets(article, universe=self._universe)
 
-        llm, model, backend = await self._resolve_backend(requested_backend)
+        llm, model, backend = await self._resolve_backend(requested_backend, requested_model)
         result = await self._call_watching_cancel(
             analysis_id,
             llm.structured_call(

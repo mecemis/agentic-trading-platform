@@ -28,7 +28,7 @@ from llm_research_svc.news.sources.rss import RssNewsSource
 from llm_research_svc.news.store import PostgresNewsStore
 from llm_research_svc.news.synthesis import NewsSynthesizer
 from llm_research_svc.news.worker import NewsIngestWorker
-from llm_research_svc.task_llm import TaskRouting, routing_for
+from llm_research_svc.task_llm import TaskRouting, WindowSource, routing_for
 from platform_observability import get_logger
 
 logger = get_logger(__name__)
@@ -84,8 +84,12 @@ def build_news(
 
     analysis_worker: NewsAnalysisWorker | None = None
     synthesizer: NewsSynthesizer | None = None
+    analysis_window: WindowSource | None = None
+    synthesis_window: WindowSource | None = None
     if registry is not None and control is not None:
         jobs = routing_for(routing, registry, control)
+        analysis_window = jobs.window_source("news_analysis")
+        synthesis_window = jobs.window_source("news_synthesis")
         analysis_worker = NewsAnalysisWorker(
             store=store,
             resolve_backend=jobs.resolver("news_analysis"),
@@ -121,6 +125,8 @@ def build_news(
             synthesizer=synthesizer,
             default_backend=registry.default_backend if registry is not None else "",
             analysis_prompt_version=f"news-{settings.prompt_version}",
+            analysis_window=analysis_window,
+            synthesis_window=synthesis_window,
         ),
         fetcher=fetcher,
     )

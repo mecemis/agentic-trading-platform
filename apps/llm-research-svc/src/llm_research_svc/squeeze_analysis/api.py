@@ -23,6 +23,7 @@ from llm_research_svc.squeeze_analysis.context import (
     SqueezeContextBuilder,
     SqueezeContextError,
 )
+from llm_research_svc.task_llm import WindowSource, backends_view
 from platform_models import SymbolFormatError, normalize_symbol
 from platform_observability import get_logger
 
@@ -42,6 +43,9 @@ class SqueezeAnalysisContext:
     default_backend: str
     #: Backends an analyze request may target (empty = no LLM available).
     allowed_backends: tuple[str, ...] = ()
+    #: The job's starting choices for the window (its pick, or the general
+    #: one). None when no LLM backend is wired.
+    window: WindowSource | None = None
 
 
 _ctx: SqueezeAnalysisContext | None = None
@@ -70,6 +74,8 @@ class SqueezeAnalyzeRequest(BaseModel):
     requested_by: str = Field(default="operator", min_length=1, max_length=64)
     #: Per-analysis AI source override (dashboard dropdown); None = runtime default.
     backend: str | None = Field(default=None, max_length=24)
+    #: Model within that backend; None = the job's pick or the backend's default.
+    model: str | None = Field(default=None, max_length=64)
     exchange: str = Field(default="binance", min_length=1, max_length=32)
     #: Which side is being assessed: shorts squeezed, or longs flushed.
     direction: str = Field(default="short", max_length=8)
@@ -86,6 +92,8 @@ class SqueezeBatchRequest(BaseModel):
     symbols: list[str] = Field(min_length=1, max_length=MAX_BATCH_SYMBOLS)
     requested_by: str = Field(default="operator", min_length=1, max_length=64)
     backend: str | None = Field(default=None, max_length=24)
+    #: Model within that backend; None = the job's pick or the backend's default.
+    model: str | None = Field(default=None, max_length=64)
     exchange: str = Field(default="binance", min_length=1, max_length=32)
     direction: str = Field(default="short", max_length=8)
     language: Language = DEFAULT_LANGUAGE
@@ -94,11 +102,9 @@ class SqueezeBatchRequest(BaseModel):
 @router.get("/backends", summary="Available AI backends for the dropdown")
 async def backends() -> dict[str, Any]:
     ctx = _get_ctx()
-    return {
-        "backends": list(ctx.allowed_backends),
-        "default": ctx.default_backend,
-        "available": ctx.analyzer is not None,
-    }
+    return await backends_view(
+        ctx.window, allowed=ctx.allowed_backends, default=ctx.default_backend, available=ctx.analyzer is not None
+    )
 
 
 @router.post("/{symbol}/analyze", summary="Interpret one symbol's forced-closure pressure")
@@ -129,7 +135,7 @@ async def analyze_squeeze(symbol: str, body: SqueezeAnalyzeRequest | None = None
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     try:
-        return await ctx.analyzer.analyze(context, backend=req.backend, language=req.language)
+        return await ctx.analyzer.analyze(context, backend=req.backend, model=req.model, language=req.language)
     except Exception as exc:  # noqa: BLE001 — surface backend failures as 502
         logger.exception("squeeze_analysis_failed", symbol=normalized, direction=req.direction)
         raise HTTPException(status_code=502, detail=f"analysis failed: {exc}") from exc
@@ -164,7 +170,7 @@ async def analyze_batch(body: SqueezeBatchRequest) -> dict[str, Any]:
 
     try:
         result = await ctx.analyzer.analyze_batch(
-            contexts, direction=body.direction, backend=body.backend, language=body.language
+            contexts, direction=body.direction, backend=body.backend, model=body.model, language=body.language
         )
     except Exception as exc:  # noqa: BLE001 — surface backend failures as 502
         logger.exception("squeeze_batch_analysis_failed", symbols=len(contexts))

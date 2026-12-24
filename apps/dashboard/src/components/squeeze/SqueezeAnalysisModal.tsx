@@ -73,7 +73,7 @@ export function SqueezeAnalysisModal({ symbol, direction, exchange, onClose, onV
     <AnalysisModalShell<SqueezeAnalysisResponse>
       title={t('analysis.title', { symbol })}
       queryKey={['squeeze-analysis', exchange, symbol, direction, backend ?? 'default']}
-      queryFn={() => squeezeAnalysisApi.analyze(symbol, direction, backend, exchange)}
+      queryFn={(pick) => squeezeAnalysisApi.analyze(symbol, direction, pick.backend, exchange, pick.model)}
       backends={backends}
       backend={backend}
       onBackendChange={setBackend}

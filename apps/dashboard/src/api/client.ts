@@ -5,6 +5,7 @@ import type { DashboardPortfolio } from '@/types/portfolio';
 import type { DashboardRisk } from '@/types/risk';
 import type { DashboardStrategies } from '@/types/strategies';
 import type { DashboardNotifications } from '@/types/notifications';
+import type { AnalysisBackends } from '@/types/narrative';
 import type {
   AdminActionResponse,
   DashboardOverview,
@@ -136,6 +137,7 @@ export interface StrategyDraftInput {
   readonly symbol?: string;
   readonly interval?: string;
   readonly backend?: string;
+  readonly model?: string;
 }
 
 /** A model's rules draft for review; nothing is stored until the user adds it. */
@@ -298,6 +300,8 @@ export const api = {
   getStrategyTemplates: () => request<StrategyTemplatesResponse>("/strategies/templates"),
   createStrategy: (body: NewStrategyInput) =>
     request<{ readonly strategy_id: string }>("/strategies", { method: "POST", body: JSON.stringify(body) }),
+  /** Sources and models the draft form may pick, starting from the strategy-draft job's own. */
+  getDraftBackends: () => request<AnalysisBackends>("/strategies/draft/backends"),
   draftStrategy: (body: StrategyDraftInput) =>
     request<StrategyDraftResult>("/strategies/draft", { method: "POST", body: JSON.stringify(body) }),
   getPromotion: (strategyId: string) =>

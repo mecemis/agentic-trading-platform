@@ -1431,6 +1431,7 @@
 .new-strategy__about { margin: var(--space-3) 0; }
 .new-strategy__hint { color: var(--text-muted); font-family: var(--font-sans); }
 .new-strategy__problems { margin: var(--space-2) 0 0; padding-left: var(--space-4); color: var(--color-red); }
+.describe-strategy__ai { display: flex; gap: var(--space-2); }
 .new-strategy__created {
   display: flex;
   align-items: center;

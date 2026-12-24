@@ -125,6 +125,9 @@ export interface AnalysisBackends {
   /** Models each backend accepts. Absent on an older service, in which case
    *  the model picker simply does not appear. */
   readonly models?: Readonly<Record<string, ReadonlyArray<string>>>;
+  /** The model the window's job runs on when nothing is picked (its own pick
+   *  in Settings, or the general one). Null when no backend is wired. */
+  readonly default_model?: string | null;
 }
 
 export interface TokenAnalysisResult {

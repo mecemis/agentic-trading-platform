@@ -74,6 +74,8 @@ class SqueezeAnalyzeProxyRequest(BaseModel):
     requested_by: str = Field(default="operator", min_length=1, max_length=64)
     #: Per-analysis AI source override (dashboard dropdown); None = runtime default.
     backend: str | None = Field(default=None, max_length=24)
+    #: Model within that backend; None = the job's pick or the backend's default.
+    model: str | None = Field(default=None, max_length=64)
     exchange: str = Field(default="binance", min_length=1, max_length=32)
     #: Which side is being assessed: shorts squeezed, or longs flushed.
     direction: Literal["short", "long"] = "short"
@@ -104,6 +106,8 @@ class SqueezeBatchProxyRequest(BaseModel):
     symbols: list[str] = Field(min_length=1, max_length=12)
     requested_by: str = Field(default="operator", min_length=1, max_length=64)
     backend: str | None = Field(default=None, max_length=24)
+    #: Model within that backend; None = the job's pick or the backend's default.
+    model: str | None = Field(default=None, max_length=64)
     exchange: str = Field(default="binance", min_length=1, max_length=32)
     direction: Literal["short", "long"] = "short"
     language: Literal["en", "tr"] = "en"

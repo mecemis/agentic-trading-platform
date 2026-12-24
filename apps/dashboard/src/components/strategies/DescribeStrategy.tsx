@@ -1,10 +1,11 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import type { StrategyDraftInput } from '@/api/client';
 import { currentLocale } from '@/i18n';
+import { AiPickSelects, resolvePick, type AiPick } from '@/components/narrative/analysis/AiPickSelects';
 import { DraftCard } from './DraftCard';
 import type { CreatedStrategy } from './NewStrategyForm';
 
@@ -20,12 +21,24 @@ export function DescribeStrategy({ onCreated }: { readonly onCreated: (created: 
   const [text, setText] = useState('');
   const [symbol, setSymbol] = useState(DEFAULT_SYMBOL);
   const [interval, setInterval] = useState<string>('1h');
+  // Source and model start from the strategy-draft job's own pick; untouched,
+  // the form sends neither and the job decides.
+  const backends = useQuery({ queryKey: ['draft-backends'], queryFn: api.getDraftBackends, staleTime: 60_000 }).data;
+  const [picked, setPicked] = useState<AiPick>({ backend: undefined, model: undefined });
   const draft = useMutation({ mutationFn: (body: StrategyDraftInput) => api.draftStrategy(body) });
 
   const trimmed = text.trim();
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    draft.mutate({ text: trimmed, language: currentLocale(), symbol: symbol.trim().toUpperCase(), interval });
+    const pick = resolvePick(backends, picked.backend, picked.model);
+    draft.mutate({
+      text: trimmed,
+      language: currentLocale(),
+      symbol: symbol.trim().toUpperCase(),
+      interval,
+      ...(pick.backend !== undefined ? { backend: pick.backend } : {}),
+      ...(pick.model !== undefined ? { model: pick.model } : {}),
+    });
   };
 
   return (
@@ -57,6 +70,22 @@ export function DescribeStrategy({ onCreated }: { readonly onCreated: (created: 
             ))}
           </select>
         </label>
+        {backends !== undefined && backends.backends.length > 1 && (
+          <div className="backtest-field" role="group" aria-label={t('describe.source')}>
+            <span>{t('describe.source')}</span>
+            <span className="describe-strategy__ai">
+              <AiPickSelects
+                backends={backends}
+                backend={picked.backend}
+                onBackendChange={(backend) => setPicked({ backend, model: undefined })}
+                model={picked.model}
+                onModelChange={(model) => setPicked({ ...picked, model })}
+                disabled={draft.isPending}
+                className="text-xs font-mono"
+              />
+            </span>
+          </div>
+        )}
         <button type="submit" className="backtest-run" disabled={trimmed.length < MIN_TEXT || draft.isPending}>
           {draft.isPending ? t('describe.drafting') : t('describe.submit')}
         </button>

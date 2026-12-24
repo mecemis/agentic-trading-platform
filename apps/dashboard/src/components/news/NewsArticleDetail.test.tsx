@@ -10,33 +10,23 @@ vi.mock('@/api/news', () => ({
     getArticle: vi.fn(),
     requestAnalysis: vi.fn(),
     getAnalysis: vi.fn(),
+    getBackends: vi.fn(),
     cancelAnalysis: vi.fn(),
     submitMappingFeedback: vi.fn(),
     submitAnalysisFeedback: vi.fn(),
   },
 }));
 
-vi.mock('@/api/client', () => ({
-  api: {
-    getResearchControl: vi.fn(),
-    setResearchControl: vi.fn(),
-  },
-}));
-
 import { newsApi } from '@/api/news';
-import { api } from '@/api/client';
-import type { ResearchControl } from '@/api/client';
+import type { AnalysisBackends } from '@/types/narrative';
 
-const researchControl: ResearchControl = {
-  enabled: true,
-  model: 'qwen2.5:7b',
-  backend: 'ollama',
-  allowed_models: ['qwen2.5:7b'],
-  allowed_backends: ['ollama', 'anthropic'],
-  backends: {
-    ollama: { models: ['qwen2.5:7b'], default_model: 'qwen2.5:7b' },
-    anthropic: { models: ['claude-opus-5-5'], default_model: 'claude-opus-5-5' },
-  },
+// The news-analysis job runs on ollama · qwen2.5:7b (its pick in Settings).
+const analysisBackends: AnalysisBackends = {
+  backends: ['ollama', 'anthropic'],
+  default: 'ollama',
+  default_model: 'qwen2.5:7b',
+  models: { ollama: ['qwen2.5:7b', 'qwen2.5:14b'], anthropic: ['claude-opus-5-5'] },
+  available: true,
 };
 
 const ARTICLE_ID = 'a0000000-0000-0000-0000-00000000000a';
@@ -80,7 +70,7 @@ beforeEach(() => {
   vi.mocked(newsApi.getArticle).mockReset();
   vi.mocked(newsApi.requestAnalysis).mockReset();
   vi.mocked(newsApi.getAnalysis).mockReset();
-  vi.mocked(api.getResearchControl).mockResolvedValue(researchControl);
+  vi.mocked(newsApi.getBackends).mockResolvedValue(analysisBackends);
 });
 
 describe('NewsArticleDetail analyze flow', () => {
@@ -171,7 +161,7 @@ describe('NewsArticleDetail analyze flow', () => {
     expect(screen.getByText('MEV exploit cost a trader $2M.')).toBeInTheDocument();
   });
 
-  test('AI source dropdown defaults to the control backend and sends the pick', async () => {
+  test("AI source dropdown defaults to the job's own source and sends the pick", async () => {
     vi.mocked(newsApi.getArticle).mockResolvedValue(articleDetail);
     vi.mocked(newsApi.requestAnalysis).mockResolvedValue({
       analysis_id: ANALYSIS_ID,
@@ -211,7 +201,7 @@ describe('NewsArticleDetail analyze flow', () => {
     fireEvent.click(screen.getByTestId('analyze-button'));
 
     await waitFor(() => {
-      expect(newsApi.requestAnalysis).toHaveBeenCalledWith(ARTICLE_ID, 'anthropic');
+      expect(newsApi.requestAnalysis).toHaveBeenCalledWith(ARTICLE_ID, 'anthropic', undefined);
     });
   });
 
@@ -256,5 +246,50 @@ describe('NewsArticleDetail analyze flow', () => {
       expect(screen.queryByTestId('cancel-analysis-button')).not.toBeInTheDocument();
     });
     expect(screen.getByTestId('analyze-button')).toBeEnabled();
+  });
+});
+
+describe('NewsArticleDetail one-off AI pick', () => {
+  const queued = {
+    analysis_id: ANALYSIS_ID,
+    status: 'queued',
+    requested_by: 'operator',
+    requested_at: '2026-07-07T06:00:00+00:00',
+    started_at: null,
+    completed_at: null,
+    model_id: '',
+    prompt_version: '',
+    result: null,
+    error: '',
+    attempts: 0,
+  } as const;
+
+  beforeEach(() => {
+    vi.mocked(newsApi.getArticle).mockResolvedValue(articleDetail);
+    vi.mocked(newsApi.requestAnalysis).mockResolvedValue(queued as never);
+    vi.mocked(newsApi.getAnalysis).mockResolvedValue(queued as never);
+  });
+
+  test("an untouched window sends no source, so the job's own pick runs", async () => {
+    renderDetail();
+    await screen.findByTestId('ai-source-select');
+
+    fireEvent.click(screen.getByTestId('analyze-button'));
+
+    await waitFor(() => expect(newsApi.requestAnalysis).toHaveBeenCalledWith(ARTICLE_ID, undefined, undefined));
+    expect(newsApi.getBackends).toHaveBeenCalledWith('analysis');
+  });
+
+  test('a model picked in the window is queued with the source it belongs to', async () => {
+    renderDetail();
+    const model = (await screen.findByTestId('ai-model-select')) as HTMLSelectElement;
+    expect(model.selectedOptions[0].textContent).toBe('qwen2.5:7b (default)');
+
+    fireEvent.change(model, { target: { value: 'qwen2.5:14b' } });
+    fireEvent.click(screen.getByTestId('analyze-button'));
+
+    await waitFor(() =>
+      expect(newsApi.requestAnalysis).toHaveBeenCalledWith(ARTICLE_ID, 'ollama', 'qwen2.5:14b'),
+    );
   });
 });

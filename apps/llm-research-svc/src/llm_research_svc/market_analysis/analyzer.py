@@ -32,7 +32,7 @@ from platform_observability import get_logger
 logger = get_logger(__name__)
 
 #: (client, model, backend_name) for one call. ``requested`` = per-request override.
-BackendResolver = Callable[[str | None], Awaitable[tuple[LLMClient, str, str]]]
+BackendResolver = Callable[[str | None, str | None], Awaitable[tuple[LLMClient, str, str]]]
 
 _PAIR_TOOL = "assess_pair_setup"
 _FUSE_TOOL = "fuse_outlook"
@@ -233,9 +233,10 @@ class MarketPairAnalyzer:
         context: PairContext,
         *,
         requested_backend: str | None = None,
+        model_name: str | None = None,
         language: Language = DEFAULT_LANGUAGE,
     ) -> tuple[MarketPairAnalysis, dict[str, str]]:
-        llm, model, backend = await self._resolve_backend(requested_backend)
+        llm, model, backend = await self._resolve_backend(requested_backend, model_name)
         result = await llm.structured_call(
             system=localize_system(_system_for(context.exchange), language),
             user=build_pair_prompt(context),
@@ -278,10 +279,11 @@ class MarketPairAnalyzer:
         bias: dict[str, Any] | None,
         last_close: float | None,
         requested_backend: str | None = None,
+        model_name: str | None = None,
         language: Language = DEFAULT_LANGUAGE,
     ) -> tuple[FusedOutlook, dict[str, str]]:
         """One small structured call combining the cached component reads."""
-        llm, model, backend = await self._resolve_backend(requested_backend)
+        llm, model, backend = await self._resolve_backend(requested_backend, model_name)
         result = await llm.structured_call(
             system=localize_system(_FUSE_SYSTEM, language),
             user=build_fuse_prompt(symbol=symbol, technical=technical, news=news, bias=bias, last_close=last_close),

@@ -14,19 +14,12 @@ export function useMarketAnalysisControls(): AnalysisControls {
     queryFn: marketAnalysisApi.getBackends,
     staleTime: 5 * 60_000,
   });
-  const [backend, setBackendState] = useState<string | undefined>(undefined);
-  const [model, setModel] = useState<string | undefined>(undefined);
-  // A model name belongs to one backend, so switching source clears it.
-  const setBackend = (next: string) => {
-    setBackendState(next);
-    setModel(undefined);
-  };
+  // The model is picked inside each window, which drops it when the source changes.
+  const [backend, setBackend] = useState<string | undefined>(undefined);
   return {
     backends: backendsQuery.data,
     aiAvailable: backendsQuery.data?.available ?? false,
     backend,
     setBackend,
-    model,
-    setModel,
   };
 }

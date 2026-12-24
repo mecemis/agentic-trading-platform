@@ -8,7 +8,7 @@ import { Bullets, Confidence } from '@/components/narrative/analysis/primitives'
 import { StatusBadge } from '@/components/ui';
 import { newsSynthesisApi } from '@/api/newsSynthesis';
 import { DIRECTION_BADGE, directionLabel } from '@/lib/newsFormat';
-import type { AnalysisBackends } from '@/types/narrative';
+import { useNewsBackends } from '@/hooks/useNews';
 import type { NewsSynthesisResponse } from '@/types/newsSynthesis';
 
 /** React Query key root for syntheses (also the localStorage cache prefix). */
@@ -18,7 +18,6 @@ interface Props {
   readonly symbol: string;
   readonly windowHours: number;
   readonly maxArticles: number;
-  readonly backends: AnalysisBackends | undefined;
   readonly backend: string | undefined;
   readonly onBackendChange: (backend: string) => void;
   readonly onClose: () => void;
@@ -60,20 +59,27 @@ export function NewsSynthesisModal({
   symbol,
   windowHours,
   maxArticles,
-  backends,
   backend,
   onBackendChange,
   onClose,
   onResult,
 }: Props) {
   const { t } = useTranslation('news');
+  // The news summary is its own AI job, with its own pick in Settings.
+  const backends = useNewsBackends('synthesis').data;
   const asset = symbol.split('-')[0];
   return (
     <AnalysisModalShell<NewsSynthesisResponse>
       title={t('synthesis.title', { asset, hours: windowHours })}
       queryKey={[NEWS_SYNTHESIS_QUERY_ROOT, asset, windowHours, maxArticles]}
-      queryFn={async () => {
-        const result = await newsSynthesisApi.synthesize({ symbol, windowHours, maxArticles, backend });
+      queryFn={async (pick) => {
+        const result = await newsSynthesisApi.synthesize({
+          symbol,
+          windowHours,
+          maxArticles,
+          backend: pick.backend,
+          model: pick.model,
+        });
         onResult?.(result);
         return result;
       }}

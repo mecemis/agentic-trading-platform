@@ -16,7 +16,7 @@ from platform_observability import get_logger
 
 logger = get_logger(__name__)
 
-BackendResolver = Callable[[str | None], Awaitable[tuple[LLMClient, str, str]]]
+BackendResolver = Callable[[str | None, str | None], Awaitable[tuple[LLMClient, str, str]]]
 _SYMBOL = re.compile(r"^[A-Z0-9]{2,15}-[A-Z0-9]{2,10}$")
 _MAX_TOKENS = 2000
 _MAX_NOTES = 10
@@ -52,7 +52,7 @@ class StrategyDrafter:
         self._resolve_backend = resolve_backend
 
     async def draft(self, request: DraftRequest) -> DraftResponse:
-        llm, model, backend = await self._resolve_backend(request.backend)
+        llm, model, backend = await self._resolve_backend(request.backend, request.model)
         problems: list[str] | None = None
         cost = 0.0
         for attempt in (1, 2):

@@ -26,7 +26,7 @@ export function OpportunityAnalysisModal({ mode, tokenId, symbol, backends, back
       <AnalysisModalShell
         title={t('modal.dueDiligenceTitle', { symbol: symbol ?? tokenId })}
         queryKey={['narrative-analysis', 'token', id]}
-        queryFn={() => narrativeAnalysisApi.analyzeToken(id, backend)}
+        queryFn={(pick) => narrativeAnalysisApi.analyzeToken(id, pick.backend, pick.model)}
         backends={backends}
         backend={backend}
         onBackendChange={onBackendChange}
@@ -39,7 +39,7 @@ export function OpportunityAnalysisModal({ mode, tokenId, symbol, backends, back
     <AnalysisModalShell
       title={t('modal.mostLogicalTitle')}
       queryKey={['narrative-analysis', 'market']}
-      queryFn={() => narrativeAnalysisApi.analyzeMarket(backend)}
+      queryFn={(pick) => narrativeAnalysisApi.analyzeMarket(pick.backend, pick.model)}
       backends={backends}
       backend={backend}
       onBackendChange={onBackendChange}

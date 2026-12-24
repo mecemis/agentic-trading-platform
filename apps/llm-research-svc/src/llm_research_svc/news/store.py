@@ -302,12 +302,19 @@ class PostgresNewsStore:
     # --------------------------------------------------------------- analyses
 
     async def queue_analysis(
-        self, article_id: str, *, requested_by: str, backend: str | None = None, prompt_version: str = ""
+        self,
+        article_id: str,
+        *,
+        requested_by: str,
+        backend: str | None = None,
+        model: str | None = None,
+        prompt_version: str = "",
     ) -> dict[str, Any] | None:
         """Queue an analysis; idempotent — returns the active row if one exists.
 
         ``backend`` is the operator's per-analysis source override (NULL = the
-        runtime control's backend at claim time). ``prompt_version`` is the
+        job's pick at claim time); ``model`` the model within it (NULL = the
+        job's pick or the backend's default). ``prompt_version`` is the
         requested (language-suffixed) version — the worker reads the output
         language from it and confirms the final value at completion. None when
         the article does not exist.
@@ -326,8 +333,8 @@ class PostgresNewsStore:
             result = await session.execute(
                 text(
                     """
-                    INSERT INTO news.ai_analyses (article_id, requested_by, backend, prompt_version)
-                    VALUES (:article_id, :requested_by, :backend, :prompt_version)
+                    INSERT INTO news.ai_analyses (article_id, requested_by, backend, requested_model, prompt_version)
+                    VALUES (:article_id, :requested_by, :backend, :model, :prompt_version)
                     ON CONFLICT (article_id) WHERE status IN ('queued', 'running') DO NOTHING
                     RETURNING analysis_id, article_id, status, requested_by, requested_at,
                               started_at, completed_at, model_id, prompt_version, result,
@@ -338,6 +345,7 @@ class PostgresNewsStore:
                     "article_id": article_id,
                     "requested_by": requested_by,
                     "backend": backend,
+                    "model": model,
                     "prompt_version": prompt_version,
                 },
             )
@@ -375,7 +383,7 @@ class PostgresNewsStore:
                         FOR UPDATE SKIP LOCKED
                         LIMIT 1
                     )
-                    RETURNING analysis_id, article_id, attempts, backend, prompt_version
+                    RETURNING analysis_id, article_id, attempts, backend, requested_model, prompt_version
                     """
                 )
             )

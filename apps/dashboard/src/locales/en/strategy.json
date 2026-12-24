@@ -222,6 +222,7 @@
     "done": "Resumed. The runner trades it again from the next bar."
   },
   "describe": {
+    "source": "AI source",
     "title": "Describe a strategy",
     "subtitle": "Write the idea in your own words. A model turns it into rules you review; nothing is added until you press Add strategy.",
     "text": "Describe your strategy",

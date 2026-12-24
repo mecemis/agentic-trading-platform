@@ -9,6 +9,7 @@ import type {
   NewsFeedback,
   NewsFeedbackVerdict,
 } from '@/types/news';
+import type { AnalysisBackends } from '@/types/narrative';
 
 import { NEWS_DISABLED_DETAIL, NewsDisabledError } from '@/api/newsErrors';
 
@@ -49,13 +50,16 @@ export const newsApi = {
   },
   getArticle: (articleId: string) =>
     request<NewsArticleDetail>(`/articles/${encodeURIComponent(articleId)}`),
-  requestAnalysis: (articleId: string, backend?: string) =>
+  /** Sources and models a news window may pick, starting from its job's own pick. */
+  getBackends: (job: 'analysis' | 'synthesis') => request<AnalysisBackends>(`/backends?job=${job}`),
+  requestAnalysis: (articleId: string, backend?: string, model?: string) =>
     request<NewsAnalysisSummary>(`/articles/${encodeURIComponent(articleId)}/analyze`, {
       method: 'POST',
       body: JSON.stringify({
         requested_by: 'operator',
         language: currentLocale(),
         ...(backend !== undefined ? { backend } : {}),
+        ...(model !== undefined ? { model } : {}),
       }),
     }),
   getAnalysis: (analysisId: string) =>

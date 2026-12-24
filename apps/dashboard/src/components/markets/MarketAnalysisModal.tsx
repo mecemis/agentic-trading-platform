@@ -111,8 +111,14 @@ export function MarketAnalysisModal({
     <AnalysisModalShell<PairAnalysisResponse>
       title={t('aiModal.analysisTitle', { symbol, interval })}
       queryKey={[PAIR_ANALYSIS_QUERY_ROOT, symbol, exchange, interval]}
-      queryFn={async () => {
-        const result = await marketAnalysisApi.analyzePair({ symbol, exchange, interval, backend });
+      queryFn={async (pick) => {
+        const result = await marketAnalysisApi.analyzePair({
+          symbol,
+          exchange,
+          interval,
+          backend: pick.backend,
+          model: pick.model,
+        });
         onResult?.(result);
         return result;
       }}

@@ -11,7 +11,6 @@ gateway route carries a timeout that covers the slowest backend budget.
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -21,6 +20,7 @@ from pydantic import BaseModel, Field
 
 from llm_research_svc.narrative_analysis.analyzer import NarrativeAnalyzer
 from llm_research_svc.narrative_analysis.snapshot import SnapshotReader, find_narrative, find_portfolio, find_token
+from llm_research_svc.task_llm import WindowSource, backends_view
 from platform_observability import get_logger
 
 logger = get_logger(__name__)
@@ -38,16 +38,15 @@ class NarrativeAnalysisContext:
     reader: SnapshotReader
     analyzer: NarrativeAnalyzer | None
     default_backend: str
-    #: The backend a request with no override would ACTUALLY use. The
-    #: field above is the configured one, which the runtime control can
-    #: have moved off — and a dropdown that names the wrong default is
-    #: worse than none, because it looks like an answer.
-    current_backend: Callable[[], Awaitable[str]] | None = None
     #: Models each backend will accept, so the dashboard can offer the
     #: choice instead of silently using whatever the runtime default is.
     models: dict[str, list[str]] = field(default_factory=dict)
     #: Backends an analyze request may target (empty = no LLM available).
     allowed_backends: tuple[str, ...] = ()
+    #: What a request with no one-off choice ACTUALLY runs on (the job's pick,
+    #: or the general one). The configured default above can be stale, and a
+    #: dropdown that names the wrong default looks like an answer.
+    window: WindowSource | None = None
 
 
 _ctx: NarrativeAnalysisContext | None = None
@@ -94,12 +93,13 @@ class AnalyzeRequest(BaseModel):
 @router.get("/backends", summary="Available AI backends for the dropdown")
 async def backends() -> dict[str, Any]:
     ctx = _get_ctx()
-    return {
-        "backends": list(ctx.allowed_backends),
-        "default": (await ctx.current_backend()) if ctx.current_backend is not None else ctx.default_backend,
-        "models": ctx.models,
-        "available": ctx.analyzer is not None,
-    }
+    return await backends_view(
+        ctx.window,
+        allowed=ctx.allowed_backends,
+        default=ctx.default_backend,
+        available=ctx.analyzer is not None,
+        models=ctx.models,
+    )
 
 
 @router.post("/opportunities/analyze", summary="Analyze the current opportunity set ('most logical now')")

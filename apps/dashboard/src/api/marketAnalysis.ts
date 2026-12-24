@@ -33,6 +33,7 @@ export interface AnalyzePairParams {
   readonly exchange: string;
   readonly interval: string;
   readonly backend?: string;
+  readonly model?: string;
 }
 
 export interface FuseParams {
@@ -40,6 +41,7 @@ export interface FuseParams {
   /** Venue of the symbol — the server gates the symbol shape on it (AAPL vs BTC-USDT). */
   readonly exchange: string;
   readonly backend?: string;
+  readonly model?: string;
   readonly technical?: object | null;
   readonly news?: object | null;
   readonly bias?: object | null;
@@ -48,7 +50,7 @@ export interface FuseParams {
 
 export const marketAnalysisApi = {
   getBackends: () => request<AnalysisBackends>('/backends'),
-  analyzePair: ({ symbol, exchange, interval, backend }: AnalyzePairParams) =>
+  analyzePair: ({ symbol, exchange, interval, backend, model }: AnalyzePairParams) =>
     request<PairAnalysisResponse>(`/${encodeURIComponent(symbol)}/analyze`, {
       method: 'POST',
       body: JSON.stringify({
@@ -57,9 +59,10 @@ export const marketAnalysisApi = {
         interval,
         language: currentLocale(),
         ...(backend !== undefined ? { backend } : {}),
+        ...(model !== undefined ? { model } : {}),
       }),
     }),
-  fuse: ({ symbol, exchange, backend, technical, news, bias, lastClose }: FuseParams) =>
+  fuse: ({ symbol, exchange, backend, model, technical, news, bias, lastClose }: FuseParams) =>
     request<FuseOutlookResponse>(`/${encodeURIComponent(symbol)}/fuse`, {
       method: 'POST',
       body: JSON.stringify({
@@ -67,6 +70,7 @@ export const marketAnalysisApi = {
         exchange,
         language: currentLocale(),
         ...(backend !== undefined ? { backend } : {}),
+        ...(model !== undefined ? { model } : {}),
         technical: technical ?? null,
         news: news ?? null,
         bias: bias ?? null,

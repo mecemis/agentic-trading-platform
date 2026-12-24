@@ -173,6 +173,13 @@ class DraftStrategyRequest(BaseModel):
     symbol: str | None = Field(default=None, pattern=r"^[A-Z0-9]{2,15}-[A-Z0-9]{2,10}$")
     interval: str | None = Field(default=None, max_length=8)
     backend: str | None = Field(default=None, max_length=24)
+    model: str | None = Field(default=None, max_length=64)
+
+
+@router.get("/draft/backends", summary="AI sources and models the draft window may pick from")
+async def draft_backends() -> dict[str, Any]:
+    url = f"{_urls.llm_research}/strategy-draft/backends"
+    return await _forward("GET", url, "llm-research-svc")
 
 
 @router.post("/draft", summary="Draft a rules strategy from a description; creates nothing")

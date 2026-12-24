@@ -35,28 +35,32 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-function analyzeBody(backend?: string): string {
+function analyzeBody(backend?: string, model?: string): string {
   return JSON.stringify({
     requested_by: 'operator',
     language: currentLocale(),
     ...(backend !== undefined ? { backend } : {}),
+    ...(model !== undefined ? { model } : {}),
   });
 }
 
-function post<T>(path: string, backend?: string): Promise<T> {
-  return request<T>(path, { method: 'POST', body: analyzeBody(backend) });
+function post<T>(path: string, backend?: string, model?: string): Promise<T> {
+  return request<T>(path, { method: 'POST', body: analyzeBody(backend, model) });
 }
 
 export const narrativeAnalysisApi = {
   getBackends: () => request<AnalysisBackends>('/backends'),
-  analyzeMarket: (backend?: string) => post<MarketAnalysisResponse>('/opportunities/analyze', backend),
-  analyzeToken: (tokenId: string, backend?: string) =>
-    post<TokenAnalysisResponse>(`/opportunities/${encodeURIComponent(tokenId)}/analyze`, backend),
-  analyzeFlows: (backend?: string) => post<FlowAnalysisResponse>('/capital-flows/analyze', backend),
-  analyzeRadar: (backend?: string) => post<RadarAnalysisResponse>('/radar/analyze', backend),
-  analyzeNarrative: (narrativeId: string, backend?: string) =>
-    post<NarrativeAnalysisResponse>(`/radar/${encodeURIComponent(narrativeId)}/analyze`, backend),
-  analyzePortfolios: (backend?: string) => post<PortfoliosAnalysisResponse>('/portfolios/analyze', backend),
-  analyzePortfolio: (template: string, backend?: string) =>
-    post<PortfolioAnalysisResponse>(`/portfolios/${encodeURIComponent(template)}/analyze`, backend),
+  analyzeMarket: (backend?: string, model?: string) =>
+    post<MarketAnalysisResponse>('/opportunities/analyze', backend, model),
+  analyzeToken: (tokenId: string, backend?: string, model?: string) =>
+    post<TokenAnalysisResponse>(`/opportunities/${encodeURIComponent(tokenId)}/analyze`, backend, model),
+  analyzeFlows: (backend?: string, model?: string) =>
+    post<FlowAnalysisResponse>('/capital-flows/analyze', backend, model),
+  analyzeRadar: (backend?: string, model?: string) => post<RadarAnalysisResponse>('/radar/analyze', backend, model),
+  analyzeNarrative: (narrativeId: string, backend?: string, model?: string) =>
+    post<NarrativeAnalysisResponse>(`/radar/${encodeURIComponent(narrativeId)}/analyze`, backend, model),
+  analyzePortfolios: (backend?: string, model?: string) =>
+    post<PortfoliosAnalysisResponse>('/portfolios/analyze', backend, model),
+  analyzePortfolio: (template: string, backend?: string, model?: string) =>
+    post<PortfolioAnalysisResponse>(`/portfolios/${encodeURIComponent(template)}/analyze`, backend, model),
 };

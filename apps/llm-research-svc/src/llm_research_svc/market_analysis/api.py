@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 
 from llm_research_svc.market_analysis.analyzer import MarketPairAnalyzer
 from llm_research_svc.market_analysis.context import PairContextBuilder, PairContextError
+from llm_research_svc.task_llm import WindowSource, backends_view
 from platform_config import get_clock
 from platform_models import SymbolFormatError, normalize_symbol
 from platform_observability import get_logger
@@ -41,6 +42,9 @@ class MarketAnalysisContext:
     default_backend: str
     #: Backends an analyze request may target (empty = no LLM available).
     allowed_backends: tuple[str, ...] = ()
+    #: The job's starting choices for the window (its pick, or the general
+    #: one). None when no LLM backend is wired.
+    window: WindowSource | None = None
 
 
 _ctx: MarketAnalysisContext | None = None
@@ -86,6 +90,8 @@ class AnalyzeRequest(BaseModel):
     requested_by: str = Field(default="operator", min_length=1, max_length=64)
     #: Per-analysis AI source override (dashboard dropdown); None = runtime default.
     backend: str | None = Field(default=None, max_length=24)
+    #: Model within that backend; None = the job's pick or the backend's default.
+    model: str | None = Field(default=None, max_length=64)
     exchange: str = Field(default="binance", min_length=1, max_length=32)
     #: Chart interval whose computed levels anchor the read (chart parity).
     interval: str = Field(default="1h", max_length=8)
@@ -102,6 +108,8 @@ class FuseRequest(BaseModel):
 
     requested_by: str = Field(default="operator", min_length=1, max_length=64)
     backend: str | None = Field(default=None, max_length=24)
+    #: Model within that backend; None = the job's pick or the backend's default.
+    model: str | None = Field(default=None, max_length=64)
     #: Venue of the fused symbol — decides the accepted symbol shape (equities
     #: are plain tickers). Fusion itself reads only the cached components.
     exchange: str = Field(default="binance", min_length=1, max_length=32)
@@ -116,11 +124,9 @@ class FuseRequest(BaseModel):
 @router.get("/backends", summary="Available AI backends for the dropdown")
 async def backends() -> dict[str, Any]:
     ctx = _get_ctx()
-    return {
-        "backends": list(ctx.allowed_backends),
-        "default": ctx.default_backend,
-        "available": ctx.analyzer is not None,
-    }
+    return await backends_view(
+        ctx.window, allowed=ctx.allowed_backends, default=ctx.default_backend, available=ctx.analyzer is not None
+    )
 
 
 @router.post("/{symbol}/analyze", summary="Analyze one pair's chart context (direction, levels, zones)")
@@ -142,7 +148,9 @@ async def analyze_pair(symbol: str, body: AnalyzeRequest | None = None) -> dict[
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     try:
-        analysis, meta = await analyzer.analyze_pair(context, requested_backend=req.backend, language=req.language)
+        analysis, meta = await analyzer.analyze_pair(
+            context, requested_backend=req.backend, model_name=req.model, language=req.language
+        )
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001 — LLM backends fail in arbitrary ways (malformed JSON, timeouts)
@@ -196,6 +204,7 @@ async def fuse_outlook(symbol: str, body: FuseRequest | None = None) -> dict[str
             bias=req.bias,
             last_close=req.last_close,
             requested_backend=req.backend,
+            model_name=req.model,
             language=req.language,
         )
     except HTTPException:

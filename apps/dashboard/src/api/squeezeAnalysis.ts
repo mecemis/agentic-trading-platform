@@ -15,6 +15,7 @@ export const squeezeAnalysisApi = {
     direction: string,
     backend?: string,
     exchange = 'binance',
+    model?: string,
   ): Promise<SqueezeAnalysisResponse> => {
     const res = await fetch(`/api/v1/squeeze-analysis/${encodeURIComponent(symbol)}/analyze`, {
       method: 'POST',
@@ -24,6 +25,7 @@ export const squeezeAnalysisApi = {
       body: JSON.stringify({
         requested_by: 'operator',
         backend: backend ?? null,
+        model: model ?? null,
         exchange,
         direction,
         language: currentLocale(),
@@ -40,6 +42,7 @@ export const squeezeAnalysisApi = {
     direction: string,
     backend?: string,
     exchange = 'binance',
+    model?: string,
   ): Promise<SqueezeBatchResponse> => {
     const res = await fetch('/api/v1/squeeze-analysis/batch', {
       method: 'POST',
@@ -48,6 +51,7 @@ export const squeezeAnalysisApi = {
         symbols,
         requested_by: 'operator',
         backend: backend ?? null,
+        model: model ?? null,
         exchange,
         direction,
         language: currentLocale(),

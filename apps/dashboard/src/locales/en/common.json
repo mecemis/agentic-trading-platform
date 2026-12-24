@@ -82,7 +82,8 @@
     "defaultSuffix": "{{backend}} (default)",
     "ariaBackend": "AI backend",
     "ariaModel": "AI model",
-    "modelDefault": "default model"
+    "modelDefault": "default model",
+    "modelDefaultNamed": "{{model}} (default)"
   },
   "table": {
     "noData": "No data available",

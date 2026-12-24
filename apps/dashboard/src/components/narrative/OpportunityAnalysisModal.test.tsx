@@ -117,7 +117,7 @@ describe('OpportunityAnalysisModal', () => {
     fireEvent.click(runButton());
 
     await waitFor(() => expect(screen.getByText('Balanced but overhang-heavy.')).toBeInTheDocument());
-    expect(mockAnalyzeToken).toHaveBeenCalledWith('lido-dao', undefined);
+    expect(mockAnalyzeToken).toHaveBeenCalledWith('lido-dao', undefined, undefined);
     expect(screen.getByText('cautious')).toBeInTheDocument();
     expect(screen.getByText('unlock overhang')).toBeInTheDocument();
     // disclaimer is always shown (advisory guarantee)

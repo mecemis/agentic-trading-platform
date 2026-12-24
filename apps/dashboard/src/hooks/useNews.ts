@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { newsApi } from '@/api/news';
 import type { NewsAnalysisSummary, NewsFeedbackVerdict } from '@/types/news';
 import { NewsDisabledError, newsRetry } from '@/api/newsErrors';
+import type { AiPick } from '@/components/narrative/analysis/AiPickSelects';
 
 const LIST_REFETCH_MS = 60_000; // articles arrive every poll cycle (minutes), 1 min is plenty
 const ANALYSIS_POLL_MS = 3_000;
@@ -14,6 +15,15 @@ export function useNewsArticles(params: { symbol: string; includeBroad: boolean;
     refetchInterval: (query) => (query.state.error instanceof NewsDisabledError ? false : LIST_REFETCH_MS),
     retry: newsRetry(queryClient.getDefaultOptions().queries?.retry as Parameters<typeof newsRetry>[0]),
     enabled: params.enabled ?? true,
+  });
+}
+
+/** A news window's source and model lists, starting from its job's own pick. */
+export function useNewsBackends(job: 'analysis' | 'synthesis') {
+  return useQuery({
+    queryKey: ['news-backends', job],
+    queryFn: () => newsApi.getBackends(job),
+    staleTime: 60_000,
   });
 }
 
@@ -42,7 +52,7 @@ export function useNewsAnalysis(analysisId: string | null) {
 export function useRequestAnalysis(articleId: string | null) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (backend?: string) => newsApi.requestAnalysis(articleId as string, backend),
+    mutationFn: (pick: AiPick) => newsApi.requestAnalysis(articleId as string, pick.backend, pick.model),
     onSuccess: (analysis) => {
       queryClient.setQueryData(['news-analysis', analysis.analysis_id], analysis);
       void queryClient.invalidateQueries({ queryKey: ['news-article', articleId] });

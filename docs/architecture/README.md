@@ -154,6 +154,18 @@ The model is the request's if that backend serves it, else the pick that chose
 the backend, else that backend's default. A stored pick whose source has gone
 falls back instead of failing.
 
+Each window's source list (`/backends` of the market, squeeze and narrative
+features, `/news/backends?job=analysis|synthesis`, `/strategy-draft/backends`)
+comes from `TaskRouting.window(task)`: the offered backends, their models, and
+the job's effective backend and model as `default` / `default_model`, so the
+dropdown names what will actually run. An untouched window sends no backend,
+and the job decides. A model picked without touching the source is sent with
+the source shown as the default, because a model only counts when named with
+its backend. Every gateway proxy declares `model` (it drops undeclared fields).
+The article window queues its analysis, so its model rides on the queued row
+(`news.ai_analyses.requested_model`, migration 0009) and the worker resolves
+with it.
+
 The advisor is a separate process, so it reads its row from
 `GET /control/tasks/advisor` (cached for 10 s). For an added source the row
 carries the definition but never a key, and the advisor reads `LLM_KEY_<NAME>`

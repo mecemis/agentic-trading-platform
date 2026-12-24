@@ -8,9 +8,6 @@ export interface AnalysisControls {
   readonly aiAvailable: boolean;
   readonly backend: string | undefined;
   readonly setBackend: (backend: string) => void;
-  /** Model within the chosen backend; undefined = that backend's own default. */
-  readonly model: string | undefined;
-  readonly setModel: (model: string | undefined) => void;
 }
 
 /**
@@ -23,20 +20,13 @@ export function useAnalysisControls(): AnalysisControls {
     queryFn: narrativeAnalysisApi.getBackends,
     staleTime: 5 * 60_000,
   });
-  const [backend, setBackendState] = useState<string | undefined>(undefined);
-  const [model, setModel] = useState<string | undefined>(undefined);
-  // Switching source clears the model: a model name belongs to one backend, and
-  // carrying it across would ask for something the new backend does not have.
-  const setBackend = (next: string) => {
-    setBackendState(next);
-    setModel(undefined);
-  };
+  // The model is picked inside each window (AnalysisModalShell), which drops
+  // it when the source changes.
+  const [backend, setBackend] = useState<string | undefined>(undefined);
   return {
     backends: backendsQuery.data,
     aiAvailable: backendsQuery.data?.available ?? false,
     backend,
     setBackend,
-    model,
-    setModel,
   };
 }

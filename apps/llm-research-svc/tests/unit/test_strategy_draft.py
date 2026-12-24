@@ -54,8 +54,8 @@ REQUEST = DraftRequest(text="buy BTC at market if it rose 1% in the last 2 secon
 def _drafter(*replies: dict[str, Any]) -> tuple[StrategyDrafter, MockLLMClient]:
     client = MockLLMClient(responses=list(replies))
 
-    async def resolve(requested: str | None) -> tuple[Any, str, str]:
-        return client, "sonnet", requested or "claude-cli"
+    async def resolve(requested: str | None, requested_model: str | None = None) -> tuple[Any, str, str]:
+        return client, requested_model or "sonnet", requested or "claude-cli"
 
     return StrategyDrafter(resolve_backend=resolve), client
 
@@ -189,3 +189,11 @@ def test_the_system_prompt_shows_worked_examples_of_the_usual_phrasings() -> Non
     assert '{"left": {"indicator": "rsi", "period": 14}, "op": ">", "right": {"value": 60}}' in prompt
     # A window in days on an hourly chart is converted, or reported when it exceeds 500 bars.
     assert "days" in prompt and "500" in prompt
+
+
+async def test_a_model_picked_in_the_draft_window_is_the_one_called() -> None:
+    drafter, client = _drafter(_reply())
+
+    result = await drafter.draft(REQUEST.model_copy(update={"backend": "claude-cli", "model": "opus"}))
+
+    assert result.model == client.calls[0]["model"] == "opus"

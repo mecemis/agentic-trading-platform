@@ -73,6 +73,8 @@ class AnalyzeProxyRequest(BaseModel):
     requested_by: str = Field(default="operator", min_length=1, max_length=64)
     #: Per-analysis AI source override (dashboard dropdown); None = runtime control.
     backend: str | None = Field(default=None, max_length=24)
+    #: Model within that backend; None = the job's pick or the backend's default.
+    model: str | None = Field(default=None, max_length=64)
     #: Output language for the AI prose (i18n P2); follows the UI locale.
     language: Literal["en", "tr"] = "en"
 
@@ -83,10 +85,18 @@ class SynthesizeProxyRequest(BaseModel):
     requested_by: str = Field(default="operator", min_length=1, max_length=64)
     #: Per-analysis AI source override (dashboard dropdown); None = runtime control.
     backend: str | None = Field(default=None, max_length=24)
+    #: Model within that backend; None = the job's pick or the backend's default.
+    model: str | None = Field(default=None, max_length=64)
     window_hours: int = Field(default=48, ge=1, le=168)
     max_articles: int = Field(default=15, ge=3, le=25)
     #: Output language for the AI prose (i18n P2); follows the UI locale.
     language: Literal["en", "tr"] = "en"
+
+
+@router.get("/backends", summary="AI sources and models a news window may pick from")
+async def backends(job: Literal["analysis", "synthesis"] = Query(default="analysis")) -> Any:
+    """``job=analysis`` is the article window, ``job=synthesis`` the news summary."""
+    return await _forward("GET", "/news/backends", params={"job": job})
 
 
 @router.post("/synthesis/{symbol}", summary="Synthesize the recent news flow for one asset (combined lean)")

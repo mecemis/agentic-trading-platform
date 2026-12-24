@@ -205,10 +205,12 @@ def make_worker(
     store: FakeAnalysisStore, llm: object, *, resolved_backend: str = "ollama", cancel_poll_s: float = 2.0
 ) -> NewsAnalysisWorker:
     requested_backends: list[str | None] = []
+    requested_models: list[str | None] = []
 
-    async def _resolve(requested: str | None):
+    async def _resolve(requested: str | None, requested_model: str | None = None):
         requested_backends.append(requested)
-        return llm, "mock-model", requested or resolved_backend
+        requested_models.append(requested_model)
+        return llm, requested_model or "mock-model", requested or resolved_backend
 
     worker = NewsAnalysisWorker(
         store=store,  # type: ignore[arg-type] — duck-typed fake
@@ -219,6 +221,7 @@ def make_worker(
         cancel_poll_s=cancel_poll_s,
     )
     worker.requested_backends = requested_backends  # type: ignore[attr-defined] — test probe
+    worker.requested_models = requested_models  # type: ignore[attr-defined] — test probe
     return worker
 
 
@@ -351,6 +354,26 @@ class TestNewsAnalysisWorker:
         assert worker.requested_backends == ["cli"]  # type: ignore[attr-defined]
         (done,) = store.completed
         assert done["backend"] == "cli"
+
+    async def test_the_model_queued_from_the_window_is_the_one_called(self) -> None:
+        article = _article()
+        store = FakeAnalysisStore(article)
+        store.queue.append(
+            {
+                "analysis_id": str(uuid.uuid4()),
+                "article_id": str(article["article_id"]),
+                "attempts": 1,
+                "backend": "cli",
+                "requested_model": "opus",
+            }
+        )
+        llm = MockLLMClient(responses=[dict(VALID_RESULT)])
+        worker = make_worker(store, llm)
+
+        assert await worker.run_once() is True
+
+        assert worker.requested_models == ["opus"]  # type: ignore[attr-defined]
+        assert llm.calls[0]["model"] == "opus"
 
     async def test_missing_pair_impact_is_a_recorded_failure(self) -> None:
         # Article maps BTC (direct) but the model omits primary_assets — the

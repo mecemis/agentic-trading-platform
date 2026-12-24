@@ -28,8 +28,6 @@
     "mappingWrong": "mapping to {{asset}} is wrong",
     "flaggedWrong": "flagged wrong",
     "aiAnalysis": "AI Analysis",
-    "ariaAiSource": "AI source",
-    "aiSourceTitle": "AI source for the next analysis",
     "analyzing": "Analyzing…",
     "analyzeWithAi": "Analyze with AI",
     "cancelling": "Cancelling…",

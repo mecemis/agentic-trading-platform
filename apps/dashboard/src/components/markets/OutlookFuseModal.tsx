@@ -66,11 +66,12 @@ export function OutlookFuseModal({
     <AnalysisModalShell<FuseOutlookResponse>
       title={t('aiModal.fuseTitle', { symbol })}
       queryKey={[OUTLOOK_FUSE_QUERY_ROOT, symbol]}
-      queryFn={async () => {
+      queryFn={async (pick) => {
         const result = await marketAnalysisApi.fuse({
           symbol,
           exchange,
-          backend,
+          backend: pick.backend,
+          model: pick.model,
           technical,
           news,
           bias,

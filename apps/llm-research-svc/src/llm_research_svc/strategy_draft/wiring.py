@@ -28,7 +28,9 @@ def build_strategy_draft(
         logger.warning("strategy_draft_unavailable_no_llm_backend")
         return StrategyDraftContext(drafter=None)
 
-    resolve = routing_for(routing, registry, control).resolver("strategy_draft")
+    jobs = routing_for(routing, registry, control)
     return StrategyDraftContext(
-        drafter=StrategyDrafter(resolve_backend=resolve), allowed_backends=tuple(registry.available())
+        drafter=StrategyDrafter(resolve_backend=jobs.resolver("strategy_draft")),
+        allowed_backends=tuple(registry.available()),
+        window=jobs.window_source("strategy_draft"),
     )

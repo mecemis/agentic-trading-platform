@@ -28,7 +28,7 @@ from platform_observability import get_logger
 logger = get_logger(__name__)
 
 #: (client, model, backend_name) for one call. ``requested`` = per-request override.
-BackendResolver = Callable[[str | None], Awaitable[tuple[LLMClient, str, str]]]
+BackendResolver = Callable[[str | None, str | None], Awaitable[tuple[LLMClient, str, str]]]
 
 _SYNTHESIS_TOOL = "synthesize_asset_news"
 
@@ -189,9 +189,10 @@ class NewsSynthesizer:
         window_hours: int,
         now: datetime,
         requested_backend: str | None = None,
+        model_name: str | None = None,
         language: Language = DEFAULT_LANGUAGE,
     ) -> tuple[NewsSynthesis, dict[str, str]]:
-        llm, model, backend = await self._resolve_backend(requested_backend)
+        llm, model, backend = await self._resolve_backend(requested_backend, model_name)
         result = await llm.structured_call(
             system=localize_system(_SYNTHESIS_SYSTEM, language),
             user=build_synthesis_prompt(

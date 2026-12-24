@@ -393,7 +393,13 @@ def _client(
 def test_backends_endpoint(models: dict[str, list[str]]) -> None:
     client = _client(opp={"tokens": [TOKEN]}, analyzer=_analyzer(TOKEN_RESPONSE)[0], models=models)
     body = client.get("/narrative-analysis/backends").json()
-    assert body == {"backends": ["ollama", "anthropic"], "default": "ollama", "models": models, "available": True}
+    assert body == {
+        "backends": ["ollama", "anthropic"],
+        "models": models,
+        "default": "ollama",
+        "default_model": None,
+        "available": True,
+    }
 
 
 @pytest.mark.parametrize("payload", [None, {"backend": "anthropic", "model": "selected-test-model"}])

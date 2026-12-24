@@ -235,3 +235,32 @@ async def test_a_window_naming_the_general_source_keeps_the_general_model() -> N
     _, model, backend = await routing.resolver("market_analysis")("ollama")
 
     assert (model, backend) == ("q2", "ollama")
+
+
+async def test_a_window_starts_from_the_jobs_own_pick() -> None:
+    routing, _ = _routing(InMemoryTaskStore({"market_analysis": TaskChoice(backend="codex", model="c2")}))
+    await routing.load()
+
+    window = await routing.window("market_analysis")
+
+    assert window == {
+        "backends": ["ollama", "codex"],
+        "models": {"ollama": ["q", "q2"], "codex": ["c1", "c2"]},
+        "default": "codex",
+        "default_model": "c2",
+    }
+
+
+async def test_a_window_for_a_job_without_a_pick_starts_from_the_general_choice() -> None:
+    routing, _ = _routing()
+
+    window = await routing.window("squeeze_analysis")
+
+    assert (window["default"], window["default_model"]) == ("ollama", "q2")
+
+
+async def test_a_window_for_an_unknown_job_is_refused() -> None:
+    routing, _ = _routing()
+
+    with pytest.raises(UnknownTaskError):
+        await routing.window("tarot")

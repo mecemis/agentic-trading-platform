@@ -11,10 +11,11 @@ export interface SynthesizeParams {
   readonly windowHours: number;
   readonly maxArticles: number;
   readonly backend?: string;
+  readonly model?: string;
 }
 
 export const newsSynthesisApi = {
-  synthesize: async ({ symbol, windowHours, maxArticles, backend }: SynthesizeParams) => {
+  synthesize: async ({ symbol, windowHours, maxArticles, backend, model }: SynthesizeParams) => {
     const res = await fetch(`${BASE}/synthesis/${encodeURIComponent(symbol)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -24,6 +25,7 @@ export const newsSynthesisApi = {
         max_articles: maxArticles,
         language: currentLocale(),
         ...(backend !== undefined ? { backend } : {}),
+        ...(model !== undefined ? { model } : {}),
       }),
     });
     if (!res.ok) {

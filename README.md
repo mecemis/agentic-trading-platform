@@ -153,8 +153,11 @@ each job have its own:
 | Strategy draft | Strategies → describe a strategy |
 | Advisor | the Advisor page |
 
-A job left on **General** follows the general choice. A one-off choice in an
-analysis window wins over the job's pick. Picks are stored in
+A job left on **General** follows the general choice. Every AI window (the
+analysis windows, the news windows and the strategy draft form) opens on its
+job's source and model, marked as the default, and lets you pick another
+source and model for one run. That one-off choice wins over the job's pick;
+left untouched, the window sends nothing and the job decides. Picks are stored in
 `research.task_llm`, audited, and apply from the job's next call, with no
 restart. The advisor reads its pick from the research service (cached for 10
 seconds). If it cannot reach the research service, it keeps the models in its

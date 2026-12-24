@@ -222,6 +222,7 @@
     "done": "Devam ediyor. Runner bir sonraki mumdan itibaren yine işlem yapar."
   },
   "describe": {
+    "source": "AI kaynağı",
     "title": "Stratejini anlat",
     "subtitle": "Fikrini kendi cümlelerinle yaz. Bir model bunu kurallara çevirir, sen gözden geçirirsin; Stratejiyi ekle'ye basmadan hiçbir şey eklenmez.",
     "text": "Stratejini anlat",

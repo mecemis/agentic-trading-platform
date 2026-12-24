@@ -744,7 +744,6 @@ export function MarketsPage() {
           symbol={symbol}
           windowHours={outlookPrefs.synthesisWindowHours}
           maxArticles={outlookPrefs.synthesisMaxArticles}
-          backends={aiBackends}
           backend={aiBackend}
           onBackendChange={setAiBackend}
           onClose={() => setSynthesisModalOpen(false)}

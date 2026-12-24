@@ -11,7 +11,7 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query
 from platform_llm.language import DEFAULT_LANGUAGE, Language, localized_prompt_version
@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 from llm_research_svc.news.models import FeedbackVerdict
 from llm_research_svc.news.store import PostgresNewsStore
 from llm_research_svc.news.synthesis import NewsSynthesizer
+from llm_research_svc.task_llm import WindowSource, backends_view
 from platform_config import get_clock
 from platform_observability import get_logger
 
@@ -46,6 +47,9 @@ class NewsApiContext:
     #: store its language-suffixed form so the async worker knows the
     #: requested output language (the queue's only language carrier).
     analysis_prompt_version: str = ""
+    #: Starting choices of the article-analysis and news-summary windows.
+    analysis_window: WindowSource | None = None
+    synthesis_window: WindowSource | None = None
 
 
 _ctx: NewsApiContext | None = None
@@ -82,6 +86,8 @@ class AnalyzeRequest(BaseModel):
     requested_by: str = Field(default="operator", min_length=1, max_length=64)
     #: Per-analysis AI source override (dashboard dropdown); None = runtime control.
     backend: str | None = Field(default=None, max_length=24)
+    #: Model within that backend; None = the job's pick or the backend's default.
+    model: str | None = Field(default=None, max_length=64)
     #: Output language for the prose fields (i18n P2); follows the UI locale.
     language: Language = DEFAULT_LANGUAGE
 
@@ -100,10 +106,23 @@ class SynthesizeRequest(BaseModel):
     requested_by: str = Field(default="operator", min_length=1, max_length=64)
     #: Per-analysis AI source override (dashboard dropdown); None = runtime control.
     backend: str | None = Field(default=None, max_length=24)
+    #: Model within that backend; None = the job's pick or the backend's default.
+    model: str | None = Field(default=None, max_length=64)
     window_hours: int = Field(default=48, ge=1, le=168, description="Only articles published within this window")
     max_articles: int = Field(default=15, ge=3, le=25, description="Cap on articles fed to the synthesis")
     #: Output language for the prose fields (i18n P2); follows the UI locale.
     language: Language = DEFAULT_LANGUAGE
+
+
+@router.get("/backends", summary="Available AI backends for a news window")
+async def backends(job: Literal["analysis", "synthesis"] = Query(default="analysis")) -> dict[str, Any]:
+    """``job=analysis`` is the article window, ``job=synthesis`` the news summary."""
+    ctx = _get_ctx()
+    if job == "analysis":
+        window, available = ctx.analysis_window, ctx.analysis_available
+    else:
+        window, available = ctx.synthesis_window, ctx.synthesizer is not None
+    return await backends_view(window, allowed=ctx.allowed_backends, default=ctx.default_backend, available=available)
 
 
 @router.post("/synthesis/{symbol}", summary="Synthesize the recent news flow for one asset (combined lean)")
@@ -139,6 +158,7 @@ async def synthesize_news(symbol: str, body: SynthesizeRequest | None = None) ->
             window_hours=req.window_hours,
             now=now,
             requested_backend=req.backend,
+            model_name=req.model,
             language=req.language,
         )
     except HTTPException:
@@ -208,6 +228,7 @@ async def request_analysis(article_id: str, body: AnalyzeRequest | None = None) 
         raise HTTPException(status_code=503, detail="AI analysis backend unavailable")
     requested_by = body.requested_by if body is not None else "operator"
     backend = body.backend if body is not None else None
+    model = body.model if body is not None else None
     language = body.language if body is not None else DEFAULT_LANGUAGE
     if backend is not None and backend not in ctx.allowed_backends:
         raise HTTPException(
@@ -218,6 +239,7 @@ async def request_analysis(article_id: str, body: AnalyzeRequest | None = None) 
         _require_uuid(article_id, what="article"),
         requested_by=requested_by,
         backend=backend,
+        model=model,
         prompt_version=localized_prompt_version(ctx.analysis_prompt_version, language),
     )
     if analysis is None:

@@ -7,11 +7,13 @@ dashboard creates the strategy only when the user presses Add strategy.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from fastapi import APIRouter, HTTPException
 
 from llm_research_svc.strategy_draft.analyzer import StrategyDrafter
 from llm_research_svc.strategy_draft.models import DraftRequest, DraftResponse
+from llm_research_svc.task_llm import WindowSource, backends_view
 from platform_observability import get_logger
 
 logger = get_logger(__name__)
@@ -23,6 +25,9 @@ router = APIRouter(tags=["strategy-draft"])
 class StrategyDraftContext:
     drafter: StrategyDrafter | None
     allowed_backends: tuple[str, ...] = ()
+    #: The job's starting choices for the window (its pick, or the general
+    #: one). None when no LLM backend is wired.
+    window: WindowSource | None = None
 
 
 _ctx: StrategyDraftContext | None = None
@@ -32,6 +37,15 @@ def init_strategy_draft_api(ctx: StrategyDraftContext) -> None:
     """Install the runtime context. Called once during service startup."""
     global _ctx  # noqa: PLW0603 — module singleton, as the other feature APIs
     _ctx = ctx
+
+
+@router.get("/strategy-draft/backends", summary="Available AI backends for the draft window")
+async def backends() -> dict[str, Any]:
+    if _ctx is None:
+        raise HTTPException(status_code=503, detail="strategy drafting not initialized")
+    return await backends_view(
+        _ctx.window, allowed=_ctx.allowed_backends, default="", available=_ctx.drafter is not None
+    )
 
 
 @router.post("/strategy-draft", summary="Draft a rules strategy from a description; stores nothing")

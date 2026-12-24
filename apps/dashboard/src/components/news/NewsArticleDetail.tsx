@@ -6,12 +6,12 @@ import {
   useCancelAnalysis,
   useNewsAnalysis,
   useNewsArticle,
+  useNewsBackends,
   useRequestAnalysis,
   useSubmitAnalysisFeedback,
   useSubmitMappingFeedback,
 } from '@/hooks/useNews';
-import { useResearchControl } from '@/hooks/useSettings';
-import { formatAiBackend } from '@/lib/aiBackend';
+import { AiPickSelects, resolvePick, type AiPick } from '@/components/narrative/analysis/AiPickSelects';
 import {
   contentStatusNote,
   DIRECTION_BADGE,
@@ -47,11 +47,11 @@ export function NewsArticleDetail({ articleId, onClose }: Props) {
   const mappingFeedback = useSubmitMappingFeedback(articleId);
   const analysisFeedback = useSubmitAnalysisFeedback(articleId);
 
-  // AI source dropdown: defaults to the runtime control's backend; a manual
-  // pick applies to analyses requested from THIS modal only.
-  const control = useResearchControl().data;
-  const [aiSource, setAiSource] = useState<string | null>(null);
-  const effectiveSource = aiSource ?? control?.backend;
+  // Source and model start from the news-analysis job's own pick. Untouched,
+  // the window sends neither, so the job decides; a pick here applies to
+  // analyses requested from THIS window only.
+  const backends = useNewsBackends('analysis').data;
+  const [picked, setPicked] = useState<AiPick>({ backend: undefined, model: undefined });
 
   const mappingVerdict = (asset: string): NewsFeedbackVerdict | null =>
     article?.feedback.find((f) => f.target === 'mapping' && f.asset === asset)?.verdict ?? null;
@@ -147,29 +147,23 @@ export function NewsArticleDetail({ articleId, onClose }: Props) {
             <div className="news-modal__analysis-header">
               <span className="text-sm font-semibold text-secondary">{t('detail.aiAnalysis')}</span>
               {analysis !== null && <StatusBadge status={badgeFor(analysis.status)} label={analysis.status} />}
-              {control !== undefined && control.allowed_backends.length > 1 && (
-                <select
-                  className="news-modal__source-select text-xs font-mono"
-                  value={effectiveSource ?? ''}
-                  onChange={(e) => setAiSource(e.target.value)}
+              {backends !== undefined && backends.backends.length > 1 && (
+                <AiPickSelects
+                  backends={backends}
+                  backend={picked.backend}
+                  onBackendChange={(backend) => setPicked({ backend, model: undefined })}
+                  model={picked.model}
+                  onModelChange={(model) => setPicked({ ...picked, model })}
                   disabled={requestAnalysis.isPending || status === 'queued' || status === 'running'}
-                  aria-label={t('detail.ariaAiSource')}
-                  title={t('detail.aiSourceTitle')}
-                  data-testid="ai-source-select"
-                >
-                  {control.allowed_backends.map((b) => (
-                    <option key={b} value={b}>
-                      {b === control.backend ? t('common:aiShell.defaultSuffix', { backend: formatAiBackend(b) }) : formatAiBackend(b)}
-                    </option>
-                  ))}
-                </select>
+                  className="news-modal__source-select text-xs font-mono"
+                />
               )}
               <button
                 type="button"
                 className="news-modal__analyze-btn"
                 disabled={requestAnalysis.isPending || status === 'queued' || status === 'running'}
                 onClick={() =>
-                  requestAnalysis.mutate(effectiveSource, {
+                  requestAnalysis.mutate(resolvePick(backends, picked.backend, picked.model), {
                     onSuccess: (a) => setRequestedId(a.analysis_id),
                   })
                 }

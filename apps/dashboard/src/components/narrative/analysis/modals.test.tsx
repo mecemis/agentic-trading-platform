@@ -114,9 +114,28 @@ describe('narrative analysis modals', () => {
     fireEvent.click(runButton());
 
     await waitFor(() => expect(screen.getByText('Early but increasingly crowded.')).toBeInTheDocument());
-    expect(mockNarrative).toHaveBeenCalledWith('ai', undefined);
+    expect(mockNarrative).toHaveBeenCalledWith('ai', undefined, undefined);
     expect(screen.getByText('accelerating')).toBeInTheDocument();
     expect(screen.getByText('strong TVL')).toBeInTheDocument();
+  });
+
+  test('a model picked in the window is sent with the source it belongs to', async () => {
+    mockNarrative.mockResolvedValue(NARRATIVE);
+    const backends: AnalysisBackends = {
+      backends: ['ollama', 'codex'],
+      default: 'codex',
+      default_model: 'c2',
+      models: { ollama: ['q'], codex: ['c1', 'c2'] },
+      available: true,
+    };
+    render(<RadarAnalysisModal mode="narrative" narrativeId="ai" name="AI" {...controls} backends={backends} />, {
+      wrapper: wrapper(),
+    });
+
+    fireEvent.change(screen.getByTestId('ai-model-select'), { target: { value: 'c1' } });
+    fireEvent.click(runButton());
+
+    await waitFor(() => expect(mockNarrative).toHaveBeenCalledWith('ai', 'codex', 'c1'));
   });
 
   test('portfolio per-template modal runs analyzePortfolio and renders the verdict', async () => {
@@ -126,7 +145,7 @@ describe('narrative analysis modals', () => {
     fireEvent.click(runButton());
 
     await waitFor(() => expect(screen.getByText('Concentrated in a single high-tier core.')).toBeInTheDocument());
-    expect(mockPortfolio).toHaveBeenCalledWith('balanced', undefined);
+    expect(mockPortfolio).toHaveBeenCalledWith('balanced', undefined, undefined);
     expect(screen.getByText('concentrated')).toBeInTheDocument();
     expect(screen.getByText('high-tier heavy')).toBeInTheDocument();
   });

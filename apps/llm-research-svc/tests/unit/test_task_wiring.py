@@ -62,16 +62,70 @@ async def test_each_analysis_runs_on_its_own_jobs_pick(task: str, build: Any) ->
     assert await _picked(ctx.analyzer._resolve_backend) == ("codex", "c2")
 
 
-async def test_the_narrative_window_shows_its_jobs_source_as_current() -> None:
-    routing, registry, control = _routing("narrative_analysis")
+def _window_client(task: str, registry: LLMBackendRegistry, control: ResearchControl, routing: TaskRouting) -> Any:
+    """A test client serving the feature API that owns ``task``, wired as the service wires it."""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from llm_research_svc.market_analysis import api as market_api
+    from llm_research_svc.narrative_analysis import api as narrative_api
+    from llm_research_svc.news import api as news_api
+    from llm_research_svc.squeeze_analysis import api as squeeze_api
+    from llm_research_svc.strategy_draft import api as draft_api
+
+    settings = LLMResearchSettings()
+    deps: dict[str, Any] = {"registry": registry, "control": control, "routing": routing}
+    app = FastAPI()
+    if task == "market_analysis":
+        market_api.init_market_analysis_api(build_market_analysis(settings, session_factory=None, **deps))
+        app.include_router(market_api.router)
+    elif task == "squeeze_analysis":
+        squeeze_api.init_squeeze_analysis_api(build_squeeze_analysis(settings, session_factory=None, **deps))
+        app.include_router(squeeze_api.router)
+    elif task == "narrative_analysis":
+        narrative_api.init_narrative_analysis_api(build_narrative_analysis(settings, session_factory=None, **deps))
+        app.include_router(narrative_api.router)
+    elif task in ("news_analysis", "news_synthesis"):
+        news_api.init_news_api(build_news(settings, session_factory=None, **deps).api_context)
+        app.include_router(news_api.router)
+    else:
+        draft_api.init_strategy_draft_api(build_strategy_draft(**deps))
+        app.include_router(draft_api.router)
+    return TestClient(app)
+
+
+@pytest.mark.parametrize(
+    ("task", "path"),
+    [
+        ("market_analysis", "/market-analysis/backends"),
+        ("squeeze_analysis", "/squeeze-analysis/backends"),
+        ("narrative_analysis", "/narrative-analysis/backends"),
+        ("news_analysis", "/news/backends?job=analysis"),
+        ("news_synthesis", "/news/backends?job=synthesis"),
+        ("strategy_draft", "/strategy-draft/backends"),
+    ],
+)
+async def test_each_window_starts_from_its_jobs_pick(task: str, path: str) -> None:
+    routing, registry, control = _routing(task)
     await routing.load()
 
-    ctx = build_narrative_analysis(
-        LLMResearchSettings(), session_factory=None, registry=registry, control=control, routing=routing
-    )
+    body = _window_client(task, registry, control, routing).get(path).json()
 
-    assert ctx.current_backend is not None
-    assert await ctx.current_backend() == "codex"
+    assert body == {
+        "backends": ["ollama", "codex"],
+        "models": {"ollama": ["q"], "codex": ["c1", "c2"]},
+        "default": "codex",
+        "default_model": "c2",
+        "available": True,
+    }
+
+
+async def test_the_news_window_list_refuses_a_job_it_does_not_serve() -> None:
+    routing, registry, control = _routing("news_analysis")
+    await routing.load()
+
+    assert (
+        _window_client("news_analysis", registry, control, routing).get("/news/backends?job=tarot").status_code == 422
+    )
 
 
 async def test_strategy_drafts_run_on_their_own_jobs_pick() -> None:

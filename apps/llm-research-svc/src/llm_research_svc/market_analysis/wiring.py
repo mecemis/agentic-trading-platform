@@ -18,7 +18,7 @@ from llm_research_svc.market_analysis.analyzer import MarketPairAnalyzer
 from llm_research_svc.market_analysis.api import MarketAnalysisContext
 from llm_research_svc.market_analysis.context import PairContextBuilder
 from llm_research_svc.news.store import PostgresNewsStore
-from llm_research_svc.task_llm import TaskRouting, routing_for
+from llm_research_svc.task_llm import TaskRouting, WindowSource, routing_for
 from platform_observability import get_logger
 
 logger = get_logger(__name__)
@@ -46,12 +46,15 @@ def build_market_analysis(
     analyzer: MarketPairAnalyzer | None = None
     allowed: tuple[str, ...] = ()
     default_backend: str = settings.llm_backend
+    window: WindowSource | None = None
     if registry is not None and control is not None:
         allowed = tuple(registry.available())
         default_backend = registry.default_backend
+        jobs = routing_for(routing, registry, control)
+        window = jobs.window_source("market_analysis")
 
         analyzer = MarketPairAnalyzer(
-            resolve_backend=routing_for(routing, registry, control).resolver("market_analysis"),
+            resolve_backend=jobs.resolver("market_analysis"),
             prompt_version=f"market-pair-{settings.prompt_version}",
             max_tokens=settings.market_analysis_max_tokens,
         )
@@ -63,4 +66,5 @@ def build_market_analysis(
         analyzer=analyzer,
         default_backend=default_backend,
         allowed_backends=allowed,
+        window=window,
     )

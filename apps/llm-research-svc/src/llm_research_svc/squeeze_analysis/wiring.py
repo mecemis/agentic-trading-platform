@@ -18,7 +18,7 @@ from llm_research_svc.news.store import PostgresNewsStore
 from llm_research_svc.squeeze_analysis.analyzer import SqueezeAnalyzer
 from llm_research_svc.squeeze_analysis.api import SqueezeAnalysisContext
 from llm_research_svc.squeeze_analysis.context import SqueezeContextBuilder
-from llm_research_svc.task_llm import TaskRouting, routing_for
+from llm_research_svc.task_llm import TaskRouting, WindowSource, routing_for
 from platform_observability import get_logger
 
 logger = get_logger(__name__)
@@ -41,12 +41,15 @@ def build_squeeze_analysis(
     analyzer: SqueezeAnalyzer | None = None
     allowed: tuple[str, ...] = ()
     default_backend: str = settings.llm_backend
+    window: WindowSource | None = None
     if registry is not None and control is not None:
         allowed = tuple(registry.available())
         default_backend = registry.default_backend
+        jobs = routing_for(routing, registry, control)
+        window = jobs.window_source("squeeze_analysis")
 
         analyzer = SqueezeAnalyzer(
-            resolve_backend=routing_for(routing, registry, control).resolver("squeeze_analysis"),
+            resolve_backend=jobs.resolver("squeeze_analysis"),
             prompt_version=f"squeeze-{settings.prompt_version}",
             max_tokens=settings.market_analysis_max_tokens,
         )
@@ -58,4 +61,5 @@ def build_squeeze_analysis(
         analyzer=analyzer,
         default_backend=default_backend,
         allowed_backends=allowed,
+        window=window,
     )

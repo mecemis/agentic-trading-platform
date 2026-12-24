@@ -42,7 +42,7 @@ from platform_observability import get_logger
 logger = get_logger(__name__)
 
 #: (client, model, backend_name) for one call. ``requested`` = per-request override.
-BackendResolver = Callable[[str | None], Awaitable[tuple[LLMClient, str, str]]]
+BackendResolver = Callable[[str | None, str | None], Awaitable[tuple[LLMClient, str, str]]]
 
 _TOOL = "assess_squeeze_pressure"
 _BATCH_TOOL = "compare_squeeze_candidates"
@@ -516,10 +516,11 @@ class SqueezeAnalyzer:
         *,
         direction: str,
         backend: str | None = None,
+        model: str | None = None,
         language: Language = DEFAULT_LANGUAGE,
     ) -> dict[str, Any]:
         """One structured call comparing several symbols from the same scan."""
-        llm, model, backend_name = await self._resolve_backend(backend)
+        llm, model, backend_name = await self._resolve_backend(backend, model)
         result = await llm.structured_call(
             system=localize_system(_BATCH_SYSTEM, language),
             user=build_batch_prompt(contexts, direction=direction),
@@ -561,9 +562,10 @@ class SqueezeAnalyzer:
         context: SqueezeContext,
         *,
         backend: str | None = None,
+        model: str | None = None,
         language: Language = DEFAULT_LANGUAGE,
     ) -> dict[str, Any]:
-        llm, model, backend_name = await self._resolve_backend(backend)
+        llm, model, backend_name = await self._resolve_backend(backend, model)
         result = await llm.structured_call(
             system=localize_system(_SYSTEM, language),
             user=build_squeeze_prompt(context),

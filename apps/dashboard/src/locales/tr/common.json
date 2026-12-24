@@ -82,7 +82,8 @@
     "defaultSuffix": "{{backend}} (varsayılan)",
     "ariaBackend": "AI backend",
     "ariaModel": "AI modeli",
-    "modelDefault": "varsayılan model"
+    "modelDefault": "varsayılan model",
+    "modelDefaultNamed": "{{model}} (varsayılan)"
   },
   "table": {
     "noData": "Veri yok",

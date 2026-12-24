@@ -61,7 +61,7 @@ export function SqueezeBatchModal({ symbols, direction, exchange, onClose, onVer
     <AnalysisModalShell<SqueezeBatchResponse>
       title={t('batch.title', { count: symbols.length })}
       queryKey={['squeeze-batch', exchange, direction, symbols.join(','), backend ?? 'default']}
-      queryFn={() => squeezeAnalysisApi.batch(symbols, direction, backend, exchange)}
+      queryFn={(pick) => squeezeAnalysisApi.batch(symbols, direction, pick.backend, exchange, pick.model)}
       backends={backends}
       backend={backend}
       onBackendChange={setBackend}

@@ -38,11 +38,18 @@ class FakeStore:
         return self.articles.get(article_id)
 
     async def queue_analysis(
-        self, article_id: str, *, requested_by: str, backend: str | None = None, prompt_version: str = ""
+        self,
+        article_id: str,
+        *,
+        requested_by: str,
+        backend: str | None = None,
+        model: str | None = None,
+        prompt_version: str = "",
     ):
         if article_id not in self.articles:
             return None
         self.last_queue_backend = backend
+        self.last_queue_model = model
         self.last_queue_prompt_version = prompt_version
         # Mirrors the real store: the queue response carries the FULL analysis
         # shape (the dashboard seeds its cache with it; partial payloads with
@@ -208,6 +215,12 @@ class TestAnalyze:
         )
         assert resp.status_code == 202
         assert resp.json()["backend"] == "cli"
+
+    def test_a_model_picked_in_the_article_window_is_queued(self, client: TestClient, store: FakeStore) -> None:
+        resp = client.post(f"/news/articles/{ARTICLE_ID}/analyze", json={"backend": "cli", "model": "opus"})
+
+        assert resp.status_code == 202
+        assert (store.last_queue_backend, store.last_queue_model) == ("cli", "opus")
 
     def test_turkish_request_queues_the_tr_prompt_version(self, client: TestClient, store: FakeStore) -> None:
         # i18n P2: the queue row's prompt_version is the language carrier —

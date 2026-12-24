@@ -17,6 +17,7 @@ class DraftRequest(BaseModel):
     symbol: str | None = Field(default=None, pattern=r"^[A-Z0-9]{2,15}-[A-Z0-9]{2,10}$")
     interval: str | None = Field(default=None, max_length=8)
     backend: str | None = Field(default=None, max_length=24)
+    model: str | None = Field(default=None, max_length=64)
 
 
 class DraftResponse(BaseModel):

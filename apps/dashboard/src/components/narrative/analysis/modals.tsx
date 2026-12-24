@@ -18,7 +18,7 @@ export function FlowAnalysisModal({ backends, backend, onBackendChange, onClose 
     <AnalysisModalShell
       title={t('modal.flowTitle')}
       queryKey={['narrative-analysis', 'flows']}
-      queryFn={() => narrativeAnalysisApi.analyzeFlows(backend)}
+      queryFn={(pick) => narrativeAnalysisApi.analyzeFlows(pick.backend, pick.model)}
       backends={backends}
       backend={backend}
       onBackendChange={onBackendChange}
@@ -41,7 +41,7 @@ export function RadarAnalysisModal(props: RadarModalProps) {
       <AnalysisModalShell
         title={`AI · ${name ?? narrativeId}`}
         queryKey={['narrative-analysis', 'narrative', narrativeId]}
-        queryFn={() => narrativeAnalysisApi.analyzeNarrative(narrativeId, backend)}
+        queryFn={(pick) => narrativeAnalysisApi.analyzeNarrative(narrativeId, pick.backend, pick.model)}
         backends={backends}
         backend={backend}
         onBackendChange={onBackendChange}
@@ -54,7 +54,7 @@ export function RadarAnalysisModal(props: RadarModalProps) {
     <AnalysisModalShell
       title={t('modal.radarTitle')}
       queryKey={['narrative-analysis', 'radar']}
-      queryFn={() => narrativeAnalysisApi.analyzeRadar(backend)}
+      queryFn={(pick) => narrativeAnalysisApi.analyzeRadar(pick.backend, pick.model)}
       backends={backends}
       backend={backend}
       onBackendChange={onBackendChange}
@@ -77,7 +77,7 @@ export function PortfolioAnalysisModal(props: PortfolioModalProps) {
       <AnalysisModalShell
         title={`AI · ${template}`}
         queryKey={['narrative-analysis', 'portfolio', template]}
-        queryFn={() => narrativeAnalysisApi.analyzePortfolio(template, backend)}
+        queryFn={(pick) => narrativeAnalysisApi.analyzePortfolio(template, pick.backend, pick.model)}
         backends={backends}
         backend={backend}
         onBackendChange={onBackendChange}
@@ -90,7 +90,7 @@ export function PortfolioAnalysisModal(props: PortfolioModalProps) {
     <AnalysisModalShell
       title={t('modal.portfoliosTitle')}
       queryKey={['narrative-analysis', 'portfolios']}
-      queryFn={() => narrativeAnalysisApi.analyzePortfolios(backend)}
+      queryFn={(pick) => narrativeAnalysisApi.analyzePortfolios(pick.backend, pick.model)}
       backends={backends}
       backend={backend}
       onBackendChange={onBackendChange}

@@ -105,8 +105,8 @@ def _context(
 def _analyzer(response: dict[str, Any]) -> tuple[MarketPairAnalyzer, MockLLMClient]:
     llm = MockLLMClient(responses=[response])
 
-    async def resolver(requested: str | None) -> tuple[LLMClient, str, str]:
-        return llm, "mock-model", requested or "ollama"
+    async def resolver(requested: str | None, requested_model: str | None = None) -> tuple[LLMClient, str, str]:
+        return llm, requested_model or "mock-model", requested or "ollama"
 
     return MarketPairAnalyzer(resolve_backend=resolver), llm
 
@@ -354,7 +354,13 @@ def _client(
 def test_backends_endpoint() -> None:
     client = _client(context=_context(), analyzer=_analyzer(PAIR_RESPONSE)[0])
     body = client.get("/market-analysis/backends").json()
-    assert body == {"backends": ["ollama", "anthropic"], "default": "ollama", "available": True}
+    assert body == {
+        "backends": ["ollama", "anthropic"],
+        "models": {},
+        "default": "ollama",
+        "default_model": None,
+        "available": True,
+    }
 
 
 def test_analyze_happy_path() -> None:
@@ -568,3 +574,26 @@ class TestVenueSymbolGate:
         resp = client.post("/market-analysis/AAPL/fuse", json={"bias": {"direction": "up", "score": 0.5}})
 
         assert resp.status_code == 422
+
+
+def test_a_model_picked_in_the_chart_window_is_the_one_called() -> None:
+    analyzer, llm = _analyzer(PAIR_RESPONSE)
+    client = _client(context=_context(), analyzer=analyzer)
+
+    resp = client.post("/market-analysis/BTC-USDT/analyze", json={"backend": "anthropic", "model": "picked"})
+
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["model"] == llm.calls[0]["model"] == "picked"
+
+
+def test_a_model_picked_in_the_outlook_window_is_the_one_called() -> None:
+    analyzer, llm = _analyzer(FUSE_RESPONSE)
+    client = _client(context=_context(), analyzer=analyzer)
+
+    resp = client.post(
+        "/market-analysis/BTC-USDT/fuse",
+        json={"bias": {"direction": "up", "score": 0.5}, "backend": "anthropic", "model": "picked"},
+    )
+
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["model"] == llm.calls[0]["model"] == "picked"

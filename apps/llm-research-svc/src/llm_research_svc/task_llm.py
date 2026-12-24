@@ -20,7 +20,7 @@ a backend that does not serve it.
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -47,6 +47,10 @@ TASKS: tuple[str, ...] = (
 )
 
 Resolver = Callable[..., Awaitable[tuple[LLMClient, str, str]]]
+
+
+#: An analysis window's starting choices for one job; see ``TaskRouting.window``.
+WindowSource = Callable[[], Awaitable[dict[str, Any]]]
 
 
 class UnknownTaskError(LookupError):
@@ -175,6 +179,30 @@ class TaskRouting:
         _, model, backend = await self._resolve(task, None, None)
         return backend, model
 
+    async def window(self, task: str) -> dict[str, Any]:
+        """What an analysis window's source and model lists start from for ``task``.
+
+        ``default`` / ``default_model`` are what the job runs on when the window
+        sends no one-off choice, so the window shows what will actually run.
+        """
+        _require_task(task)
+        backend, model = await self.effective(task)
+        return {
+            "backends": list(self._registry.available()),
+            "models": self._registry.models_by_backend(),
+            "default": backend,
+            "default_model": model,
+        }
+
+    def window_source(self, task: str) -> WindowSource:
+        """``window`` bound to ``task``, for a feature's ``/backends`` endpoint."""
+        _require_task(task)
+
+        async def source() -> dict[str, Any]:
+            return await self.window(task)
+
+        return source
+
     async def view(self) -> list[dict[str, Any]]:
         rows = []
         for task in TASKS:
@@ -225,3 +253,23 @@ def _require_task(task: str) -> None:
 def routing_for(routing: TaskRouting | None, registry: LLMBackendRegistry, control: ResearchControl) -> TaskRouting:
     """The service's routing, or one with no picks (every job on the general choice)."""
     return routing or TaskRouting(registry=registry, control=control, store=InMemoryTaskStore())
+
+
+async def backends_view(
+    window: WindowSource | None,
+    *,
+    allowed: Sequence[str],
+    default: str,
+    available: bool,
+    models: dict[str, list[str]] | None = None,
+) -> dict[str, Any]:
+    """The body of a feature's ``/backends`` endpoint.
+
+    With a job behind it, the window starts from that job's pick. Without one
+    (no LLM backend wired) it reports the static list it was built with.
+    """
+    if window is not None:
+        base = await window()
+    else:
+        base = {"backends": list(allowed), "models": models or {}, "default": default, "default_model": None}
+    return {**base, "available": available}

@@ -79,8 +79,8 @@ def _completed_row(title: str, *, direction: str = "bullish") -> dict[str, Any]:
 def _synthesizer(response: dict[str, Any]) -> tuple[NewsSynthesizer, MockLLMClient]:
     llm = MockLLMClient(responses=[response])
 
-    async def resolver(requested: str | None) -> tuple[LLMClient, str, str]:
-        return llm, "mock-model", requested or "ollama"
+    async def resolver(requested: str | None, requested_model: str | None = None) -> tuple[LLMClient, str, str]:
+        return llm, requested_model or "mock-model", requested or "ollama"
 
     return NewsSynthesizer(resolve_backend=resolver), llm
 
@@ -267,3 +267,14 @@ def test_synthesis_502_on_malformed_llm_output() -> None:
 
     assert resp.status_code == 502
     assert "re-run" in resp.json()["detail"]
+
+
+def test_a_model_picked_in_the_news_summary_window_is_the_one_called() -> None:
+    synthesizer, llm = _synthesizer(SYNTH_RESPONSE)
+    articles = [_article("BTC ETF inflows hit record", hours_ago=1)]
+    client = _client(articles=articles, completed=[_completed_row("x")], synthesizer=synthesizer)
+
+    resp = client.post("/news/synthesis/BTC-USDT", json={"backend": "cli", "model": "picked"})
+
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["model"] == llm.calls[0]["model"] == "picked"
