@@ -14,7 +14,7 @@ maps each strategy in the book to the part of the advisor that applies it and th
 metric that proves it. Every design decision must be defensible as
 "I measured X, chose Y, here is the trade-off".
 
-It is built in this repo, not in the private `cryptoplatform` repo. This repo is
+It is built in this repo, not in a separate private repo. This repo is
 already shaped for GitHub: crypto-only, paper-only, agents advisory only, with RBAC,
 CI and a bilingual dashboard. Building here means there is no sanitized copy and no
 fresh history to maintain. The publish step becomes a leak scan of the existing

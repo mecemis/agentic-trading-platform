@@ -1558,7 +1558,7 @@
   },
   {
    "question_id": "d082",
-   "text": "The AI engineering advisor is built in this public repo to demonstrate the end-to-end application of the strategies learned from the book 'AI Engineering: Building Applications with Foundation Models' on a real system. This approach allows for a clear showcase of design decisions and measurements. Additionally, since this repo is already shaped for GitHub with necessary features like RBAC, CI, and a bilingual dashboard, it simplifies the setup and maintenance process compared to creating a sanitized copy in the private `cryptoplatform` repo.",
+   "text": "The AI engineering advisor is built in this public repo to demonstrate the end-to-end application of the strategies learned from the book 'AI Engineering: Building Applications with Foundation Models' on a real system. This approach allows for a clear showcase of design decisions and measurements. Additionally, since this repo is already shaped for GitHub with necessary features like RBAC, CI, and a bilingual dashboard, it simplifies the setup and maintenance process compared to creating a sanitized copy in a separate private repo.",
    "citations": [
     "docs/design/ai-engineering-advisor.md#1-intent-and-why",
     "docs/design/ai-engineering-advisor.md#8-decisions"

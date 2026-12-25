@@ -740,7 +740,7 @@
     },
     {
       "id": "d082",
-      "question": "Why is the AI engineering advisor built inside this existing repo instead of the private cryptoplatform repo?",
+      "question": "Why is the AI engineering advisor built inside this existing repo instead of a separate private repo?",
       "lang": "en",
       "type": "answerable",
       "slice": "concept",
